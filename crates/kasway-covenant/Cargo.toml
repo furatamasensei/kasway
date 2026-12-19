@@ -1,0 +1,37 @@
+[package]
+name = "kasway-covenant"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "kasway_covenant"
+path = "src/lib.rs"
+
+[dependencies]
+# SilverScript compiler — the ONLY source of covenant script bytes (no manual
+# opcode assembly anywhere in Kasway). Pinned to a fixed master commit.
+silverscript-lang = { git = "https://github.com/kaspanet/silverscript", tag = "v1.0.0" }
+silverscript-abi = { git = "https://github.com/kaspanet/silverscript", tag = "v1.0.0" }
+silverscript-debug-artifact = { git = "https://github.com/kaspanet/silverscript", tag = "v1.0.0" }
+
+# Toccata rusty-kaspa (v2.0.1) — same tag SilverScript itself pins, so cargo
+# unifies the kaspa-* packages instead of duplicating them.
+kaspa-consensus-core = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+kaspa-addresses = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+kaspa-hashes = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+kaspa-txscript = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+kaspa-txscript-errors = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+
+secp256k1 = { version = "0.29", features = ["global-context", "rand-std"] }
+thiserror = "2"
+serde_json = "1"
+
+[dev-dependencies]
+rand = "0.8"
+faster-hex = "0.10"
+kaspa-addresses = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }
+# Only used to assert `rpc_submit_params` matches kaspad's exact RpcTransaction
+# JSON model (the on-chain wire format), locally, without a live node.
+kaspa-rpc-core = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "a41a333b08848f41bf737b72592e463a6011b8ac" }

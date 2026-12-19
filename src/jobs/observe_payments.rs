@@ -1,0 +1,161 @@
+use laravel::container::Inject;
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::queue::{Queueable, job};
+use serde_json::json;
+
+use crate::actions::webhooks;
+use crate::config::kasway::Payments;
+use crate::models::{
+    CovenantState, EngagementStatus, EvaluatorEngagement, IndexerCheckpoint, IntentStatus, Invoice, InvoiceStatus,
+    ObservationStatus, PaymentAnomaly, PaymentIntent, PaymentObservation, Store, WebhookEventType,
+};
+use crate::services::kaspa_node::{KaspaNode, Unspent};
+
+const SOURCE: &str = "chain_observer";
+
+/// Check submitted transactions against our own node. Nothing else can mark a payment as received.
+#[derive(Queueable)]
+pub struct ObservePayments;
+
+#[job]
+impl ObservePayments {
+    async fn handle(self, node: Inject<dyn KaspaNode>) -> laravel::Result<()> {
+        let submitted = PaymentIntent::query()
+            .filter(PaymentIntent::covenant_state.eq(CovenantState::AwaitingFunding))
+            .filter(PaymentIntent::tx_id.is_not_null())
+            .filter(PaymentIntent::covenant_address.is_not_null())
+            .has_where(PaymentIntent::invoice, Invoice::status.eq(InvoiceStatus::Open))
+            .with(PaymentIntent::invoice.with(Invoice::store.with(Store::user)))
+            .order_by(PaymentIntent::updated_at)
+            .limit(25)
+            .get()
+            .await?;
+        let score = node.clock().await?.virtual_daa_score;
+
+        for mut intent in submitted {
+            if let Err(error) = observe(&*node, &mut intent, score).await {
+                laravel::report(error);
+            }
+
+            // Waiting payments take turns, so old ones that never arrive can't crowd out the rest.
+            update!(intent { updated_at: laravel::now() }).await?;
+        }
+
+        let config = laravel::config();
+        let network = &config.section::<Payments>().network;
+
+        IndexerCheckpoint::update_or_create(
+            IndexerCheckpoint::network.eq(network) & IndexerCheckpoint::source.eq(SOURCE),
+            create!(IndexerCheckpoint { network, source: SOURCE, virtual_daa_score: score }),
+        )
+        .await?;
+
+        Ok(())
+    }
+}
+
+async fn observe(node: &dyn KaspaNode, intent: &mut PaymentIntent, score: i64) -> laravel::Result<()> {
+    let (Some(address), Some(tx_id)) = (intent.covenant_address.clone(), intent.tx_id.clone()) else {
+        return Ok(());
+    };
+    let mut outputs = node.unspent(&address).await?;
+    outputs.retain(|output| output.transaction_id == tx_id);
+
+    if outputs.is_empty() {
+        return Ok(());
+    }
+
+    let problem = mismatch(&outputs, intent.funding_sompi());
+    let accepted_at = outputs.iter().filter_map(|output| output.block_daa_score).min();
+    let confirmations = accepted_at.map_or(0, |accepted| (score - accepted).max(0));
+    let required =
+        intent.invoice.store.user.effective_confirmation_policy().required_for(intent.invoice.total_amount);
+
+    let status = match problem {
+        Some(_) => ObservationStatus::Mismatched,
+        None if confirmations >= required => ObservationStatus::Settled,
+        None => ObservationStatus::Matched,
+    };
+
+    db::transaction(async |_| {
+        record(intent, &address, &tx_id, &outputs, status, confirmations).await?;
+
+        let now = laravel::now();
+
+        if let Some(reason) = problem {
+            update!(intent {
+                status: IntentStatus::Failed,
+                covenant_state: CovenantState::Failed,
+                failure_reason: reason,
+                observed_at: &now,
+            })
+            .await?;
+            create!(PaymentAnomaly { payment_intent_id: intent.id, tx_id: &tx_id, reason }).await?;
+
+            return Ok(());
+        }
+
+        update!(intent { status: IntentStatus::Verified, observed_at: &now }).await?;
+
+        if status != ObservationStatus::Settled {
+            return Ok(());
+        }
+
+        update!(intent { covenant_state: CovenantState::Funded, verified_at: &now }).await?;
+
+        if let Some(engagement_id) = intent.engagement_id {
+            update!(EvaluatorEngagement::query().filter(EvaluatorEngagement::id.eq(engagement_id)) {
+                status: EngagementStatus::Funded,
+            })
+            .await?;
+        }
+
+        let extra = json!({ "tx_id": tx_id, "confirmations": confirmations });
+        webhooks::emit_invoice(WebhookEventType::PaymentConfirmed, intent.invoice_id, extra).await
+    })
+    .await
+}
+
+/// A payment must be one output of exactly the signed amount. Anything else fails closed.
+fn mismatch(outputs: &[Unspent], expected: i64) -> Option<&'static str> {
+    match outputs {
+        [output] if output.amount == expected => None,
+        [output] if output.amount < expected => Some("covenant_underfunded"),
+        [_] => Some("covenant_overfunded"),
+        _ => Some("covenant_output_count"),
+    }
+}
+
+async fn record(
+    intent: &PaymentIntent,
+    address: &str,
+    tx_id: &str,
+    outputs: &[Unspent],
+    status: ObservationStatus,
+    confirmations: i64,
+) -> laravel::Result<()> {
+    let seen: Vec<_> = outputs
+        .iter()
+        .map(|output| json!({ "address": address, "index": output.index, "amount": output.amount }))
+        .collect();
+
+    PaymentObservation::update_or_create(
+        PaymentObservation::payment_intent_id.eq(intent.id) & PaymentObservation::tx_id.eq(tx_id),
+        create!(PaymentObservation {
+            payment_intent_id: intent.id,
+            tx_id,
+            status,
+            amount: outputs.iter().map(|output| output.amount).sum::<i64>(),
+            output_index: outputs.first().map(|output| i64::from(output.index)),
+            block_daa_score: outputs.iter().filter_map(|output| output.block_daa_score).min(),
+            confirmations,
+            outputs: json!(seen),
+            settled_at: (status == ObservationStatus::Settled).then(|| laravel::now().timestamp()),
+        }),
+    )
+    .await?;
+
+    Ok(())
+}
