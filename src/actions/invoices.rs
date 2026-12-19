@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 use crate::actions::{intents, webhooks};
 use crate::config::kasway::{self, Payments};
 use crate::models::{
-    ConfirmationPolicy, CovenantState, CycleStatus, EngagementStatus, EvaluatorEngagement, FeeDelegation, IntentStatus, Invoice, InvoiceItem, InvoiceStatus,
-    ObservationStatus, PaymentIntent, Store, Subscription, SubscriptionCycle, WebhookEventType,
+    ConfirmationPolicy, CovenantState, CycleStatus, EngagementStatus, EvaluatorEngagement, FeeDelegation, IntentStatus,
+    Invoice, InvoiceItem, InvoiceStatus, ObservationStatus, PaymentIntent, Store, Subscription, SubscriptionCycle,
+    WebhookEventType,
 };
 use crate::support::{self, fees};
 
@@ -47,7 +48,10 @@ pub async fn create(store: &Store, input: NewInvoice) -> laravel::Result<Invoice
     let mut subtotal = 0_i64;
 
     for item in &input.items {
-        let total = item.unit_amount.checked_mul(item.quantity.into()).ok_or_else(too_large)?;
+        let total = item
+            .unit_amount
+            .checked_mul(item.quantity.into())
+            .ok_or_else(too_large)?;
         subtotal = subtotal.checked_add(total).ok_or_else(too_large)?;
     }
 
@@ -104,7 +108,11 @@ pub async fn create(store: &Store, input: NewInvoice) -> laravel::Result<Invoice
     })
     .await?;
 
-    Invoice::query().with(Invoice::items).with(Invoice::payment_intent).find_or_fail(invoice.id).await
+    Invoice::query()
+        .with(Invoice::items)
+        .with(Invoice::payment_intent)
+        .find_or_fail(invoice.id)
+        .await
 }
 
 /// Expire an invoice whose payment window closed. A transaction handed over in time keeps it open.
@@ -118,11 +126,17 @@ pub async fn expire_if_due(invoice_id: u64) -> laravel::Result<bool> {
 
         let intent = PaymentIntent::first_where(PaymentIntent::invoice_id.eq(invoice.id)).await?;
 
-        if intent.as_ref().is_some_and(|intent| intent.submitted_in_time() && intent.status != IntentStatus::Failed) {
+        if intent
+            .as_ref()
+            .is_some_and(|intent| intent.submitted_in_time() && intent.status != IntentStatus::Failed)
+        {
             return Ok(false);
         }
 
-        update!(invoice { status: InvoiceStatus::Expired }).await?;
+        update!(invoice {
+            status: InvoiceStatus::Expired
+        })
+        .await?;
 
         if let Some(mut intent) = intent.filter(|intent| intent.tx_id.is_none()) {
             update!(intent {
@@ -145,11 +159,17 @@ pub async fn expire_if_due(invoice_id: u64) -> laravel::Result<bool> {
 }
 
 async fn mark_past_due(cycle_id: u64) -> laravel::Result<()> {
-    let mut cycle =
-        SubscriptionCycle::query().with(SubscriptionCycle::subscription).find_or_fail(cycle_id).await?;
+    let mut cycle = SubscriptionCycle::query()
+        .with(SubscriptionCycle::subscription)
+        .find_or_fail(cycle_id)
+        .await?;
 
     if cycle.status != CycleStatus::Paid {
-        update!(cycle { status: CycleStatus::PastDue, past_due_at: laravel::now() }).await?;
+        update!(cycle {
+            status: CycleStatus::PastDue,
+            past_due_at: laravel::now()
+        })
+        .await?;
 
         let subscription = &*cycle.subscription;
         webhooks::emit(
@@ -180,7 +200,11 @@ pub async fn cancel(invoice_id: u64) -> laravel::Result<()> {
             laravel::abort!(422, "This invoice already has a payment on its way.");
         }
 
-        update!(invoice { status: InvoiceStatus::Cancelled, cancelled_at: laravel::now() }).await?;
+        update!(invoice {
+            status: InvoiceStatus::Cancelled,
+            cancelled_at: laravel::now()
+        })
+        .await?;
 
         webhooks::emit_invoice(WebhookEventType::InvoiceCancelled, invoice.id, Value::Null).await
     })
@@ -247,7 +271,11 @@ pub async fn settle(
     })
     .await?;
 
-    let event = if paid { WebhookEventType::InvoicePaid } else { WebhookEventType::InvoiceRefunded };
+    let event = if paid {
+        WebhookEventType::InvoicePaid
+    } else {
+        WebhookEventType::InvoiceRefunded
+    };
 
     // The funds already moved, so a webhook problem mustn't look like a failed settlement.
     if let Err(error) = webhooks::emit_invoice(event, invoice_id, json!({ "settlement_tx_id": tx_id })).await {
@@ -284,9 +312,15 @@ pub struct PaymentSummary {
 
 /// Needs the invoice's `payment_intent.latest_observation`.
 pub fn summarize(invoice: &Invoice, policy: &ConfirmationPolicy) -> PaymentSummary {
-    let observation = invoice.payment_intent.as_ref().and_then(|intent| intent.latest_observation.as_ref());
+    let observation = invoice
+        .payment_intent
+        .as_ref()
+        .and_then(|intent| intent.latest_observation.as_ref());
     let observed_amount = observation.map_or(0, |observation| observation.amount);
-    let due = invoice.payment_intent.as_ref().map_or(invoice.total_amount, PaymentIntent::funding_sompi);
+    let due = invoice
+        .payment_intent
+        .as_ref()
+        .map_or(invoice.total_amount, PaymentIntent::funding_sompi);
 
     let state = match (invoice.status, observation.map(|observation| observation.status)) {
         (InvoiceStatus::Paid, _) => PaymentState::Paid,
@@ -317,4 +351,3 @@ pub fn summarize(invoice: &Invoice, policy: &ConfirmationPolicy) -> PaymentSumma
         terminal,
     }
 }
-

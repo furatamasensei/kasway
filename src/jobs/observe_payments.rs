@@ -40,7 +40,10 @@ impl ObservePayments {
             }
 
             // Waiting payments take turns, so old ones that never arrive can't crowd out the rest.
-            update!(intent { updated_at: laravel::now() }).await?;
+            update!(intent {
+                updated_at: laravel::now()
+            })
+            .await?;
         }
 
         let config = laravel::config();
@@ -48,7 +51,11 @@ impl ObservePayments {
 
         IndexerCheckpoint::update_or_create(
             IndexerCheckpoint::network.eq(network) & IndexerCheckpoint::source.eq(SOURCE),
-            create!(IndexerCheckpoint { network, source: SOURCE, virtual_daa_score: score }),
+            create!(IndexerCheckpoint {
+                network,
+                source: SOURCE,
+                virtual_daa_score: score
+            }),
         )
         .await?;
 
@@ -70,8 +77,12 @@ async fn observe(node: &dyn KaspaNode, intent: &mut PaymentIntent, score: i64) -
     let problem = mismatch(&outputs, intent.funding_sompi());
     let accepted_at = outputs.iter().filter_map(|output| output.block_daa_score).min();
     let confirmations = accepted_at.map_or(0, |accepted| (score - accepted).max(0));
-    let required =
-        intent.invoice.store.user.effective_confirmation_policy().required_for(intent.invoice.total_amount);
+    let required = intent
+        .invoice
+        .store
+        .user
+        .effective_confirmation_policy()
+        .required_for(intent.invoice.total_amount);
 
     let status = match problem {
         Some(_) => ObservationStatus::Mismatched,
@@ -92,18 +103,31 @@ async fn observe(node: &dyn KaspaNode, intent: &mut PaymentIntent, score: i64) -
                 observed_at: &now,
             })
             .await?;
-            create!(PaymentAnomaly { payment_intent_id: intent.id, tx_id: &tx_id, reason }).await?;
+            create!(PaymentAnomaly {
+                payment_intent_id: intent.id,
+                tx_id: &tx_id,
+                reason
+            })
+            .await?;
 
             return Ok(());
         }
 
-        update!(intent { status: IntentStatus::Verified, observed_at: &now }).await?;
+        update!(intent {
+            status: IntentStatus::Verified,
+            observed_at: &now
+        })
+        .await?;
 
         if status != ObservationStatus::Settled {
             return Ok(());
         }
 
-        update!(intent { covenant_state: CovenantState::Funded, verified_at: &now }).await?;
+        update!(intent {
+            covenant_state: CovenantState::Funded,
+            verified_at: &now
+        })
+        .await?;
 
         if let Some(engagement_id) = intent.engagement_id {
             update!(EvaluatorEngagement::query().filter(EvaluatorEngagement::id.eq(engagement_id)) {

@@ -50,7 +50,11 @@ impl Unspent {
         let mut transaction_id = [0; 32];
         hex::decode_to_slice(&self.transaction_id, &mut transaction_id).ok()?;
 
-        Some(Utxo { transaction_id, index: self.index, value: self.amount.try_into().ok()? })
+        Some(Utxo {
+            transaction_id,
+            index: self.index,
+            value: self.amount.try_into().ok()?,
+        })
     }
 }
 
@@ -102,12 +106,16 @@ pub struct WrpcNode {
 
 #[singleton(as = dyn KaspaNode)]
 async fn kaspa_node(config: Section<Covenant>) -> laravel::Result<WrpcNode> {
-    Ok(WrpcNode { url: config.node_url.clone() })
+    Ok(WrpcNode {
+        url: config.node_url.clone(),
+    })
 }
 
 impl WrpcNode {
     async fn call(&self, method: &str, params: Value) -> Result<Value, NodeError> {
-        tokio::time::timeout(TIMEOUT, self.exchange(method, params)).await.map_err(|_| NodeError::TimedOut)?
+        tokio::time::timeout(TIMEOUT, self.exchange(method, params))
+            .await
+            .map_err(|_| NodeError::TimedOut)?
     }
 
     async fn exchange(&self, method: &str, params: Value) -> Result<Value, NodeError> {
@@ -152,7 +160,9 @@ impl KaspaNode for WrpcNode {
     }
 
     async fn unspent(&self, address: &str) -> Result<Vec<Unspent>, NodeError> {
-        let answer = self.call("getUtxosByAddresses", json!({ "addresses": [address] })).await?;
+        let answer = self
+            .call("getUtxosByAddresses", json!({ "addresses": [address] }))
+            .await?;
         let entries = answer["entries"].as_array().ok_or(NodeError::Incomplete("entries"))?;
 
         Ok(entries
@@ -169,13 +179,18 @@ impl KaspaNode for WrpcNode {
     }
 
     async fn block(&self, hash: &str) -> Result<Option<Block>, NodeError> {
-        let answer = match self.call("getBlock", json!({ "hash": hash, "includeTransactions": true })).await {
+        let answer = match self
+            .call("getBlock", json!({ "hash": hash, "includeTransactions": true }))
+            .await
+        {
             // An unknown hash is an RPC error, not an empty answer.
             Err(NodeError::Refused(message)) if message.to_lowercase().contains("not found") => return Ok(None),
             answer => answer?,
         };
         let block = &answer["block"];
-        let transactions = block["transactions"].as_array().ok_or(NodeError::Incomplete("transactions"))?;
+        let transactions = block["transactions"]
+            .as_array()
+            .ok_or(NodeError::Incomplete("transactions"))?;
 
         Ok(Some(Block {
             daa_score: integer(&block["header"]["daaScore"]).ok_or(NodeError::Incomplete("daaScore"))?,
@@ -194,7 +209,10 @@ impl KaspaNode for WrpcNode {
     async fn submit(&self, transaction: Value) -> Result<String, NodeError> {
         let answer = self.call("submitTransaction", transaction).await?;
 
-        answer["transactionId"].as_str().map(str::to_owned).ok_or(NodeError::Incomplete("transactionId"))
+        answer["transactionId"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or(NodeError::Incomplete("transactionId"))
     }
 }
 

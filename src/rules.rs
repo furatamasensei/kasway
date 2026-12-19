@@ -67,7 +67,11 @@ impl ValidationRule for Turnstile {
         let failed = || field.reject("Captcha validation failed.");
 
         let Some(secret) = &config.section::<services::Turnstile>().secret else {
-            return if config.app.env.is_production() { Err(failed()) } else { Ok(()) };
+            return if config.app.env.is_production() {
+                Err(failed())
+            } else {
+                Ok(())
+            };
         };
 
         let token = field.value.and_then(|value| value.as_str()).unwrap_or_default();

@@ -40,7 +40,9 @@ impl Share {
 
 impl Rates {
     pub fn resolve(setup: Option<&StoreSetup>, payments: &Payments) -> laravel::Result<Self> {
-        let merchant_address = setup.and_then(|setup| setup.main_address.as_deref()).filter(|a| is_kaspa_address(a));
+        let merchant_address = setup
+            .and_then(|setup| setup.main_address.as_deref())
+            .filter(|a| is_kaspa_address(a));
 
         let (Some(setup), Some(merchant_address)) = (setup, merchant_address) else {
             laravel::abort!(422, "Set the store's own Kaspa payout address before taking payments.");
@@ -166,7 +168,7 @@ pub fn total_with_fee(subtotal: i64, payments: &Payments) -> laravel::Result<i64
         total -= 1;
     }
 
-    i64::try_from(total).map_err(|_| laravel::abort(422).into())
+    i64::try_from(total).map_err(|_| laravel::abort(422))
 }
 
 /// A percentage with at most two decimals, in hundredths of a percent.
@@ -190,7 +192,11 @@ fn tax(setup: &StoreSetup) -> laravel::Result<Option<Share>> {
         laravel::abort!(422, "The tax percentage must be above 0 with at most two decimals.");
     };
 
-    Ok(Some(Share { identifier: "tax".to_owned(), address, bps }))
+    Ok(Some(Share {
+        identifier: "tax".to_owned(),
+        address,
+        bps,
+    }))
 }
 
 fn splits(setup: &StoreSetup) -> laravel::Result<Vec<Share>> {
@@ -219,7 +225,11 @@ fn splits(setup: &StoreSetup) -> laravel::Result<Vec<Share>> {
             laravel::abort!(422, "Every split percentage must be above 0 with at most two decimals.");
         };
 
-        shares.push(Share { identifier: split.identifier.clone(), address: split.address.clone(), bps });
+        shares.push(Share {
+            identifier: split.identifier.clone(),
+            address: split.address.clone(),
+            bps,
+        });
     }
 
     if shares.iter().map(|share| share.bps).sum::<i64>() > MAX_BPS {
@@ -239,7 +249,11 @@ fn output(role: &str, address: &str, amount: i64) -> Value {
 
 /// The number JavaScript's `JSON.stringify` prints, since wallets hash these bytes: `10`, never `10.0`.
 fn percentage(bps: i64) -> Value {
-    if bps % 100 == 0 { json!(bps / 100) } else { json!(bps as f64 / 100.0) }
+    if bps % 100 == 0 {
+        json!(bps / 100)
+    } else {
+        json!(bps as f64 / 100.0)
+    }
 }
 
 #[cfg(test)]
@@ -266,7 +280,10 @@ mod tests {
     #[test]
     fn the_smallest_invoice_still_fits_an_eleven_percent_tax() {
         let outputs = rates(&[], 1_100).outputs(200_000_000).unwrap();
-        let amounts: Vec<_> = outputs.iter().map(|output| output["amountSompi"].as_str().unwrap()).collect();
+        let amounts: Vec<_> = outputs
+            .iter()
+            .map(|output| output["amountSompi"].as_str().unwrap())
+            .collect();
 
         assert_eq!(amounts, ["174000000", "22000000", "4000000"]);
         assert!(rates(&[], 0).outputs(199_999_999).is_err());

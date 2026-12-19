@@ -15,6 +15,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.big_integer("fee_value");
             table.big_integer("minimum_fee_sompi");
             table.big_integer("maximum_fee_sompi").nullable();
+            table.big_integer("listed_fee_sompi");
             table.big_integer("response_sla_seconds");
             table.big_integer("decision_sla_seconds");
             table.text("bond_reference").nullable();
@@ -26,6 +27,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.big_integer("ratings").default(0);
             table.double("customer_average").nullable();
             table.double("seller_average").nullable();
+            table.double("rating").default(0);
             table.double("median_response_seconds").nullable();
             table.double("median_resolution_seconds").nullable();
             table.double("sla_completion_rate").nullable();

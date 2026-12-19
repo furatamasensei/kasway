@@ -1,17 +1,26 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::User;
+use crate::models::{Currency, CurrencyKind};
 
-#[seeder(default, without_events)]
+#[seeder(default)]
 pub async fn database() -> laravel::Result<()> {
-    // User::factory().count(10).create().await?;
-
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
+    for (kind, code, name, symbol) in [
+        (CurrencyKind::Crypto, "KAS", "Kaspa", "KAS"),
+        (CurrencyKind::Fiat, "USD", "US Dollar", "$"),
+        (CurrencyKind::Fiat, "IDR", "Indonesian Rupiah", "Rp"),
+    ] {
+        Currency::update_or_create(
+            Currency::code.eq(code),
+            create!(Currency {
+                kind,
+                code,
+                name,
+                symbol
+            }),
+        )
+        .await?;
+    }
 
     Ok(())
 }

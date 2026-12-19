@@ -16,8 +16,15 @@ pub async fn create_included(user: &mut User) -> laravel::Result<Store> {
     })
     .await?;
 
-    create!(StoreSetup { store: &store, splits: Vec::new() }).await?;
-    update!(user { default_store_id: store.id }).await?;
+    create!(StoreSetup {
+        store: &store,
+        splits: Vec::new()
+    })
+    .await?;
+    update!(user {
+        default_store_id: store.id
+    })
+    .await?;
 
     Ok(store)
 }

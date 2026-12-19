@@ -1,1 +1,5 @@
 include = [{ path = "config.local.toml", optional = true }]
+
+# Unoptimized async frames outgrow a thread's default 2 MiB stack.
+[env]
+RUST_MIN_STACK = "8388608"

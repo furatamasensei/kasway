@@ -7,8 +7,8 @@
 //! derivation) is confined to this crate so the rest of the backend never touches
 //! rusty-kaspa directly.
 
-use kaspa_addresses::{Address, Version};
 pub use kaspa_addresses::Prefix;
+use kaspa_addresses::{Address, Version};
 use kaspa_consensus_core::tx::ScriptPublicKey;
 use kaspa_txscript::{extract_script_pub_key_address, pay_to_address_script, pay_to_script_hash_script};
 use silverscript_abi::{ArtifactValue, SilAbiArtifact};
@@ -36,15 +36,14 @@ impl Contract {
 
     /// Serialize the ABI artifact for storage next to the redeem script.
     pub fn abi_json(&self) -> Result<String, CovenantError> {
-        serde_json::to_string(&self.abi)
-            .map_err(|e| CovenantError::Compile(format!("serialize covenant ABI: {e}")))
+        serde_json::to_string(&self.abi).map_err(|e| CovenantError::Compile(format!("serialize covenant ABI: {e}")))
     }
 
     /// Rebuild a contract from persisted parts, deriving the contract name from
     /// the artifact (each artifact contains exactly one contract).
     pub fn from_artifact(bytecode: Vec<u8>, abi_json: &str) -> Result<Self, CovenantError> {
-        let abi: SilAbiArtifact = serde_json::from_str(abi_json)
-            .map_err(|e| CovenantError::Compile(format!("parse covenant ABI: {e}")))?;
+        let abi: SilAbiArtifact =
+            serde_json::from_str(abi_json).map_err(|e| CovenantError::Compile(format!("parse covenant ABI: {e}")))?;
         let name = abi
             .contracts
             .keys()
@@ -57,33 +56,29 @@ impl Contract {
     /// Rebuild a contract from persisted parts (redeem bytecode + ABI JSON)
     /// instead of compiling it. Settlement must not depend on the compiler that
     /// happens to be installed when an earlier-finalized intent is spent.
-    pub fn from_parts(
-        name: &str,
-        bytecode: Vec<u8>,
-        abi_json: &str,
-    ) -> Result<Self, CovenantError> {
-        let abi: SilAbiArtifact = serde_json::from_str(abi_json)
-            .map_err(|e| CovenantError::Compile(format!("parse covenant ABI: {e}")))?;
-        abi.check_consistency().map_err(|e| {
-            CovenantError::Compile(format!("covenant ABI artifact is inconsistent: {e}"))
-        })?;
-        let stored = abi.contract(name).ok_or_else(|| {
-            CovenantError::Compile(format!("ABI artifact has no contract {name}"))
-        })?;
+    pub fn from_parts(name: &str, bytecode: Vec<u8>, abi_json: &str) -> Result<Self, CovenantError> {
+        let abi: SilAbiArtifact =
+            serde_json::from_str(abi_json).map_err(|e| CovenantError::Compile(format!("parse covenant ABI: {e}")))?;
+        abi.check_consistency()
+            .map_err(|e| CovenantError::Compile(format!("covenant ABI artifact is inconsistent: {e}")))?;
+        let stored = abi
+            .contract(name)
+            .ok_or_else(|| CovenantError::Compile(format!("ABI artifact has no contract {name}")))?;
         if stored.compiled.bytecode != bytecode {
             return Err(CovenantError::Compile(
                 "stored redeem script does not match the stored ABI bytecode".into(),
             ));
         }
-        Ok(Self { name: name.to_string(), bytecode, abi })
+        Ok(Self {
+            name: name.to_string(),
+            bytecode,
+            abi,
+        })
     }
 }
 
 /// Compile one contract source with constructor arguments, keeping its ABI.
-pub(crate) fn compile_with_abi(
-    source: &'static str,
-    args: &[ArtifactValue],
-) -> Result<Contract, CovenantError> {
+pub(crate) fn compile_with_abi(source: &'static str, args: &[ArtifactValue]) -> Result<Contract, CovenantError> {
     let artifact = silverscript_debug_artifact::compile_contract(source, args, CompileOptions::default())
         .map_err(|e| CovenantError::Compile(e.to_string()))?;
     let name = artifact
@@ -98,7 +93,11 @@ pub(crate) fn compile_with_abi(
         .contract(&name)
         .map(|c| c.compiled.bytecode.clone())
         .ok_or_else(|| CovenantError::Compile(format!("artifact missing contract {name}")))?;
-    Ok(Contract { name, bytecode, abi: artifact.abi })
+    Ok(Contract {
+        name,
+        bytecode,
+        abi: artifact.abi,
+    })
 }
 
 /// Escrow — tiered dispute-resolution covenant (optimistic release/capture +
@@ -243,7 +242,11 @@ pub fn covenant_address(contract: &Contract, prefix: Prefix) -> Result<Address, 
 /// The 32-byte P2SH redeem-script hash committed by this covenant (for storage/audit).
 pub fn covenant_script_hash(contract: &Contract) -> Vec<u8> {
     // P2SH script pubkey is [OP_BLAKE2B, OP_DATA_32, <32-byte hash>, OP_EQUAL].
-    covenant_script_public_key(contract).script().get(2..34).map(<[u8]>::to_vec).unwrap_or_default()
+    covenant_script_public_key(contract)
+        .script()
+        .get(2..34)
+        .map(<[u8]>::to_vec)
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +299,9 @@ pub struct KeeperKey {
 impl KeeperKey {
     pub fn from_secret_bytes(bytes: &[u8; 32]) -> Result<Self, CovenantError> {
         let sk = SecretKey::from_slice(bytes).map_err(|e| CovenantError::Address(format!("bad keeper key: {e}")))?;
-        Ok(Self { keypair: Keypair::from_secret_key(&Secp256k1::new(), &sk) })
+        Ok(Self {
+            keypair: Keypair::from_secret_key(&Secp256k1::new(), &sk),
+        })
     }
 
     /// The schnorr P2PK address for this key (keeper fee-change, or the customer's).
@@ -332,9 +337,15 @@ impl KeeperKey {
 /// x-only pubkey (e.g. a schnorr P2PK address payload). Used by the backend to
 /// authenticate customer actions (e.g. autopay cancel) without a transaction.
 pub fn verify_schnorr_digest(pubkey: &[u8; 32], digest: &[u8; 32], sig: &[u8]) -> bool {
-    let Ok(pk) = secp256k1::XOnlyPublicKey::from_slice(pubkey) else { return false };
-    let Ok(sig) = secp256k1::schnorr::Signature::from_slice(sig) else { return false };
-    let Ok(msg) = Message::from_digest_slice(digest) else { return false };
+    let Ok(pk) = secp256k1::XOnlyPublicKey::from_slice(pubkey) else {
+        return false;
+    };
+    let Ok(sig) = secp256k1::schnorr::Signature::from_slice(sig) else {
+        return false;
+    };
+    let Ok(msg) = Message::from_digest_slice(digest) else {
+        return false;
+    };
     Secp256k1::verification_only().verify_schnorr(&sig, &msg, &pk).is_ok()
 }
 
@@ -349,7 +360,10 @@ fn covenant_signature_script(redeem: &[u8], entrypoint_sig: Vec<u8>) -> Result<V
     pay_to_script_hash_signature_script_with_flags(
         redeem.to_vec(),
         entrypoint_sig,
-        EngineFlags { covenants_enabled: true, ..Default::default() },
+        EngineFlags {
+            covenants_enabled: true,
+            ..Default::default()
+        },
     )
     .map_err(|e| CovenantError::Compile(format!("p2sh sigscript: {e}")))
 }
@@ -403,7 +417,15 @@ fn assemble_unsigned(
     let cov_entry = UtxoEntry::new(covenant_utxo.value, pay_to_script_hash_script(redeem), 0, false, None);
     let fee_entry = UtxoEntry::new(fee_utxo.value, fee_payer_spk, 0, false, None);
 
-    let tx = Transaction::new(1, vec![cov_input, fee_input], outputs, lock_time, Default::default(), 0, vec![]);
+    let tx = Transaction::new(
+        1,
+        vec![cov_input, fee_input],
+        outputs,
+        lock_time,
+        Default::default(),
+        0,
+        vec![],
+    );
     let mtx = MutableTransaction::with_entries(tx, vec![cov_entry.clone(), fee_entry.clone()]);
 
     let reused = SigHashReusedValuesUnsync::new();
@@ -426,8 +448,15 @@ fn build_fee_signed_tx(
     prefix: Prefix,
 ) -> Result<(Transaction, Vec<UtxoEntry>, [u8; 32]), CovenantError> {
     let fee_spk = pay_to_address_script(&keeper.address(prefix));
-    let (mut tx, entries, cov_sighash, fee_sighash) =
-        assemble_unsigned(redeem, outputs, lock_time, covenant_utxo, covenant_sequence, fee_utxo, fee_spk);
+    let (mut tx, entries, cov_sighash, fee_sighash) = assemble_unsigned(
+        redeem,
+        outputs,
+        lock_time,
+        covenant_utxo,
+        covenant_sequence,
+        fee_utxo,
+        fee_spk,
+    );
     let fee_sig = keeper.sign_sighash(&fee_sighash)?;
     tx.inputs[1].signature_script = fee_signature_script(&fee_sig)?;
     Ok((tx, entries, cov_sighash))
@@ -435,7 +464,11 @@ fn build_fee_signed_tx(
 
 fn push_change(outputs: &mut Vec<TransactionOutput>, fee_utxo: &Utxo, miner_fee: u64, fee_payer_address: &Address) {
     if let Some(change) = fee_utxo.value.checked_sub(miner_fee).filter(|c| *c > 0) {
-        outputs.push(TransactionOutput { value: change, script_public_key: pay_to_address_script(fee_payer_address), covenant: None });
+        outputs.push(TransactionOutput {
+            value: change,
+            script_public_key: pay_to_address_script(fee_payer_address),
+            covenant: None,
+        });
     }
 }
 
@@ -448,7 +481,11 @@ pub(crate) fn merchant_split_outputs(
 ) -> Vec<TransactionOutput> {
     let mut outputs: Vec<TransactionOutput> = payouts
         .iter()
-        .map(|p| TransactionOutput { value: p.value, script_public_key: p.destination.script_public_key(), covenant: None })
+        .map(|p| TransactionOutput {
+            value: p.value,
+            script_public_key: p.destination.script_public_key(),
+            covenant: None,
+        })
         .collect();
     push_change(&mut outputs, fee_utxo, miner_fee, fee_payer_address);
     outputs

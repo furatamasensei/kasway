@@ -79,6 +79,10 @@ pub struct ApiKeyPolicy;
 #[policy]
 impl ApiKeyPolicy {
     pub fn manage(user: &User, key: &ApiKey) -> Access {
-        if user.id == key.user_id { Access::allow() } else { Access::deny_as_not_found() }
+        if user.id == key.user_id {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 }

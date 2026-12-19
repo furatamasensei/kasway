@@ -28,7 +28,11 @@ pub async fn emit(
 }
 
 pub async fn emit_invoice(event_type: WebhookEventType, invoice_id: u64, extra: Value) -> laravel::Result<()> {
-    let invoice = Invoice::query().with(Invoice::items).with(Invoice::payment_intent).find_or_fail(invoice_id).await?;
+    let invoice = Invoice::query()
+        .with(Invoice::items)
+        .with(Invoice::payment_intent)
+        .find_or_fail(invoice_id)
+        .await?;
     let mut payload = serde_json::to_value(&invoice)?;
 
     if let (Some(payload), Value::Object(extra)) = (payload.as_object_mut(), extra) {
@@ -48,7 +52,10 @@ pub async fn fan_out(event: &WebhookEvent, is_replay: bool) -> laravel::Result<V
         .await?;
     let mut deliveries = Vec::new();
 
-    for endpoint in endpoints.iter().filter(|endpoint| endpoint.events.contains(&event.event_type)) {
+    for endpoint in endpoints
+        .iter()
+        .filter(|endpoint| endpoint.events.contains(&event.event_type))
+    {
         deliveries.push(deliver(event, endpoint, is_replay).await?);
     }
 
@@ -60,10 +67,18 @@ pub async fn deliver(
     endpoint: &WebhookEndpoint,
     is_replay: bool,
 ) -> laravel::Result<WebhookDelivery> {
-    let delivery =
-        create!(WebhookDelivery { webhook_event: event, webhook_endpoint: endpoint, is_replay }).await?;
+    let delivery = create!(WebhookDelivery {
+        webhook_event: event,
+        webhook_endpoint: endpoint,
+        is_replay
+    })
+    .await?;
 
-    DeliverWebhook { delivery_id: delivery.id }.dispatch().await?;
+    DeliverWebhook {
+        delivery_id: delivery.id,
+    }
+    .dispatch()
+    .await?;
 
     Ok(delivery)
 }

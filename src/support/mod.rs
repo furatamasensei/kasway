@@ -18,9 +18,15 @@ pub fn public_id(prefix: &str, bytes: usize) -> String {
 
 /// Whether a value has the shape of a Kaspa address. The covenant compiler checks the checksum.
 pub fn is_kaspa_address(value: &str) -> bool {
-    let Some(payload) = value.strip_prefix("kaspatest:").or_else(|| value.strip_prefix("kaspa:")) else {
+    let Some(payload) = value
+        .strip_prefix("kaspatest:")
+        .or_else(|| value.strip_prefix("kaspa:"))
+    else {
         return false;
     };
 
-    payload.len() >= 12 && payload.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+    payload.len() >= 12
+        && payload
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
 }

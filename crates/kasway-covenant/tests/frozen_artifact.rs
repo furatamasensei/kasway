@@ -42,10 +42,7 @@ fn frozen_v1_0_0_artifact_stays_spendable() {
     );
 
     let sig = contract
-        .sig_script(
-            v["entry"].as_str().unwrap(),
-            vec![ArtifactValue::Bytes(vec![7u8; 65])],
-        )
+        .sig_script(v["entry"].as_str().unwrap(), vec![ArtifactValue::Bytes(vec![7u8; 65])])
         .expect("entrypoint sigscript encoding changed");
     assert_eq!(hex(&sig), v["sig_script_hex"].as_str().unwrap());
 }

@@ -9,9 +9,9 @@
 //! Every covenant script byte still comes from the SilverScript compiler; the
 //! shared transaction-assembly helpers are reused from the crate root.
 
+use crate::{compile_with_abi, Contract};
 use kaspa_consensus_core::tx::{Transaction, TransactionOutput, UtxoEntry};
 use kaspa_txscript::pay_to_address_script;
-use crate::{compile_with_abi, Contract};
 use silverscript_abi::ArtifactValue;
 
 use crate::{
@@ -61,7 +61,10 @@ impl EscrowV2Params {
             return Err(CovenantError::NoPayouts);
         }
         if self.payouts.len() > MAX_PAYOUTS {
-            return Err(CovenantError::TooManyPayouts { got: self.payouts.len(), max: MAX_PAYOUTS });
+            return Err(CovenantError::TooManyPayouts {
+                got: self.payouts.len(),
+                max: MAX_PAYOUTS,
+            });
         }
         if self.customer_refund.kind() != KIND_P2PK {
             return Err(CovenantError::UnsupportedAddressKind(
@@ -74,7 +77,9 @@ impl EscrowV2Params {
             ));
         }
         if self.arbiter_panel.is_empty() {
-            return Err(CovenantError::UnsupportedAddressKind("arbiter panel must not be empty".to_string()));
+            return Err(CovenantError::UnsupportedAddressKind(
+                "arbiter panel must not be empty".to_string(),
+            ));
         }
         let n = self.arbiter_panel.len();
         if self.arbiter_threshold == 0 || self.arbiter_threshold as usize > n {
@@ -88,7 +93,10 @@ impl EscrowV2Params {
         // surplus (permissionless `release_captured` could sweep it).
         let sum: u128 = self.payouts.iter().map(|p| p.value as u128).sum();
         if sum != self.gross_amount as u128 {
-            return Err(CovenantError::PayoutSumMismatch { sum, gross: self.gross_amount as u128 });
+            return Err(CovenantError::PayoutSumMismatch {
+                sum,
+                gross: self.gross_amount as u128,
+            });
         }
 
         let payloads: Vec<Vec<u8>> = self.payouts.iter().map(|p| p.destination.payload32()).collect();
@@ -96,17 +104,17 @@ impl EscrowV2Params {
         let values: Vec<i64> = self.payouts.iter().map(|p| to_i64(p.value)).collect::<Result<_, _>>()?;
         let panel: Vec<Vec<u8>> = self.arbiter_panel.iter().map(|k| k.to_vec()).collect();
         Ok(vec![
-            ArtifactValue::Array(payloads.into_iter().map(ArtifactValue::Bytes).collect()),                             // byte[32][] payout_payloads
-            kinds.into(),                                // int[]      payout_kinds
-            values.into(),                               // int[]      payout_values
-            to_i64(self.payouts.len() as u64)?.into(),   // int        payout_count
-            self.customer_refund.payload32().to_vec().into(),     // byte[32]   customer_pubkey
-            self.merchant.payload32().to_vec().into(),            // byte[32]   merchant_pubkey
-            ArtifactValue::Array(panel.into_iter().map(ArtifactValue::Bytes).collect()),                                // byte[32][] arbiter_pubkeys
-            to_i64(n as u64)?.into(),                    // int        arbiter_count
-            to_i64(self.arbiter_threshold as u64)?.into(),// int       arbiter_threshold
-            to_i64(self.gross_amount)?.into(),           // int        gross_amount
-            to_i64(self.capture_time)?.into(),           // int        capture_time
+            ArtifactValue::Array(payloads.into_iter().map(ArtifactValue::Bytes).collect()), // byte[32][] payout_payloads
+            kinds.into(),                                                                   // int[]      payout_kinds
+            values.into(),                                                                  // int[]      payout_values
+            to_i64(self.payouts.len() as u64)?.into(),                                      // int        payout_count
+            self.customer_refund.payload32().to_vec().into(), // byte[32]   customer_pubkey
+            self.merchant.payload32().to_vec().into(),        // byte[32]   merchant_pubkey
+            ArtifactValue::Array(panel.into_iter().map(ArtifactValue::Bytes).collect()), // byte[32][] arbiter_pubkeys
+            to_i64(n as u64)?.into(),                         // int        arbiter_count
+            to_i64(self.arbiter_threshold as u64)?.into(),    // int       arbiter_threshold
+            to_i64(self.gross_amount)?.into(),                // int        gross_amount
+            to_i64(self.capture_time)?.into(),                // int        capture_time
         ])
     }
 }
@@ -132,7 +140,11 @@ fn settlement_outputs(
 ) -> Vec<TransactionOutput> {
     let mut outputs: Vec<TransactionOutput> = split
         .iter()
-        .map(|(dest, value)| TransactionOutput { value: *value, script_public_key: dest.script_public_key(), covenant: None })
+        .map(|(dest, value)| TransactionOutput {
+            value: *value,
+            script_public_key: dest.script_public_key(),
+            covenant: None,
+        })
         .collect();
     push_change(&mut outputs, fee_utxo, miner_fee, fee_payer_address);
     outputs
@@ -156,7 +168,7 @@ fn arbiter_sigscript(
         ArtifactValue::Array(sigs_arr.into_iter().map(ArtifactValue::Bytes).collect()),
         idx_arr.into(),
     ];
-    Ok(compiled.sig_script(entrypoint, args)?)
+    compiled.sig_script(entrypoint, args)
 }
 
 // ---------------------------------------------------------------------------
@@ -188,7 +200,12 @@ pub fn prepare_settlement(
     let fee_spk = pay_to_address_script(fee_payer_address);
     let (transaction, entries, covenant_sighash, fee_sighash) =
         assemble_unsigned(&compiled.bytecode, outputs, 0, covenant_utxo, 0, fee_utxo, fee_spk);
-    Ok(SettlementDraft { transaction, entries, covenant_sighash, fee_sighash })
+    Ok(SettlementDraft {
+        transaction,
+        entries,
+        covenant_sighash,
+        fee_sighash,
+    })
 }
 
 /// Complete a mutual-settlement spend: customer sig + merchant sig on the covenant
@@ -200,11 +217,16 @@ pub fn complete_settlement(
     merchant_sig: &[u8],
     fee_sig: &[u8],
 ) -> Result<SignedSpend, CovenantError> {
-    let entrypoint_sig = compiled
-        .sig_script(EP_RELEASE_SETTLED, vec![customer_sig.to_vec().into(), merchant_sig.to_vec().into()])?;
+    let entrypoint_sig = compiled.sig_script(
+        EP_RELEASE_SETTLED,
+        vec![customer_sig.to_vec().into(), merchant_sig.to_vec().into()],
+    )?;
     draft.transaction.inputs[0].signature_script = covenant_signature_script(&compiled.bytecode, entrypoint_sig)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
-    Ok(SignedSpend { transaction: draft.transaction, entries: draft.entries })
+    Ok(SignedSpend {
+        transaction: draft.transaction,
+        entries: draft.entries,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -241,7 +263,10 @@ pub fn complete_release_arbitrated(
 ) -> Result<SignedSpend, CovenantError> {
     let entrypoint_sig = arbiter_sigscript(compiled, EP_RELEASE_ARBITRATED, sigs, signer_idx)?;
     draft.transaction.inputs[0].signature_script = covenant_signature_script(&compiled.bytecode, entrypoint_sig)?;
-    Ok(SignedSpend { transaction: draft.transaction, entries: draft.entries })
+    Ok(SignedSpend {
+        transaction: draft.transaction,
+        entries: draft.entries,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -267,11 +292,22 @@ pub fn prepare_refund_by_arbiter(
     miner_fee: u64,
     fee_payer_address: &kaspa_addresses::Address,
 ) -> Result<ArbiterRefundDraft, CovenantError> {
-    let outputs = customer_refund_outputs(&params.customer_refund, params.gross_amount, fee_utxo, miner_fee, fee_payer_address);
+    let outputs = customer_refund_outputs(
+        &params.customer_refund,
+        params.gross_amount,
+        fee_utxo,
+        miner_fee,
+        fee_payer_address,
+    );
     let fee_spk = pay_to_address_script(fee_payer_address);
     let (transaction, entries, covenant_sighash, fee_sighash) =
         assemble_unsigned(&compiled.bytecode, outputs, 0, covenant_utxo, 0, fee_utxo, fee_spk);
-    Ok(ArbiterRefundDraft { transaction, entries, covenant_sighash, fee_sighash })
+    Ok(ArbiterRefundDraft {
+        transaction,
+        entries,
+        covenant_sighash,
+        fee_sighash,
+    })
 }
 
 /// Complete an arbiter refund: M-of-N panel sigs on the covenant input, fee-payer
@@ -286,7 +322,10 @@ pub fn complete_refund_by_arbiter(
     let entrypoint_sig = arbiter_sigscript(compiled, EP_REFUND_BY_ARBITER, sigs, signer_idx)?;
     draft.transaction.inputs[0].signature_script = covenant_signature_script(&compiled.bytecode, entrypoint_sig)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
-    Ok(SignedSpend { transaction: draft.transaction, entries: draft.entries })
+    Ok(SignedSpend {
+        transaction: draft.transaction,
+        entries: draft.entries,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -306,9 +345,21 @@ pub fn prepare_release(
     lock_time: u64,
 ) -> Result<ArbiterReleaseDraft, CovenantError> {
     let outputs = merchant_split_outputs(&params.payouts, fee_utxo, miner_fee, &keeper.address(prefix));
-    let (transaction, entries, covenant_sighash) =
-        build_fee_signed_tx(&compiled.bytecode, outputs, lock_time, covenant_utxo, 0, fee_utxo, keeper, prefix)?;
-    Ok(ArbiterReleaseDraft { transaction, entries, covenant_sighash })
+    let (transaction, entries, covenant_sighash) = build_fee_signed_tx(
+        &compiled.bytecode,
+        outputs,
+        lock_time,
+        covenant_utxo,
+        0,
+        fee_utxo,
+        keeper,
+        prefix,
+    )?;
+    Ok(ArbiterReleaseDraft {
+        transaction,
+        entries,
+        covenant_sighash,
+    })
 }
 
 /// Complete a merchant-split release: `EP_RELEASE_CONFIRMED` with the customer's
@@ -325,7 +376,10 @@ pub fn complete_release(
     };
     let entrypoint_sig = compiled.sig_script(entrypoint, args)?;
     draft.transaction.inputs[0].signature_script = covenant_signature_script(&compiled.bytecode, entrypoint_sig)?;
-    Ok(SignedSpend { transaction: draft.transaction, entries: draft.entries })
+    Ok(SignedSpend {
+        transaction: draft.transaction,
+        entries: draft.entries,
+    })
 }
 
 /// Prepare a merchant voluntary refund (full gross to customer; fee signed
@@ -352,7 +406,10 @@ pub fn complete_refund_by_merchant(
     let entrypoint_sig = compiled.sig_script(EP_REFUND_BY_MERCHANT, vec![merchant_sig.to_vec().into()])?;
     draft.transaction.inputs[0].signature_script = covenant_signature_script(&compiled.bytecode, entrypoint_sig)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
-    Ok(SignedSpend { transaction: draft.transaction, entries: draft.entries })
+    Ok(SignedSpend {
+        transaction: draft.transaction,
+        entries: draft.entries,
+    })
 }
 
 #[cfg(test)]
@@ -369,14 +426,28 @@ mod tests {
     fn key(byte: u8) -> KeeperKey {
         KeeperKey::from_secret_bytes(&[byte; 32]).unwrap()
     }
-    fn customer() -> KeeperKey { key(3) }
-    fn merchant() -> KeeperKey { key(4) }
+    fn customer() -> KeeperKey {
+        key(3)
+    }
+    fn merchant() -> KeeperKey {
+        key(4)
+    }
     // Three independent arbiters — none of them is Kasway.
-    fn arb_a() -> KeeperKey { key(10) }
-    fn arb_b() -> KeeperKey { key(11) }
-    fn arb_c() -> KeeperKey { key(12) }
-    fn keeper() -> KeeperKey { key(7) }
-    fn impostor() -> KeeperKey { key(9) }
+    fn arb_a() -> KeeperKey {
+        key(10)
+    }
+    fn arb_b() -> KeeperKey {
+        key(11)
+    }
+    fn arb_c() -> KeeperKey {
+        key(12)
+    }
+    fn keeper() -> KeeperKey {
+        key(7)
+    }
+    fn impostor() -> KeeperKey {
+        key(9)
+    }
 
     fn dest_of(k: &KeeperKey) -> Destination {
         Destination::from_address(k.address(Prefix::Testnet)).unwrap()
@@ -393,21 +464,46 @@ mod tests {
     fn params() -> EscrowV2Params {
         EscrowV2Params {
             payouts: vec![
-                Payout { destination: dest_of(&merchant()), value: 700 },
-                Payout { destination: dest_of(&key(0x22)), value: 250 },
-                Payout { destination: p2sh(0x33), value: 50 },
+                Payout {
+                    destination: dest_of(&merchant()),
+                    value: 700,
+                },
+                Payout {
+                    destination: dest_of(&key(0x22)),
+                    value: 250,
+                },
+                Payout {
+                    destination: p2sh(0x33),
+                    value: 50,
+                },
             ],
             customer_refund: dest_of(&customer()),
             merchant: dest_of(&merchant()),
-            arbiter_panel: vec![arb_a().x_only_pubkey(), arb_b().x_only_pubkey(), arb_c().x_only_pubkey()],
+            arbiter_panel: vec![
+                arb_a().x_only_pubkey(),
+                arb_b().x_only_pubkey(),
+                arb_c().x_only_pubkey(),
+            ],
             arbiter_threshold: 2,
             gross_amount: GROSS,
             capture_time: CAPTURE_TIME,
         }
     }
 
-    fn cov_utxo(value: u64) -> CrateUtxo { CrateUtxo { transaction_id: [1u8; 32], index: 0, value } }
-    fn fee_utxo() -> CrateUtxo { CrateUtxo { transaction_id: [2u8; 32], index: 1, value: 100_000 } }
+    fn cov_utxo(value: u64) -> CrateUtxo {
+        CrateUtxo {
+            transaction_id: [1u8; 32],
+            index: 0,
+            value,
+        }
+    }
+    fn fee_utxo() -> CrateUtxo {
+        CrateUtxo {
+            transaction_id: [2u8; 32],
+            index: 1,
+            value: 100_000,
+        }
+    }
 
     fn verify(spend: &SignedSpend) -> Result<(), TxScriptError> {
         let reused = SigHashReusedValuesUnsync::new();
@@ -420,7 +516,10 @@ mod tests {
                 idx,
                 &spend.entries[idx],
                 EngineCtx::new(&sig_cache).with_reused(&reused),
-                EngineFlags { covenants_enabled: true, ..Default::default() },
+                EngineFlags {
+                    covenants_enabled: true,
+                    ..Default::default()
+                },
             );
             vm.execute()?;
         }
@@ -443,7 +542,15 @@ mod tests {
         let p = params();
         let compiled = compile_escrow_v2(&p).unwrap();
         let fee_payer = customer();
-        let draft = prepare_settlement(&compiled, split, &cov_utxo(cov_value), &fee_utxo(), MINER_FEE, &fee_payer.address(Prefix::Testnet)).unwrap();
+        let draft = prepare_settlement(
+            &compiled,
+            split,
+            &cov_utxo(cov_value),
+            &fee_utxo(),
+            MINER_FEE,
+            &fee_payer.address(Prefix::Testnet),
+        )
+        .unwrap();
         let cust_sig = cust.sign_sighash(&draft.covenant_sighash).unwrap();
         let merch_sig = merch.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash).unwrap();
@@ -481,8 +588,20 @@ mod tests {
     fn release_arbitrated(signers: &[(&KeeperKey, u32)]) -> SignedSpend {
         let p = params();
         let compiled = compile_escrow_v2(&p).unwrap();
-        let draft = prepare_release_arbitrated(&compiled, &p, &cov_utxo(GROSS), &fee_utxo(), MINER_FEE, &keeper(), Prefix::Testnet).unwrap();
-        let sigs: Vec<Vec<u8>> = signers.iter().map(|(k, _)| k.sign_sighash(&draft.covenant_sighash).unwrap()).collect();
+        let draft = prepare_release_arbitrated(
+            &compiled,
+            &p,
+            &cov_utxo(GROSS),
+            &fee_utxo(),
+            MINER_FEE,
+            &keeper(),
+            Prefix::Testnet,
+        )
+        .unwrap();
+        let sigs: Vec<Vec<u8>> = signers
+            .iter()
+            .map(|(k, _)| k.sign_sighash(&draft.covenant_sighash).unwrap())
+            .collect();
         let idx: Vec<u32> = signers.iter().map(|(_, i)| *i).collect();
         complete_release_arbitrated(&compiled, draft, &sigs, &idx).unwrap()
     }
@@ -491,8 +610,19 @@ mod tests {
         let p = params();
         let compiled = compile_escrow_v2(&p).unwrap();
         let fee_payer = customer();
-        let draft = prepare_refund_by_arbiter(&compiled, &p, &cov_utxo(GROSS), &fee_utxo(), MINER_FEE, &fee_payer.address(Prefix::Testnet)).unwrap();
-        let sigs: Vec<Vec<u8>> = signers.iter().map(|(k, _)| k.sign_sighash(&draft.covenant_sighash).unwrap()).collect();
+        let draft = prepare_refund_by_arbiter(
+            &compiled,
+            &p,
+            &cov_utxo(GROSS),
+            &fee_utxo(),
+            MINER_FEE,
+            &fee_payer.address(Prefix::Testnet),
+        )
+        .unwrap();
+        let sigs: Vec<Vec<u8>> = signers
+            .iter()
+            .map(|(k, _)| k.sign_sighash(&draft.covenant_sighash).unwrap())
+            .collect();
         let idx: Vec<u32> = signers.iter().map(|(_, i)| *i).collect();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash).unwrap();
         complete_refund_by_arbiter(&compiled, draft, &sigs, &idx, &fee_sig).unwrap()

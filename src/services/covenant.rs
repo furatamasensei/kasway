@@ -19,8 +19,14 @@ pub struct Covenant {
 }
 
 enum Terms {
-    V2 { params: EscrowV2Params, escrow: Contract },
-    V3 { params: EscrowV3Params, contracts: EscrowV3Contracts },
+    V2 {
+        params: EscrowV2Params,
+        escrow: Contract,
+    },
+    V3 {
+        params: EscrowV3Params,
+        contracts: EscrowV3Contracts,
+    },
 }
 
 /// One way to spend the escrow.
@@ -31,13 +37,19 @@ pub enum Spend {
     /// Back to the customer.
     Refund { fee_payer: String },
     /// Divided as both parties agreed.
-    Settle { split: Vec<(String, u64)>, fee_payer: String },
+    Settle {
+        split: Vec<(String, u64)>,
+        fee_payer: String,
+    },
     /// Into the dispute covenant.
     OpenDispute { fee_payer: String },
     /// Out of the dispute covenant, as the evaluator decided.
     Decide { release: bool, fee_payer: String },
     /// Out of the dispute covenant, divided as both parties agreed.
-    SettleDispute { split: Vec<(String, u64)>, fee_payer: String },
+    SettleDispute {
+        split: Vec<(String, u64)>,
+        fee_payer: String,
+    },
 }
 
 /// An unsigned transaction and the hashes its signers must sign.
@@ -110,11 +122,20 @@ impl Covenant {
         threshold: u32,
     ) -> laravel::Result<Self> {
         let terms = match Params::of(intent, refund_address, engagement, panel, threshold)? {
-            Params::V2(params) => Terms::V2 { escrow: escrow_v2::compile_escrow_v2(&params).invalid()?, params },
-            Params::V3(params) => Terms::V3 { contracts: escrow_v3::compile_escrow_v3(&params).invalid()?, params },
+            Params::V2(params) => Terms::V2 {
+                escrow: escrow_v2::compile_escrow_v2(&params).invalid()?,
+                params,
+            },
+            Params::V3(params) => Terms::V3 {
+                contracts: escrow_v3::compile_escrow_v3(&params).invalid()?,
+                params,
+            },
         };
 
-        Ok(Self { terms, prefix: kasway_covenant::network_prefix(&intent.network).invalid()? })
+        Ok(Self {
+            terms,
+            prefix: kasway_covenant::network_prefix(&intent.network).invalid()?,
+        })
     }
 
     /// Rebuild a finalized escrow from its stored scripts, and refuse any that don't match its address.
@@ -128,15 +149,23 @@ impl Covenant {
             Params::V3(params) => {
                 let dispute = contract(intent.dispute_redeem_script.as_deref(), intent.dispute_abi.as_deref())?;
 
-                Terms::V3 { params, contracts: EscrowV3Contracts { escrow, dispute } }
+                Terms::V3 {
+                    params,
+                    contracts: EscrowV3Contracts { escrow, dispute },
+                }
             }
         };
-        let covenant = Self { terms, prefix: kasway_covenant::network_prefix(&intent.network).invalid()? };
+        let covenant = Self {
+            terms,
+            prefix: kasway_covenant::network_prefix(&intent.network).invalid()?,
+        };
         let artifacts = covenant.artifacts()?;
         let dispute_address = artifacts.dispute.map(|dispute| dispute.address);
 
         if intent.covenant_address.as_ref() != Some(&artifacts.address) || intent.dispute_address != dispute_address {
-            return Err(laravel::Error::msg("the stored covenant address doesn't match its scripts"));
+            return Err(laravel::Error::msg(
+                "the stored covenant address doesn't match its scripts",
+            ));
         }
 
         Ok(covenant)
@@ -152,7 +181,10 @@ impl Covenant {
             abi: escrow.abi_json().invalid()?,
             dispute: match &self.terms {
                 Terms::V2 { .. } => None,
-                Terms::V3 { contracts: EscrowV3Contracts { dispute, .. }, .. } => Some(DisputeArtifacts {
+                Terms::V3 {
+                    contracts: EscrowV3Contracts { dispute, .. },
+                    ..
+                } => Some(DisputeArtifacts {
                     address: self.address(dispute)?,
                     script_hash: hex::encode(kasway_covenant::covenant_script_hash(dispute)),
                     redeem_script: hex::encode(&dispute.bytecode),
@@ -213,7 +245,11 @@ impl Covenant {
             (Terms::V3 { contracts, .. }, true) => self.address(&contracts.dispute)?,
             _ => self.address(self.escrow())?,
         };
-        let keeper = settings.keeper_secret.map(|secret| KeeperKey::from_secret_bytes(&secret.0)).transpose().invalid()?;
+        let keeper = settings
+            .keeper_secret
+            .map(|secret| KeeperKey::from_secret_bytes(&secret.0))
+            .transpose()
+            .invalid()?;
 
         let fee_payer = match spend {
             Spend::Release { .. } => match &keeper {
@@ -230,7 +266,11 @@ impl Covenant {
         let (escrowed, spendable) = tokio::try_join!(node.unspent(&source), node.unspent(&fee_payer))?;
         let fee = settings.miner_fee_sompi;
 
-        let Some(escrowed) = escrowed.iter().filter_map(Unspent::utxo).find(|utxo| utxo.value == self.total()) else {
+        let Some(escrowed) = escrowed
+            .iter()
+            .filter_map(Unspent::utxo)
+            .find(|utxo| utxo.value == self.total())
+        else {
             laravel::abort!(409, "The escrowed funds can't be found on-chain.");
         };
         let Some(fee_utxo) = fee_utxo(spendable, fee) else {
@@ -240,7 +280,10 @@ impl Covenant {
         let payer = Destination::parse(&fee_payer).invalid()?;
         let transaction = self.transaction(spend, &escrowed, &fee_utxo, fee, keeper.as_ref(), &payer)?;
 
-        Ok(Draft { transaction, release: matches!(spend, Spend::Decide { release: true, .. }) })
+        Ok(Draft {
+            transaction,
+            release: matches!(spend, Spend::Decide { release: true, .. }),
+        })
     }
 
     fn transaction(
@@ -273,8 +316,17 @@ impl Covenant {
                 let lock_time = if *captured { params.capture_time } else { 0 };
 
                 Transaction::V3(
-                    escrow_v3::prepare_release(contracts, params, escrowed, fee_utxo, fee, keeper, self.prefix, lock_time)
-                        .invalid()?,
+                    escrow_v3::prepare_release(
+                        contracts,
+                        params,
+                        escrowed,
+                        fee_utxo,
+                        fee,
+                        keeper,
+                        self.prefix,
+                        lock_time,
+                    )
+                    .invalid()?,
                 )
             }
             (Terms::V3 { params, contracts }, Spend::OpenDispute { .. }, _) => Transaction::V3(
@@ -316,19 +368,33 @@ impl Covenant {
             (
                 Terms::V2 { escrow, .. },
                 Transaction::V2Release(draft),
-                Authority::Arbiters { signatures, indexes, fee: None },
+                Authority::Arbiters {
+                    signatures,
+                    indexes,
+                    fee: None,
+                },
             ) => escrow_v2::complete_release_arbitrated(escrow, draft, signatures, indexes),
             (
                 Terms::V2 { escrow, .. },
                 Transaction::V2Refund(draft),
-                Authority::Arbiters { signatures, indexes, fee: Some(fee) },
+                Authority::Arbiters {
+                    signatures,
+                    indexes,
+                    fee: Some(fee),
+                },
             ) => escrow_v2::complete_refund_by_arbiter(escrow, draft, signatures, indexes, fee),
             (Terms::V2 { escrow, .. }, Transaction::V2Refund(draft), Authority::Merchant { signature, fee }) => {
                 escrow_v2::complete_refund_by_merchant(escrow, draft, signature, fee)
             }
-            (Terms::V2 { escrow, .. }, Transaction::V2Settlement(draft), Authority::Both { customer, merchant, fee }) => {
-                escrow_v2::complete_settlement(escrow, draft, customer, merchant, fee)
-            }
+            (
+                Terms::V2 { escrow, .. },
+                Transaction::V2Settlement(draft),
+                Authority::Both {
+                    customer,
+                    merchant,
+                    fee,
+                },
+            ) => escrow_v2::complete_settlement(escrow, draft, customer, merchant, fee),
             (Terms::V3 { contracts, .. }, Transaction::V3(draft), Authority::Captured) => {
                 escrow_v3::complete_release(contracts, draft, escrow_v3::EP_RELEASE_CAPTURED, None)
             }
@@ -341,9 +407,15 @@ impl Covenant {
             (Terms::V3 { contracts, .. }, Transaction::V3(spend), Authority::Evaluator { signature, fee }) => {
                 escrow_v3::complete_evaluator_decision(contracts, spend, draft.release, signature, fee)
             }
-            (Terms::V3 { contracts, .. }, Transaction::V3(draft), Authority::Both { customer, merchant, fee }) => {
-                escrow_v3::complete_dispute_settlement(contracts, draft, customer, merchant, fee)
-            }
+            (
+                Terms::V3 { contracts, .. },
+                Transaction::V3(draft),
+                Authority::Both {
+                    customer,
+                    merchant,
+                    fee,
+                },
+            ) => escrow_v3::complete_dispute_settlement(contracts, draft, customer, merchant, fee),
             _ => laravel::abort!(422, "Those signatures can't authorize this settlement."),
         };
 
@@ -358,7 +430,9 @@ impl Covenant {
     }
 
     fn address(&self, contract: &Contract) -> laravel::Result<String> {
-        Ok(kasway_covenant::covenant_address(contract, self.prefix).invalid()?.to_string())
+        Ok(kasway_covenant::covenant_address(contract, self.prefix)
+            .invalid()?
+            .to_string())
     }
 
     fn split(&self, split: &[(String, u64)]) -> laravel::Result<Vec<(Destination, u64)>> {
@@ -368,7 +442,10 @@ impl Covenant {
             laravel::abort!(422, "The split must add up to {} sompi (got {total}).", self.total());
         }
 
-        split.iter().map(|(address, amount)| Ok((Destination::parse(address).invalid()?, *amount))).collect()
+        split
+            .iter()
+            .map(|(address, amount)| Ok((Destination::parse(address).invalid()?, *amount)))
+            .collect()
     }
 }
 
@@ -432,7 +509,10 @@ impl Params {
                 merchant = Some(Destination::parse(address).invalid()?);
             }
 
-            payouts.push(Payout { destination: Destination::parse(address).invalid()?, value });
+            payouts.push(Payout {
+                destination: Destination::parse(address).invalid()?,
+                value,
+            });
         }
 
         let merchant = merchant.ok_or_else(|| laravel::Error::msg("the signed intent doesn't pay the merchant"))?;
@@ -455,7 +535,11 @@ impl Params {
                     payouts,
                     customer_refund,
                     merchant,
-                    evaluator_pubkey: engagement.evaluator_key.parse::<Bytes32>().map_err(laravel::Error::msg)?.0,
+                    evaluator_pubkey: engagement
+                        .evaluator_key
+                        .parse::<Bytes32>()
+                        .map_err(laravel::Error::msg)?
+                        .0,
                     evaluator_reward: Destination::parse(&engagement.reward_address).invalid()?,
                     gross_amount,
                     evaluator_fee: positive(intent.evaluator_fee_sompi)?,
@@ -507,7 +591,9 @@ fn fee_utxo(mut unspent: Vec<Unspent>, fee: u64) -> Option<Utxo> {
 
     unspent.retain(|output| output.amount > floor);
     unspent.sort_by(|a, b| {
-        b.amount.cmp(&a.amount).then_with(|| (&a.transaction_id, a.index).cmp(&(&b.transaction_id, b.index)))
+        b.amount
+            .cmp(&a.amount)
+            .then_with(|| (&a.transaction_id, a.index).cmp(&(&b.transaction_id, b.index)))
     });
 
     unspent.first().and_then(Unspent::utxo)
@@ -518,12 +604,20 @@ mod tests {
     use super::*;
 
     fn unspent(id: u8, amount: i64) -> Unspent {
-        Unspent { transaction_id: hex::encode([id; 32]), index: 0, amount, block_daa_score: None }
+        Unspent {
+            transaction_id: hex::encode([id; 32]),
+            index: 0,
+            amount,
+            block_daa_score: None,
+        }
     }
 
     #[test]
     fn fees_come_from_the_largest_output_and_never_from_dust() {
-        let picked = fee_utxo(vec![unspent(1, 8_000_000), unspent(9, 998_000_000), unspent(2, 200_000_000)], 2_000_000);
+        let picked = fee_utxo(
+            vec![unspent(1, 8_000_000), unspent(9, 998_000_000), unspent(2, 200_000_000)],
+            2_000_000,
+        );
 
         assert_eq!(picked.unwrap().value, 998_000_000);
         assert!(fee_utxo(vec![unspent(1, 8_000_000)], 2_000_000).is_none());

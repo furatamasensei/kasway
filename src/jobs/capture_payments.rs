@@ -32,7 +32,10 @@ impl CapturePayments {
             if let Err(error) = settlements::capture(&invoice).await {
                 laravel::report(error);
                 // Go to the back of the line, so one stuck escrow doesn't hold up the rest.
-                update!(invoice { updated_at: laravel::now() }).await?;
+                update!(invoice {
+                    updated_at: laravel::now()
+                })
+                .await?;
             }
         }
 

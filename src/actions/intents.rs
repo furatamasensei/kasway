@@ -35,7 +35,9 @@ pub async fn mint(store: &Store, invoice: &Invoice) -> laravel::Result<PaymentIn
 
     let public_id = support::public_id("kpr1", 16);
     let capture_at = laravel::now().timestamp().as_second() + capture_window;
-    let domain = Url::parse(&config.app.url).ok().and_then(|url| url.host_str().map(str::to_owned));
+    let domain = Url::parse(&config.app.url)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned));
 
     let mut terms = json!({
         "version": PROTOCOL,
@@ -132,7 +134,11 @@ pub async fn fetch(invoice: &Invoice) -> laravel::Result<Value> {
     let mut intent = find(invoice.id).await?;
 
     if intent.status == IntentStatus::Created {
-        update!(intent { status: IntentStatus::Fetched, fetched_at: laravel::now() }).await?;
+        update!(intent {
+            status: IntentStatus::Fetched,
+            fetched_at: laravel::now()
+        })
+        .await?;
     }
 
     intent.signed()
@@ -172,7 +178,10 @@ pub async fn finalize(invoice: &Invoice, refund_address: &str) -> laravel::Resul
             }
 
             if hex::encode(key) != engagement.customer_key {
-                laravel::abort!(422, "The refund address isn't the customer who signed the evaluator engagement.");
+                laravel::abort!(
+                    422,
+                    "The refund address isn't the customer who signed the evaluator engagement."
+                );
             }
         }
 
@@ -206,7 +215,10 @@ pub async fn finalize(invoice: &Invoice, refund_address: &str) -> laravel::Resul
             .await?;
         }
 
-        update!(invoice { payment_address: artifacts.address }).await?;
+        update!(invoice {
+            payment_address: artifacts.address
+        })
+        .await?;
 
         Ok((intent, covenant))
     })
@@ -254,7 +266,11 @@ pub async fn submit(invoice: &Invoice, tx_id: &str, arrived_at: Timestamp) -> la
     }
 
     db::transaction(async |_| {
-        let mut invoice = Invoice::query().with(Invoice::store).lock_for_update().find_or_fail(invoice.id).await?;
+        let mut invoice = Invoice::query()
+            .with(Invoice::store)
+            .lock_for_update()
+            .find_or_fail(invoice.id)
+            .await?;
         let mut intent = find(invoice.id).await?;
 
         if intent.tx_id.as_ref() == Some(&tx_id) {
@@ -294,7 +310,10 @@ pub async fn submit(invoice: &Invoice, tx_id: &str, arrived_at: Timestamp) -> la
         .await?;
 
         if reopens {
-            update!(invoice { status: InvoiceStatus::Open }).await?;
+            update!(invoice {
+                status: InvoiceStatus::Open
+            })
+            .await?;
 
             if let Some(cycle_id) = invoice.subscription_cycle_id {
                 update!(SubscriptionCycle::query().filter(SubscriptionCycle::id.eq(cycle_id)) {

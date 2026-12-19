@@ -38,8 +38,10 @@ pub async fn resolve(value: &str) -> Result<Target, &'static str> {
     let host = host.to_string();
     let port = url.port_or_known_default().ok_or("must be a valid URL")?;
     let lookup = host.trim_start_matches('[').trim_end_matches(']').to_owned();
-    let addresses: Vec<SocketAddr> =
-        tokio::net::lookup_host((lookup, port)).await.map(Iterator::collect).unwrap_or_default();
+    let addresses: Vec<SocketAddr> = tokio::net::lookup_host((lookup, port))
+        .await
+        .map(Iterator::collect)
+        .unwrap_or_default();
 
     let reachable = |address: &SocketAddr| is_public(address.ip()) || (local && allows_local);
 
@@ -85,7 +87,16 @@ mod tests {
 
     #[test]
     fn only_public_addresses_are_reachable() {
-        for ip in ["127.0.0.1", "10.0.0.1", "169.254.169.254", "100.64.0.1", "::1", "::ffff:10.0.0.1", "fd00::1", "fe80::1"] {
+        for ip in [
+            "127.0.0.1",
+            "10.0.0.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "::1",
+            "::ffff:10.0.0.1",
+            "fd00::1",
+            "fe80::1",
+        ] {
             assert!(!is_public(ip.parse().unwrap()), "{ip}");
         }
 

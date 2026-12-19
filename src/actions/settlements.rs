@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::actions::{arbitration, intents, invoices};
 use crate::config::kasway::Covenant as CovenantConfig;
 use crate::models::{
-    CaseState, CovenantState, Decision, DisputeCase, EvaluatorEngagement, Invoice, InvoiceStatus,
-    PartyRole, PaymentIntent,
+    CaseState, CovenantState, Decision, DisputeCase, EvaluatorEngagement, Invoice, InvoiceStatus, PartyRole,
+    PaymentIntent,
 };
 use crate::services::covenant::{Authority, Covenant, Draft, Spend};
 use crate::services::kaspa_node::KaspaNode;
@@ -98,8 +98,13 @@ async fn swap_state(intent_id: u64, from: CovenantState, to: CovenantState) -> l
 /// Pay the merchant once the capture window passed without a dispute.
 pub async fn capture(invoice: &Invoice) -> laravel::Result<()> {
     let escrow = Escrow::of(invoice, CovenantState::Funded).await?;
-    let tx_id =
-        escrow.spend(CovenantState::Settling, &Spend::Release { captured: true }, &Authority::Captured).await?;
+    let tx_id = escrow
+        .spend(
+            CovenantState::Settling,
+            &Spend::Release { captured: true },
+            &Authority::Captured,
+        )
+        .await?;
 
     invoices::settle(escrow.intent.id, CovenantState::Captured, InvoiceStatus::Paid, &tx_id).await
 }
@@ -114,7 +119,13 @@ pub async fn draft_release(invoice: &Invoice) -> laravel::Result<Value> {
 pub async fn release(invoice: &Invoice, customer_signature: &str) -> laravel::Result<String> {
     let escrow = Escrow::of(invoice, CovenantState::Funded).await?;
     let authority = Authority::Customer(signature(customer_signature)?);
-    let tx_id = escrow.spend(CovenantState::Releasing, &Spend::Release { captured: false }, &authority).await?;
+    let tx_id = escrow
+        .spend(
+            CovenantState::Releasing,
+            &Spend::Release { captured: false },
+            &authority,
+        )
+        .await?;
 
     invoices::settle(escrow.intent.id, CovenantState::Released, InvoiceStatus::Paid, &tx_id).await?;
 
@@ -124,7 +135,12 @@ pub async fn release(invoice: &Invoice, customer_signature: &str) -> laravel::Re
 pub async fn draft_refund(invoice: &Invoice) -> laravel::Result<Value> {
     let escrow = Escrow::of(invoice, CovenantState::Funded).await?;
     let fee_payer = escrow.covenant.merchant_address();
-    let mut draft = escrow.draft(&Spend::Refund { fee_payer: fee_payer.clone() }).await?.to_json();
+    let mut draft = escrow
+        .draft(&Spend::Refund {
+            fee_payer: fee_payer.clone(),
+        })
+        .await?
+        .to_json();
     draft["fee_payer_address"] = json!(fee_payer);
 
     Ok(draft)
@@ -133,19 +149,34 @@ pub async fn draft_refund(invoice: &Invoice) -> laravel::Result<Value> {
 /// Return the payment because the merchant agreed. The merchant pays the network fee.
 pub async fn refund(invoice: &Invoice, merchant_signature: &str, fee_signature: &str) -> laravel::Result<String> {
     let escrow = Escrow::of(invoice, CovenantState::Funded).await?;
-    let spend = Spend::Refund { fee_payer: escrow.covenant.merchant_address() };
-    let authority =
-        Authority::Merchant { signature: signature(merchant_signature)?, fee: signature(fee_signature)? };
+    let spend = Spend::Refund {
+        fee_payer: escrow.covenant.merchant_address(),
+    };
+    let authority = Authority::Merchant {
+        signature: signature(merchant_signature)?,
+        fee: signature(fee_signature)?,
+    };
     let tx_id = escrow.spend(CovenantState::Refunding, &spend, &authority).await?;
 
-    invoices::settle(escrow.intent.id, CovenantState::Refunded, InvoiceStatus::Refunded, &tx_id).await?;
+    invoices::settle(
+        escrow.intent.id,
+        CovenantState::Refunded,
+        InvoiceStatus::Refunded,
+        &tx_id,
+    )
+    .await?;
 
     Ok(tx_id)
 }
 
 /// How the customer and the merchant agreed to divide the escrow.
+#[laravel::input]
+#[derive(Clone, Debug)]
 pub struct Agreement {
+    #[validate(required, max_items(10))]
     pub split: Vec<SplitShare>,
+    /// Who pays the network fee: the customer or the seller.
+    #[validate(required)]
     pub fee_payer: PartyRole,
 }
 
@@ -196,9 +227,17 @@ pub async fn settle(
 ) -> laravel::Result<String> {
     let escrow = Escrow::of(invoice, CovenantState::Funded).await?;
     let spend = agreement.spend(&escrow.covenant);
-    let tx_id = escrow.spend(CovenantState::SettlingMutual, &spend, &signatures.authority()?).await?;
+    let tx_id = escrow
+        .spend(CovenantState::SettlingMutual, &spend, &signatures.authority()?)
+        .await?;
 
-    invoices::settle(escrow.intent.id, CovenantState::SettledMutual, InvoiceStatus::Paid, &tx_id).await?;
+    invoices::settle(
+        escrow.intent.id,
+        CovenantState::SettledMutual,
+        InvoiceStatus::Paid,
+        &tx_id,
+    )
+    .await?;
 
     Ok(tx_id)
 }
@@ -236,15 +275,33 @@ pub async fn arbitrate(
     };
 
     let (hold, state, status, fee) = match (decision, fee_signature) {
-        (Decision::Release, _) => {
-            (CovenantState::Releasing, CovenantState::Arbitrated, InvoiceStatus::Paid, None)
+        (Decision::Release, _) => (
+            CovenantState::Releasing,
+            CovenantState::Arbitrated,
+            InvoiceStatus::Paid,
+            None,
+        ),
+        (Decision::Refund, Some(fee)) => (
+            CovenantState::Refunding,
+            CovenantState::Refunded,
+            InvoiceStatus::Refunded,
+            Some(signature(fee)?),
+        ),
+        (Decision::Refund, None) => {
+            laravel::abort!(422, "A refund needs the customer's signature for the network fee.")
         }
-        (Decision::Refund, Some(fee)) => {
-            (CovenantState::Refunding, CovenantState::Refunded, InvoiceStatus::Refunded, Some(signature(fee)?))
-        }
-        (Decision::Refund, None) => laravel::abort!(422, "A refund needs the customer's signature for the network fee."),
     };
-    let tx_id = escrow.broadcast(hold, draft, &Authority::Arbiters { signatures, indexes, fee }).await?;
+    let tx_id = escrow
+        .broadcast(
+            hold,
+            draft,
+            &Authority::Arbiters {
+                signatures,
+                indexes,
+                fee,
+            },
+        )
+        .await?;
 
     invoices::settle(escrow.intent.id, state, status, &tx_id).await?;
 
@@ -255,7 +312,9 @@ pub async fn arbitrate(
 fn arbitrated(covenant: &Covenant, decision: Decision) -> Spend {
     match decision {
         Decision::Release => Spend::Release { captured: false },
-        Decision::Refund => Spend::Refund { fee_payer: covenant.customer_address() },
+        Decision::Refund => Spend::Refund {
+            fee_payer: covenant.customer_address(),
+        },
     }
 }
 
@@ -291,7 +350,10 @@ fn panel_signatures(
         laravel::abort!(422, "At least {threshold} of {panel_size} arbiters must sign.");
     }
 
-    let signatures = provided.iter().map(|entry| signature(&entry.signature)).collect::<laravel::Result<_>>()?;
+    let signatures = provided
+        .iter()
+        .map(|entry| signature(&entry.signature))
+        .collect::<laravel::Result<_>>()?;
 
     Ok((signatures, provided.iter().map(|entry| entry.index).collect()))
 }
@@ -333,7 +395,11 @@ pub async fn open_dispute(
     let tx_id = escrow.spend(CovenantState::OpeningDispute, &spend, &authority).await?;
     let mut intent = escrow.intent;
 
-    update!(intent { covenant_state: CovenantState::DisputeSubmitted, dispute_tx_id: tx_id }).await?;
+    update!(intent {
+        covenant_state: CovenantState::DisputeSubmitted,
+        dispute_tx_id: tx_id
+    })
+    .await?;
 
     Ok(intent)
 }
@@ -351,7 +417,10 @@ async fn disputed(case: &DisputeCase, states: &[CaseState]) -> laravel::Result<(
 
 fn decided(case: &DisputeCase, fee_payer: &str) -> laravel::Result<(Decision, Spend)> {
     let outcome = case.decision_outcome.or_abort(409)?;
-    let spend = Spend::Decide { release: outcome == Decision::Release, fee_payer: fee_payer.to_owned() };
+    let spend = Spend::Decide {
+        release: outcome == Decision::Release,
+        fee_payer: fee_payer.to_owned(),
+    };
 
     Ok((outcome, spend))
 }
@@ -376,8 +445,10 @@ pub async fn settle_decision(
 ) -> laravel::Result<String> {
     let (_, escrow) = disputed(case, &[CaseState::Revealed]).await?;
     let (outcome, spend) = decided(case, fee_payer)?;
-    let authority =
-        Authority::Evaluator { signature: signature(evaluator_signature)?, fee: signature(fee_signature)? };
+    let authority = Authority::Evaluator {
+        signature: signature(evaluator_signature)?,
+        fee: signature(fee_signature)?,
+    };
     let (state, status) = match outcome {
         Decision::Release => (CovenantState::Released, InvoiceStatus::Paid),
         Decision::Refund => (CovenantState::Refunded, InvoiceStatus::Refunded),
@@ -398,7 +469,10 @@ pub async fn draft_dispute_settlement(
     fee_payer: &str,
 ) -> laravel::Result<Value> {
     let (_, escrow) = disputed(case, &UNSETTLED).await?;
-    let spend = Spend::SettleDispute { split: shares(split), fee_payer: fee_payer.to_owned() };
+    let spend = Spend::SettleDispute {
+        split: shares(split),
+        fee_payer: fee_payer.to_owned(),
+    };
     let mut draft = escrow.draft(&spend).await?.to_json();
 
     draft["total_sompi"] = json!(escrow.covenant.total());
@@ -414,10 +488,21 @@ pub async fn settle_dispute(
     signatures: &MutualSignatures,
 ) -> laravel::Result<String> {
     let (_, escrow) = disputed(case, &UNSETTLED).await?;
-    let spend = Spend::SettleDispute { split: shares(split), fee_payer: fee_payer.to_owned() };
-    let tx_id = escrow.spend(CovenantState::DisputeSettling, &spend, &signatures.authority()?).await?;
+    let spend = Spend::SettleDispute {
+        split: shares(split),
+        fee_payer: fee_payer.to_owned(),
+    };
+    let tx_id = escrow
+        .spend(CovenantState::DisputeSettling, &spend, &signatures.authority()?)
+        .await?;
 
-    invoices::settle(escrow.intent.id, CovenantState::SettledMutual, InvoiceStatus::Paid, &tx_id).await?;
+    invoices::settle(
+        escrow.intent.id,
+        CovenantState::SettledMutual,
+        InvoiceStatus::Paid,
+        &tx_id,
+    )
+    .await?;
     close_case(case, &tx_id).await?;
 
     Ok(tx_id)
@@ -440,7 +525,10 @@ async fn close_case(case: &DisputeCase, tx_id: &str) -> laravel::Result<()> {
 }
 
 fn shares(split: &[SplitShare]) -> Vec<(String, u64)> {
-    split.iter().map(|share| (share.address.clone(), share.amount)).collect()
+    split
+        .iter()
+        .map(|share| (share.address.clone(), share.amount))
+        .collect()
 }
 
 /// A Schnorr signature followed by its sighash type.
@@ -448,7 +536,10 @@ fn signature(value: &str) -> laravel::Result<Vec<u8>> {
     let bytes = hex::decode(value).unwrap_or_default();
 
     if bytes.len() != SIGNATURE_BYTES {
-        laravel::abort!(422, "A signature must be 65 bytes of hex: the Schnorr signature and its sighash type.");
+        laravel::abort!(
+            422,
+            "A signature must be 65 bytes of hex: the Schnorr signature and its sighash type."
+        );
     }
 
     Ok(bytes)
@@ -459,7 +550,10 @@ mod tests {
     use super::*;
 
     fn signed(index: u32) -> ArbiterSignature {
-        ArbiterSignature { index, signature: "ab".repeat(SIGNATURE_BYTES) }
+        ArbiterSignature {
+            index,
+            signature: "ab".repeat(SIGNATURE_BYTES),
+        }
     }
 
     #[test]

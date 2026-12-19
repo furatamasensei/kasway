@@ -17,7 +17,10 @@ impl BillSubscriptions {
         // Periods whose invoice couldn't be minted stay pending. Pick them before billing adds more.
         let pending = SubscriptionCycle::query()
             .filter(SubscriptionCycle::status.eq(CycleStatus::Pending))
-            .has_where(SubscriptionCycle::subscription, Subscription::status.eq(SubscriptionStatus::Active))
+            .has_where(
+                SubscriptionCycle::subscription,
+                Subscription::status.eq(SubscriptionStatus::Active),
+            )
             .order_by(SubscriptionCycle::updated_at)
             .limit(50)
             .get()
@@ -26,7 +29,10 @@ impl BillSubscriptions {
         for mut cycle in pending {
             if let Err(error) = subscriptions::invoice_cycle(cycle.id).await {
                 laravel::report(error);
-                update!(cycle { updated_at: laravel::now() }).await?;
+                update!(cycle {
+                    updated_at: laravel::now()
+                })
+                .await?;
             }
         }
 

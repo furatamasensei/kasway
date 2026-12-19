@@ -60,8 +60,13 @@ pub async fn start(
 /// missed several periods can be caught up.
 pub async fn bill_if_due(subscription_id: u64) -> laravel::Result<bool> {
     let cycle = db::transaction(async |_| {
-        let mut subscription = Subscription::query().lock_for_update().find_or_fail(subscription_id).await?;
-        let due = subscription.next_billing_at.filter(|at| *at <= laravel::now().timestamp());
+        let mut subscription = Subscription::query()
+            .lock_for_update()
+            .find_or_fail(subscription_id)
+            .await?;
+        let due = subscription
+            .next_billing_at
+            .filter(|at| *at <= laravel::now().timestamp());
 
         let (Some(period_start), SubscriptionStatus::Active) = (due, subscription.status) else {
             return Ok(None);
@@ -97,7 +102,10 @@ pub async fn bill_if_due(subscription_id: u64) -> laravel::Result<bool> {
 /// Mint the invoice of a pending or past-due cycle at the plan's current price.
 pub async fn invoice_cycle(cycle_id: u64) -> laravel::Result<Invoice> {
     let (invoice, subscription, price_change) = db::transaction(async |_| {
-        let mut cycle = SubscriptionCycle::query().lock_for_update().find_or_fail(cycle_id).await?;
+        let mut cycle = SubscriptionCycle::query()
+            .lock_for_update()
+            .find_or_fail(cycle_id)
+            .await?;
 
         if !matches!(cycle.status, CycleStatus::Pending | CycleStatus::PastDue) {
             laravel::abort!(422, "Only a pending or past-due period can be invoiced.");
@@ -151,8 +159,16 @@ pub async fn invoice_cycle(cycle_id: u64) -> laravel::Result<Invoice> {
         )
         .await?;
 
-        update!(cycle { status: CycleStatus::Invoiced, attempts: attempt, past_due_at: None }).await?;
-        update!(subscription { plan_snapshot: plan.snapshot() }).await?;
+        update!(cycle {
+            status: CycleStatus::Invoiced,
+            attempts: attempt,
+            past_due_at: None
+        })
+        .await?;
+        update!(subscription {
+            plan_snapshot: plan.snapshot()
+        })
+        .await?;
 
         Ok((invoice, subscription, changed.then_some(price_change)))
     })
@@ -184,7 +200,11 @@ pub async fn pause(subscription: &mut Subscription) -> laravel::Result<()> {
         laravel::abort!(422, "A cancelled subscription can't be paused.");
     }
 
-    update!(subscription { status: SubscriptionStatus::Paused, paused_at: laravel::now() }).await?;
+    update!(subscription {
+        status: SubscriptionStatus::Paused,
+        paused_at: laravel::now()
+    })
+    .await?;
 
     emit(WebhookEventType::SubscriptionPaused, subscription).await
 }
@@ -194,9 +214,16 @@ pub async fn resume(subscription: &mut Subscription) -> laravel::Result<()> {
         laravel::abort!(422, "Only a paused subscription can be resumed.");
     }
 
-    let next_billing_at = subscription.next_billing_at.unwrap_or_else(|| laravel::now().timestamp());
+    let next_billing_at = subscription
+        .next_billing_at
+        .unwrap_or_else(|| laravel::now().timestamp());
 
-    update!(subscription { status: SubscriptionStatus::Active, paused_at: None, next_billing_at }).await?;
+    update!(subscription {
+        status: SubscriptionStatus::Active,
+        paused_at: None,
+        next_billing_at
+    })
+    .await?;
 
     emit(WebhookEventType::SubscriptionResumed, subscription).await
 }
@@ -217,7 +244,14 @@ pub async fn cancel(subscription: &mut Subscription) -> laravel::Result<()> {
 }
 
 async fn emit(event: WebhookEventType, subscription: &Subscription) -> laravel::Result<()> {
-    webhooks::emit(subscription.store_id, event, "subscription", &subscription.public_id, subscription).await?;
+    webhooks::emit(
+        subscription.store_id,
+        event,
+        "subscription",
+        &subscription.public_id,
+        subscription,
+    )
+    .await?;
 
     Ok(())
 }

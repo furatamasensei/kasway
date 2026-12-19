@@ -70,7 +70,12 @@ impl FromStr for Panel {
     type Err = &'static str;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        value.split(',').filter(|key| !key.trim().is_empty()).map(str::parse).collect::<Result<_, _>>().map(Self)
+        value
+            .split(',')
+            .filter(|key| !key.trim().is_empty())
+            .map(str::parse)
+            .collect::<Result<_, _>>()
+            .map(Self)
     }
 }
 
@@ -126,5 +131,7 @@ pub fn validate_for_production(config: &Config) -> laravel::Result<()> {
         return Ok(());
     };
 
-    Err(laravel::Error::msg(format!("the production configuration is unsafe: {problem}")))
+    Err(laravel::Error::msg(format!(
+        "the production configuration is unsafe: {problem}"
+    )))
 }

@@ -12,10 +12,9 @@ use kaspa_txscript::pay_to_address_script;
 use silverscript_abi::ArtifactValue;
 
 use crate::{
-    compile_with_abi, Contract,
-    assemble_unsigned, build_fee_signed_tx, covenant_script_hash, covenant_signature_script,
-    fee_signature_script, push_change, to_i64, CovenantError, Destination, KeeperKey, Payout,
-    Prefix, SignedSpend, Utxo, KIND_P2PK, MAX_PAYOUTS,
+    assemble_unsigned, build_fee_signed_tx, compile_with_abi, covenant_script_hash, covenant_signature_script,
+    fee_signature_script, push_change, to_i64, Contract, CovenantError, Destination, KeeperKey, Payout, Prefix,
+    SignedSpend, Utxo, KIND_P2PK, MAX_PAYOUTS,
 };
 
 pub const ESCROW_V3_SRC: &str = include_str!("../contracts/escrow_v3.sil");
@@ -76,17 +75,9 @@ impl DisputeV1Params {
 
     fn constructor_args(&self) -> Result<Vec<ArtifactValue>, CovenantError> {
         self.validate()?;
-        let payloads: Vec<Vec<u8>> = self
-            .payouts
-            .iter()
-            .map(|p| p.destination.payload32())
-            .collect();
+        let payloads: Vec<Vec<u8>> = self.payouts.iter().map(|p| p.destination.payload32()).collect();
         let kinds: Vec<i64> = self.payouts.iter().map(|p| p.destination.kind()).collect();
-        let values: Vec<i64> = self
-            .payouts
-            .iter()
-            .map(|p| to_i64(p.value))
-            .collect::<Result<_, _>>()?;
+        let values: Vec<i64> = self.payouts.iter().map(|p| to_i64(p.value)).collect::<Result<_, _>>()?;
         Ok(vec![
             ArtifactValue::Array(payloads.into_iter().map(ArtifactValue::Bytes).collect()),
             kinds.into(),
@@ -117,10 +108,7 @@ pub struct EscrowV3Params {
 }
 
 impl EscrowV3Params {
-    fn constructor_args(
-        &self,
-        dispute_script_hash: &[u8],
-    ) -> Result<Vec<ArtifactValue>, CovenantError> {
+    fn constructor_args(&self, dispute_script_hash: &[u8]) -> Result<Vec<ArtifactValue>, CovenantError> {
         self.dispute.validate()?;
         if self.dispute_deadline > self.capture_time {
             return Err(CovenantError::UnsupportedAddressKind(
@@ -128,22 +116,10 @@ impl EscrowV3Params {
             ));
         }
         if dispute_script_hash.len() != 32 {
-            return Err(CovenantError::Address(
-                "dispute script hash must be 32 bytes".into(),
-            ));
+            return Err(CovenantError::Address("dispute script hash must be 32 bytes".into()));
         }
-        let payloads: Vec<Vec<u8>> = self
-            .dispute
-            .payouts
-            .iter()
-            .map(|p| p.destination.payload32())
-            .collect();
-        let kinds: Vec<i64> = self
-            .dispute
-            .payouts
-            .iter()
-            .map(|p| p.destination.kind())
-            .collect();
+        let payloads: Vec<Vec<u8>> = self.dispute.payouts.iter().map(|p| p.destination.payload32()).collect();
+        let kinds: Vec<i64> = self.dispute.payouts.iter().map(|p| p.destination.kind()).collect();
         let values: Vec<i64> = self
             .dispute
             .payouts
@@ -248,8 +224,7 @@ pub fn complete_release(
 ) -> Result<SignedSpend, CovenantError> {
     let args = customer_sig.map_or_else(Vec::new, |s| vec![s.to_vec().into()]);
     let ep = contracts.escrow.sig_script(entrypoint, args)?;
-    draft.transaction.inputs[0].signature_script =
-        covenant_signature_script(&contracts.escrow.bytecode, ep)?;
+    draft.transaction.inputs[0].signature_script = covenant_signature_script(&contracts.escrow.bytecode, ep)?;
     Ok(SignedSpend {
         transaction: draft.transaction,
         entries: draft.entries,
@@ -267,8 +242,7 @@ pub fn prepare_open_dispute(
     fee_payer_address: &Address,
 ) -> Result<SpendDraft, CovenantError> {
     let dispute_hash = covenant_script_hash(&contracts.dispute);
-    let dispute_address =
-        Address::new(fee_payer_address.prefix, Version::ScriptHash, &dispute_hash);
+    let dispute_address = Address::new(fee_payer_address.prefix, Version::ScriptHash, &dispute_hash);
     let mut outputs = vec![TransactionOutput {
         value: params.dispute.total()?,
         script_public_key: pay_to_address_script(&dispute_address),
@@ -301,16 +275,13 @@ pub fn complete_open_dispute(
     fee_sig: &[u8],
 ) -> Result<SignedSpend, CovenantError> {
     if role > 1 {
-        return Err(CovenantError::Address(
-            "dispute participant role must be 0 or 1".into(),
-        ));
+        return Err(CovenantError::Address("dispute participant role must be 0 or 1".into()));
     }
     let ep = contracts.escrow.sig_script(
         EP_OPEN_DISPUTE,
         vec![participant_sig.to_vec().into(), (role as i64).into()],
     )?;
-    draft.transaction.inputs[0].signature_script =
-        covenant_signature_script(&contracts.escrow.bytecode, ep)?;
+    draft.transaction.inputs[0].signature_script = covenant_signature_script(&contracts.escrow.bytecode, ep)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
     Ok(SignedSpend {
         transaction: draft.transaction,
@@ -394,8 +365,7 @@ pub fn complete_evaluator_decision(
     let ep = contracts
         .dispute
         .sig_script(entrypoint, vec![evaluator_sig.to_vec().into()])?;
-    draft.transaction.inputs[0].signature_script =
-        covenant_signature_script(&contracts.dispute.bytecode, ep)?;
+    draft.transaction.inputs[0].signature_script = covenant_signature_script(&contracts.dispute.bytecode, ep)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
     Ok(SignedSpend {
         transaction: draft.transaction,
@@ -451,8 +421,7 @@ pub fn complete_dispute_settlement(
         EP_RELEASE_SETTLED,
         vec![customer_sig.to_vec().into(), merchant_sig.to_vec().into()],
     )?;
-    draft.transaction.inputs[0].signature_script =
-        covenant_signature_script(&contracts.dispute.bytecode, ep)?;
+    draft.transaction.inputs[0].signature_script = covenant_signature_script(&contracts.dispute.bytecode, ep)?;
     draft.transaction.inputs[1].signature_script = fee_signature_script(fee_sig)?;
     Ok(SignedSpend {
         transaction: draft.transaction,
@@ -507,26 +476,21 @@ mod tests {
         let reused = SigHashReusedValuesUnsync::new();
         let cache = Cache::new(10_000);
         let populated = PopulatedTransaction::new(&spend.transaction, spend.entries.clone());
-        spend
-            .transaction
-            .inputs
-            .iter()
-            .enumerate()
-            .all(|(idx, input)| {
-                TxScriptEngine::from_transaction_input(
-                    &populated,
-                    input,
-                    idx,
-                    &spend.entries[idx],
-                    EngineCtx::new(&cache).with_reused(&reused),
-                    EngineFlags {
-                        covenants_enabled: true,
-                        ..Default::default()
-                    },
-                )
-                .execute()
-                .is_ok()
-            })
+        spend.transaction.inputs.iter().enumerate().all(|(idx, input)| {
+            TxScriptEngine::from_transaction_input(
+                &populated,
+                input,
+                idx,
+                &spend.entries[idx],
+                EngineCtx::new(&cache).with_reused(&reused),
+                EngineFlags {
+                    covenants_enabled: true,
+                    ..Default::default()
+                },
+            )
+            .execute()
+            .is_ok()
+        })
     }
 
     #[test]
@@ -557,8 +521,7 @@ mod tests {
         .unwrap();
         let participant_sig = customer.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = customer.sign_sighash(&draft.fee_sighash.unwrap()).unwrap();
-        let spend =
-            complete_open_dispute(&contracts, draft, &participant_sig, 0, &fee_sig).unwrap();
+        let spend = complete_open_dispute(&contracts, draft, &participant_sig, 0, &fee_sig).unwrap();
         assert!(verify(&spend));
         assert_eq!(spend.transaction.outputs[0].value, 11_000);
     }
@@ -581,8 +544,7 @@ mod tests {
         .unwrap();
         let eval_sig = evaluator.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash.unwrap()).unwrap();
-        let spend =
-            complete_evaluator_decision(&contracts, draft, true, &eval_sig, &fee_sig).unwrap();
+        let spend = complete_evaluator_decision(&contracts, draft, true, &eval_sig, &fee_sig).unwrap();
         assert!(verify(&spend));
         assert_eq!(spend.transaction.outputs[1].value, 1_000);
     }
@@ -605,8 +567,7 @@ mod tests {
         .unwrap();
         let eval_sig = evaluator.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash.unwrap()).unwrap();
-        let spend =
-            complete_evaluator_decision(&contracts, draft, false, &eval_sig, &fee_sig).unwrap();
+        let spend = complete_evaluator_decision(&contracts, draft, false, &eval_sig, &fee_sig).unwrap();
         assert!(verify(&spend));
         assert_eq!(spend.transaction.outputs[0].value, 10_000);
         assert_eq!(spend.transaction.outputs[1].value, 1_000);
@@ -630,8 +591,7 @@ mod tests {
         )
         .unwrap();
         let customer_sig = customer.sign_sighash(&draft.covenant_sighash).unwrap();
-        let spend =
-            complete_release(&contracts, draft, EP_RELEASE_CONFIRMED, Some(&customer_sig)).unwrap();
+        let spend = complete_release(&contracts, draft, EP_RELEASE_CONFIRMED, Some(&customer_sig)).unwrap();
         assert!(verify(&spend));
         assert_eq!(spend.transaction.outputs[0].value, 10_000);
         assert_eq!(spend.transaction.outputs[1].value, 1_000);
@@ -657,9 +617,7 @@ mod tests {
         let customer_sig = customer.sign_sighash(&draft.covenant_sighash).unwrap();
         let merchant_sig = merchant.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash.unwrap()).unwrap();
-        let spend =
-            complete_dispute_settlement(&contracts, draft, &customer_sig, &merchant_sig, &fee_sig)
-                .unwrap();
+        let spend = complete_dispute_settlement(&contracts, draft, &customer_sig, &merchant_sig, &fee_sig).unwrap();
         assert!(verify(&spend));
     }
 
@@ -681,8 +639,7 @@ mod tests {
         .unwrap();
         let eval_sig = impostor.sign_sighash(&draft.covenant_sighash).unwrap();
         let fee_sig = fee_payer.sign_sighash(&draft.fee_sighash.unwrap()).unwrap();
-        let spend =
-            complete_evaluator_decision(&contracts, draft, false, &eval_sig, &fee_sig).unwrap();
+        let spend = complete_evaluator_decision(&contracts, draft, false, &eval_sig, &fee_sig).unwrap();
         assert!(!verify(&spend));
     }
 }

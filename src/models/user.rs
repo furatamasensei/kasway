@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::config::kasway::Access;
-use crate::models::{Invoice, Store};
+use crate::models::{AccessToken, Invoice, Store};
 
 /// The fewest confirmations any merchant can settle for.
 const MINIMUM_CONFIRMATIONS: i64 = 10;
@@ -40,6 +40,8 @@ pub struct User {
     #[belongs_to]
     pub default_store: BelongsTo<Option<Store>>,
     #[has_many]
+    pub tokens: HasMany<AccessToken>,
+    #[has_many]
     pub stores: HasMany<Store>,
     #[has_many_through(User::stores, Store::invoices)]
     pub invoices: HasManyThrough<Invoice>,
@@ -63,6 +65,7 @@ impl User {
 
 /// How many confirmations a merchant waits for before a payment counts as final.
 #[laravel::input]
+#[validate(authenticated)]
 #[derive(Clone, Debug, PartialEq, Serialize, db::Json)]
 pub struct ConfirmationPolicy {
     #[validate(required, min_value(10), max_value(100_000))]
@@ -84,7 +87,10 @@ pub struct ConfirmationOverride {
 
 impl Default for ConfirmationPolicy {
     fn default() -> Self {
-        Self { default_confirmations: MINIMUM_CONFIRMATIONS, overrides: Vec::new() }
+        Self {
+            default_confirmations: MINIMUM_CONFIRMATIONS,
+            overrides: Vec::new(),
+        }
     }
 }
 

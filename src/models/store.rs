@@ -1,13 +1,13 @@
 use laravel::auth::{Access, policy};
 use laravel::db::Json;
-use laravel::model::{BelongsTo, Faker, HasMany, HasOne, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, HasManyThrough, HasOne, IntoCreate, create, factory, model};
 use laravel::prelude::Enum;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    Invoice, InvoiceStatus, PaymentLink, Subscription, SubscriptionCustomer, SubscriptionPlan, User, WebhookEndpoint,
-    WebhookEvent,
+    Invoice, InvoiceStatus, PaymentLink, Subscription, SubscriptionCustomer, SubscriptionPlan, User, WebhookDelivery,
+    WebhookEndpoint, WebhookEvent,
 };
 use crate::support::{self, CheckoutError};
 
@@ -77,6 +77,8 @@ pub struct Store {
     pub webhook_endpoints: HasMany<WebhookEndpoint>,
     #[has_many]
     pub webhook_events: HasMany<WebhookEvent>,
+    #[has_many_through(Store::webhook_events, WebhookEvent::deliveries)]
+    pub webhook_deliveries: HasManyThrough<WebhookDelivery>,
 }
 
 impl Store {
@@ -88,7 +90,11 @@ impl Store {
     }
 
     pub fn ensure_takes_payments(&self) -> Result<(), CheckoutError> {
-        if self.takes_payments() { Ok(()) } else { Err(CheckoutError::EntitlementRequired) }
+        if self.takes_payments() {
+            Ok(())
+        } else {
+            Err(CheckoutError::EntitlementRequired)
+        }
     }
 }
 
@@ -132,7 +138,11 @@ pub struct StorePolicy;
 #[policy]
 impl StorePolicy {
     pub fn manage(user: &User, store: &Store) -> Access {
-        if user.id == store.user_id { Access::allow() } else { Access::deny_as_not_found() }
+        if user.id == store.user_id {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 }
 
@@ -158,6 +168,9 @@ pub struct StoreSetupFactory;
 
 impl StoreSetupFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<StoreSetup> {
-        create!(StoreSetup { store: Store::factory(), splits: Vec::<Split>::new() })
+        create!(StoreSetup {
+            store: Store::factory(),
+            splits: Vec::<Split>::new()
+        })
     }
 }

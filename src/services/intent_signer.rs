@@ -36,7 +36,10 @@ async fn intent_signer(config: Section<Payments>) -> laravel::Result<IntentSigne
 
 impl IntentSigner {
     pub fn new(seed: [u8; 32], key_id: String) -> Self {
-        Self { key: SigningKey::from_bytes(&seed), key_id }
+        Self {
+            key: SigningKey::from_bytes(&seed),
+            key_id,
+        }
     }
 
     /// Add a `signature` over the canonical JSON of everything else.
@@ -54,7 +57,10 @@ impl IntentSigner {
 
     pub fn verifies(&self, document: &Value) -> bool {
         let mut unsigned = document.clone();
-        let Some(signature) = unsigned.as_object_mut().and_then(|fields| fields.shift_remove("signature")) else {
+        let Some(signature) = unsigned
+            .as_object_mut()
+            .and_then(|fields| fields.shift_remove("signature"))
+        else {
             return false;
         };
 
@@ -63,7 +69,10 @@ impl IntentSigner {
             .and_then(|value| BASE64.decode(value).ok())
             .and_then(|bytes| Signature::from_slice(&bytes).ok())
             .is_some_and(|signature| {
-                self.key.verifying_key().verify(canonical::json(&unsigned).as_bytes(), &signature).is_ok()
+                self.key
+                    .verifying_key()
+                    .verify(canonical::json(&unsigned).as_bytes(), &signature)
+                    .is_ok()
             })
     }
 

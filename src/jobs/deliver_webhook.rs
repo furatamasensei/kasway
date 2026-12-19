@@ -31,19 +31,31 @@ impl DeliverWebhook {
         let (status, body) = match send(&delivery).await {
             Ok(answer) => answer,
             Err(error) => {
-                update!(delivery { error: error.to_string() }).await?;
+                update!(delivery {
+                    error: error.to_string()
+                })
+                .await?;
 
                 return Err(error);
             }
         };
 
-        update!(delivery { response_status: i32::from(status), response_body: body, error: None }).await?;
+        update!(delivery {
+            response_status: i32::from(status),
+            response_body: body,
+            error: None
+        })
+        .await?;
 
         if !(200..300).contains(&status) {
             return Err(laravel::Error::msg(format!("the webhook endpoint answered {status}")));
         }
 
-        update!(delivery { status: DeliveryStatus::Succeeded, delivered_at: laravel::now() }).await?;
+        update!(delivery {
+            status: DeliveryStatus::Succeeded,
+            delivered_at: laravel::now()
+        })
+        .await?;
 
         Ok(())
     }
@@ -97,7 +109,10 @@ async fn send(delivery: &WebhookDelivery) -> laravel::Result<(u16, String)> {
         .body(body, "application/json")
         .await?;
 
-    Ok((response.status().as_u16(), response.text().chars().take(KEPT_RESPONSE_CHARACTERS).collect()))
+    Ok((
+        response.status().as_u16(),
+        response.text().chars().take(KEPT_RESPONSE_CHARACTERS).collect(),
+    ))
 }
 
 pub fn signature(secret: &str, timestamp: &str, body: &str) -> String {

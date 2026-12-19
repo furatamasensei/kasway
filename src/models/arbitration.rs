@@ -70,6 +70,8 @@ pub struct EvaluatorProfile {
     pub fee_value: i64,
     pub minimum_fee_sompi: i64,
     pub maximum_fee_sompi: Option<i64>,
+    /// The least a case can cost, which the directory filters and sorts by.
+    pub listed_fee_sompi: i64,
     pub response_sla_seconds: i64,
     pub decision_sla_seconds: i64,
     pub bond_reference: Option<String>,
@@ -83,6 +85,9 @@ pub struct EvaluatorProfile {
     pub ratings: i64,
     pub customer_average: Option<f64>,
     pub seller_average: Option<f64>,
+    /// The average of every score, or 0 before the first one.
+    #[default]
+    pub rating: f64,
     pub median_response_seconds: Option<f64>,
     pub median_resolution_seconds: Option<f64>,
     pub sla_completion_rate: Option<f64>,

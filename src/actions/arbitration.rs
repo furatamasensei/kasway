@@ -115,7 +115,12 @@ fn envelope<T: Payload>(payload: &Value) -> laravel::Result<Envelope> {
     let envelope: Envelope = parse(payload)?;
 
     if envelope.domain != T::DOMAIN || envelope.protocol_version != PROTOCOL_VERSION {
-        laravel::abort!(422, "The payload must use {} at protocol version {}.", T::DOMAIN, PROTOCOL_VERSION);
+        laravel::abort!(
+            422,
+            "The payload must use {} at protocol version {}.",
+            T::DOMAIN,
+            PROTOCOL_VERSION
+        );
     }
 
     if !matches!(envelope.network.as_str(), "tn10" | "mainnet") {
@@ -149,7 +154,11 @@ async fn consume_nonce(signer: Bytes32, nonce: Bytes32) -> laravel::Result<()> {
 
     let used = ArbitrationNonce::first_or_create(
         ArbitrationNonce::signer_key.eq(&signer) & ArbitrationNonce::nonce.eq(&nonce),
-        create!(ArbitrationNonce { signer_key: &signer, nonce: &nonce, .. }),
+        create!(ArbitrationNonce {
+            signer_key: &signer,
+            nonce: &nonce,
+            ..
+        }),
     )
     .found_or_created()
     .await?;
@@ -288,6 +297,11 @@ pub async fn publish_profile(signed: &Signed) -> laravel::Result<EvaluatorProfil
                 fee_value: fee.value,
                 minimum_fee_sompi: fee.minimum_sompi,
                 maximum_fee_sompi: fee.maximum_sompi,
+                listed_fee_sompi: if fee.kind == FeeKind::Fixed {
+                    fee.value
+                } else {
+                    fee.minimum_sompi
+                },
                 response_sla_seconds: terms.response_sla_seconds,
                 decision_sla_seconds: terms.decision_sla_seconds,
                 bond_reference: &terms.bond_reference,
@@ -374,12 +388,17 @@ pub async fn issue_quote(signed: &Signed) -> laravel::Result<EvaluatorQuote> {
     }
 
     if terms.fee_sompi < profile.minimum_fee_sompi
-        || profile.maximum_fee_sompi.is_some_and(|maximum| terms.fee_sompi > maximum)
+        || profile
+            .maximum_fee_sompi
+            .is_some_and(|maximum| terms.fee_sompi > maximum)
     {
         laravel::abort!(422, "The fee is outside the evaluator's published bounds.");
     }
 
-    let invoice = Invoice::query().filter(Invoice::public_id.eq(&terms.invoice_id)).first_or_fail().await?;
+    let invoice = Invoice::query()
+        .filter(Invoice::public_id.eq(&terms.invoice_id))
+        .first_or_fail()
+        .await?;
 
     if invoice.status != InvoiceStatus::Open {
         laravel::abort!(422, "The quoted invoice isn't open.");
@@ -564,7 +583,11 @@ pub async fn accept_engagement(signed: &SignedEngagement) -> laravel::Result<Eva
             laravel::abort!(422, "The evaluator's quote has expired.");
         }
 
-        if EvaluatorEngagement::query().filter(EvaluatorEngagement::case_id.eq(&terms.case_id)).exists().await? {
+        if EvaluatorEngagement::query()
+            .filter(EvaluatorEngagement::case_id.eq(&terms.case_id))
+            .exists()
+            .await?
+        {
             laravel::abort!(409, "That case ID belongs to another engagement.");
         }
 
@@ -593,7 +616,10 @@ pub async fn accept_engagement(signed: &SignedEngagement) -> laravel::Result<Eva
         })
         .await?;
 
-        update!(quote { status: QuoteStatus::Accepted }).await?;
+        update!(quote {
+            status: QuoteStatus::Accepted
+        })
+        .await?;
         update!(intent {
             engagement_id: engagement.id,
             evaluator_fee_sompi: terms.fee_sompi,
@@ -663,7 +689,10 @@ pub async fn open_case(signed: &Signed) -> laravel::Result<DisputeCase> {
         }
 
         if engagement.status != EngagementStatus::Funded || intent.covenant_state != CovenantState::DisputeSubmitted {
-            laravel::abort!(422, "Move the escrow into its dispute covenant before opening the case.");
+            laravel::abort!(
+                422,
+                "Move the escrow into its dispute covenant before opening the case."
+            );
         }
 
         if intent.dispute_address.as_ref() != Some(&terms.dispute_covenant_address) {
@@ -687,8 +716,14 @@ pub async fn open_case(signed: &Signed) -> laravel::Result<DisputeCase> {
         })
         .await?;
 
-        update!(engagement { status: EngagementStatus::Disputed }).await?;
-        update!(intent { covenant_state: CovenantState::DisputeOpen }).await?;
+        update!(engagement {
+            status: EngagementStatus::Disputed
+        })
+        .await?;
+        update!(intent {
+            covenant_state: CovenantState::DisputeOpen
+        })
+        .await?;
 
         Ok(case)
     })
@@ -809,7 +844,10 @@ async fn verify_anchor(block_hash: Bytes32, anchor: &Anchor) -> laravel::Result<
     };
 
     if !is_anchored(&block, anchor) {
-        laravel::abort!(422, "The anchor's block has no transaction that commits to this message.");
+        laravel::abort!(
+            422,
+            "The anchor's block has no transaction that commits to this message."
+        );
     }
 
     Ok(block.daa_score)
@@ -1021,7 +1059,10 @@ pub async fn submit_feedback(case: &DisputeCase, signed: &Signed) -> laravel::Re
 
 /// Recompute an evaluator's record from their settled cases and ratings.
 pub async fn refresh_reputation(profile_id: u64) -> laravel::Result<()> {
-    let mut profile = EvaluatorProfile::query().lock_for_update().find_or_fail(profile_id).await?;
+    let mut profile = EvaluatorProfile::query()
+        .lock_for_update()
+        .find_or_fail(profile_id)
+        .await?;
 
     let cases = DisputeCase::query()
         .filter(DisputeCase::state.eq(CaseState::Settled))
@@ -1029,32 +1070,60 @@ pub async fn refresh_reputation(profile_id: u64) -> laravel::Result<()> {
         .with(DisputeCase::messages)
         .get()
         .await?;
-    let feedback = EvaluatorFeedback::query().filter(EvaluatorFeedback::profile_id.eq(profile_id)).get().await?;
+    let feedback = EvaluatorFeedback::query()
+        .filter(EvaluatorFeedback::profile_id.eq(profile_id))
+        .get()
+        .await?;
 
     let seconds = |from: Timestamp, to: Timestamp| (to.as_millisecond() - from.as_millisecond()) as f64 / 1000.0;
-    let resolutions = cases.iter().filter_map(|case| Some(seconds(case.created_at, case.settled_at?))).collect();
+    let resolutions = cases
+        .iter()
+        .filter_map(|case| Some(seconds(case.created_at, case.settled_at?)))
+        .collect();
     let responses = cases
         .iter()
         .filter_map(|case| {
-            let answers = case.messages.iter().filter(|message| message.sender_role == PartyRole::Evaluator);
+            let answers = case
+                .messages
+                .iter()
+                .filter(|message| message.sender_role == PartyRole::Evaluator);
 
-            Some(seconds(case.created_at, answers.map(|message| message.created_at).min()?))
+            Some(seconds(
+                case.created_at,
+                answers.map(|message| message.created_at).min()?,
+            ))
         })
         .collect();
     let on_time: Vec<f64> = cases
         .iter()
-        .map(|case| if case.settled_at.is_some_and(|at| at <= case.decision_due_at) { 1.0 } else { 0.0 })
+        .map(|case| {
+            if case.settled_at.is_some_and(|at| at <= case.decision_due_at) {
+                1.0
+            } else {
+                0.0
+            }
+        })
         .collect();
     let scores = |role| -> Vec<f64> {
-        feedback.iter().filter(|entry| entry.author_role == role).map(|entry| f64::from(entry.score)).collect()
+        feedback
+            .iter()
+            .filter(|entry| entry.author_role == role)
+            .map(|entry| f64::from(entry.score))
+            .collect()
     };
-    let decided = |outcome| cases.iter().filter(|case| case.decision_outcome == Some(outcome)).count() as i64;
+    let decided = |outcome| {
+        cases
+            .iter()
+            .filter(|case| case.decision_outcome == Some(outcome))
+            .count() as i64
+    };
 
     update!(profile {
         verified_cases: cases.len() as i64,
         ratings: feedback.len() as i64,
         customer_average: average(&scores(PartyRole::Customer)),
         seller_average: average(&scores(PartyRole::Seller)),
+        rating: average(&feedback.iter().map(|entry| f64::from(entry.score)).collect::<Vec<_>>()).unwrap_or(0.0),
         median_response_seconds: median(responses),
         median_resolution_seconds: median(resolutions),
         sla_completion_rate: average(&on_time),
@@ -1076,11 +1145,19 @@ fn median(mut values: Vec<f64>) -> Option<f64> {
     let middle = values.len() / 2;
     let upper = *values.get(middle)?;
 
-    Some(if values.len().is_multiple_of(2) { (values[middle - 1] + upper) / 2.0 } else { upper })
+    Some(if values.len().is_multiple_of(2) {
+        (values[middle - 1] + upper) / 2.0
+    } else {
+        upper
+    })
 }
 
 async fn locked_case(id: u64) -> laravel::Result<DisputeCase> {
-    DisputeCase::query().with(DisputeCase::engagement).lock_for_update().find_or_fail(id).await
+    DisputeCase::query()
+        .with(DisputeCase::engagement)
+        .lock_for_update()
+        .find_or_fail(id)
+        .await
 }
 
 fn ensure_case(case: &DisputeCase, case_id: &str) -> laravel::Result<()> {
@@ -1117,12 +1194,21 @@ mod tests {
         };
         let block = Block {
             daa_score: 42,
-            transactions: vec![BlockTransaction { id: "aa".repeat(32), payload: b"message".to_vec() }],
+            transactions: vec![BlockTransaction {
+                id: "aa".repeat(32),
+                payload: b"message".to_vec(),
+            }],
         };
 
         assert!(is_anchored(&block, &anchor(b"message")));
         assert!(!is_anchored(&block, &anchor(b"other")));
-        assert!(!is_anchored(&Block { transactions: Vec::new(), ..block }, &anchor(b"message")));
+        assert!(!is_anchored(
+            &Block {
+                transactions: Vec::new(),
+                ..block
+            },
+            &anchor(b"message")
+        ));
     }
 
     #[test]

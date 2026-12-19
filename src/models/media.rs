@@ -36,6 +36,10 @@ pub struct MediaPolicy;
 #[policy]
 impl MediaPolicy {
     pub fn delete(user: &User, media: &Media) -> Access {
-        if user.id == media.user_id { Access::allow() } else { Access::deny_as_not_found() }
+        if user.id == media.user_id {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 }

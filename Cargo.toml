@@ -1,3 +1,6 @@
+[workspace]
+members = ["crates/*"]
+
 [package]
 name = "kasway"
 version = "0.1.0"
@@ -28,6 +31,7 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "time"] }
 tokio-tungstenite = "0.30"
 tracing = "0.1"
 url = "2"
+workspace-hack = { version = "0.1", path = "crates/workspace-hack" }
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
