@@ -12,6 +12,7 @@
   "dependencies": {
     "@nuxtjs/i18n": "^10.4.0",
     "better-sqlite3": "^12.11.1",
+    "country-flag-emoji-polyfill": "^0.1.10",
     "docus": "^5.15.1",
     "nuxt": "^4.1.2"
   }

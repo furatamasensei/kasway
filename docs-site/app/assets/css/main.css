@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+:root,
+.dark {
+  --font-sans: "Twemoji Country Flags", "Inter", system-ui, -apple-system, sans-serif;
+  --ui-font-sans: "Twemoji Country Flags", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  font-family: "Twemoji Country Flags", "Inter", system-ui, -apple-system, sans-serif;
+}
