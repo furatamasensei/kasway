@@ -1,11 +1,11 @@
-# @kasway/sdk (TypeScript)
+# kasway-sdk (TypeScript)
 
 Official TypeScript SDK for the Kasway API (`resources/openapi.json`).
 
 ## Quickstart
 
 ```ts
-import { KaswayClient, verifyWebhookSignature } from "@kasway/sdk";
+import { KaswayClient, verifyWebhookSignature } from "kasway-sdk";
 
 const client = new KaswayClient({
   baseUrl: "https://api-sandbox.kasway.xyz/api",

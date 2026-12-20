@@ -1,7 +1,9 @@
 name: kasway_sdk
-description: Official Dart/Flutter SDK for the Kasway API.
+description: Official Dart/Flutter SDK for the Kasway API covering checkout, invoices, subscriptions, webhooks, explorer, and arbitration endpoints.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/furatamasensei/kasway/tree/main/sdk/dart
+issue_tracker: https://github.com/furatamasensei/kasway/issues
+homepage: https://github.com/furatamasensei/kasway/tree/main/sdk/dart
 
 environment:
   sdk: ^3.5.0

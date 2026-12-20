@@ -5,7 +5,10 @@ name = "kasway-sdk"
 version = "0.1.0"
 edition = "2024"
 description = "Official Rust SDK for the Kasway API"
-publish = false
+license = "MIT"
+repository = "https://github.com/furatamasensei/kasway"
+homepage = "https://github.com/furatamasensei/kasway/tree/main/sdk/rust"
+readme = "README.md"
 
 [dependencies]
 hex = "0.4"

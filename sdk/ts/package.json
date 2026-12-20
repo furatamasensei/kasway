@@ -1,8 +1,20 @@
 {
-  "name": "@kasway/sdk",
+  "name": "kasway-sdk",
   "version": "0.1.0",
   "description": "Official TypeScript SDK for the Kasway API",
+  "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/furatamasensei/kasway.git",
+    "directory": "sdk/ts"
+  },
+  "homepage": "https://github.com/furatamasensei/kasway/tree/main/sdk/ts",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },
