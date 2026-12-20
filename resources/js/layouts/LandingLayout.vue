@@ -98,7 +98,7 @@ const footerColumns = [
   {
     title: "Developers",
     links: [
-      { label: "Documentation", href: "/en/getting-started/introduction" },
+      { label: "Documentation", href: "https://docs.kasway.xyz/en/getting-started/introduction", external: true },
       { label: "API Reference", href: "/api-reference", external: true },
     ],
   },

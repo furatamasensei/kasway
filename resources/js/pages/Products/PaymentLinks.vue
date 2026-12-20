@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,9 +16,9 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         Create reusable links for fixed-price items, digital goods, or donations. Each buyer receives a fresh, single-use invoice with its own signed KPR-1 intent.
       </p>
       <div class="mt-8">
-        <Link href="/en/reference/commerce" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/reference/commerce" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
           View Reference
-        </Link>
+        </a>
       </div>
     </section>
   </LandingLayout>

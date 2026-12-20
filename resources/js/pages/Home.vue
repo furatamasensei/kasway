@@ -182,12 +182,12 @@ function onMetalMove(e: MouseEvent) {
             <code class="mt-1 block text-sm text-primary">{{ sdks[3].install }}</code>
           </div>
           <div class="flex gap-3">
-            <Link
-              href="/en/getting-started/introduction"
+            <a
+              href="https://docs.kasway.xyz/en/getting-started/introduction"
               class="inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               Read Docs
-            </Link>
+            </a>
             <a
               href="/api-reference"
               class="inline-flex h-10 items-center rounded-md border border-border px-5 text-sm font-medium hover:bg-accent"

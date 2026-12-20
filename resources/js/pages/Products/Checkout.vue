@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,9 +16,9 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         Every invoice becomes a signed, single-use KPR-1 intent. The customer's wallet verifies the terms locally, pays into the covenant, and settlement happens on-chain with zero custody.
       </p>
       <div class="mt-8 flex gap-4">
-        <Link href="/en/payments/kpr1-payment-flow" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/payments/kpr1-payment-flow" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
           Read Payment Flow
-        </Link>
+        </a>
         <a href="/api-reference" class="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-accent">
           API Reference
         </a>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,9 +16,9 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         Accept in-person KAS payments with rapid Kaspa confirmations, customizable confirmation policies, and automatic webhook notifications for your terminal.
       </p>
       <div class="mt-8">
-        <Link href="/en/payments/pos-integration" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/payments/pos-integration" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
           POS Integration Guide
-        </Link>
+        </a>
       </div>
     </section>
   </LandingLayout>

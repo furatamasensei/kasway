@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,9 +16,9 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         The public sandbox API is live at <code>https://api-sandbox.kasway.xyz/api</code>. Explore the OpenAPI 3.1 spec, read the docs, and install the official SDK for your stack.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-4">
-        <Link href="/en/getting-started/tutorial" class="inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/getting-started/tutorial" class="inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground">
           Follow the Tutorial
-        </Link>
+        </a>
         <a href="/api-reference" class="inline-flex h-11 items-center rounded-lg border border-border px-6 text-sm font-medium hover:bg-accent">
           Open API Reference
         </a>

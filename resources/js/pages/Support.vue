@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,9 +16,9 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         Check our troubleshooting guide for payment observation and webhook signature checks, or open an issue on GitHub.
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
-        <Link href="/en/operations/troubleshooting-payments-webhooks" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/operations/troubleshooting-payments-webhooks" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
           Troubleshooting Guide
-        </Link>
+        </a>
         <a href="https://github.com/furatamasensei/kasway/issues" class="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-accent">
           GitHub Issues
         </a>

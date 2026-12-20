@@ -46,7 +46,7 @@ const features = [
     >
       <template #actions>
         <LandingLinkButton href="/access">Get API keys</LandingLinkButton>
-        <LandingLinkButton href="/en/getting-started/introduction" variant="outline">
+        <LandingLinkButton href="https://docs.kasway.xyz/en/getting-started/introduction" variant="outline" external>
           Read the docs
         </LandingLinkButton>
         <LandingLinkButton href="/api-reference" variant="outline" external>

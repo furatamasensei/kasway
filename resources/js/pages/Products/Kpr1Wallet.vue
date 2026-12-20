@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 </script>
 
@@ -16,12 +16,12 @@ import LandingLayout from "@/layouts/LandingLayout.vue";
         Signed payment requests give wallets cryptographic proof of amount, destination, expiry, and fee splits before the user approves a single transaction.
       </p>
       <div class="mt-8 flex gap-4">
-        <Link href="/en/payments/what-is-kpr1" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
+        <a href="https://docs.kasway.xyz/en/payments/what-is-kpr1" class="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground">
           What is KPR-1?
-        </Link>
-        <Link href="/en/payments/wallet-conformance" class="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-accent">
+        </a>
+        <a href="https://docs.kasway.xyz/en/payments/wallet-conformance" class="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-accent">
           Wallet Conformance
-        </Link>
+        </a>
       </div>
     </section>
   </LandingLayout>
