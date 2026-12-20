@@ -200,7 +200,7 @@ async fn observe_direct(node: &dyn KaspaNode, intent: &mut PaymentIntent, score:
         let Some(pos) = found
             .iter()
             .enumerate()
-            .position(|(idx, (addr, output))| !used.contains(idx) && addr == address && output.amount == *amount)
+            .position(|(idx, (addr, output))| !used.contains(&idx) && addr == address && output.amount == *amount)
         else {
             all_matched = false;
             break;
