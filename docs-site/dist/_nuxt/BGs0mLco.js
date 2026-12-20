@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{Br as e,Ei as t,fi as n,li as r,p as i}from"#entry";import{t as a}from"./DEH_akzv.js";var o=i({},[[`render`,function(i,o){return r(),e(a,{class:`flex-1 min-h-auto`},{default:t(()=>[n(i.$slots,`default`)]),_:3})}]]);export{o as default};
