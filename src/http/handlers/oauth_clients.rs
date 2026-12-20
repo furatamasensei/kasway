@@ -37,8 +37,8 @@ pub fn validate_redirect_uri(raw: &str) -> Result<String, &'static str> {
         return Err("must not contain a URL fragment");
     }
 
-    let is_loopback_http = parsed.scheme() == "http"
-        && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "::1"));
+    let is_loopback_http =
+        parsed.scheme() == "http" && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "::1"));
     if parsed.scheme() != "https" && !is_loopback_http {
         return Err("must use https:// (or http://localhost for local development)");
     }

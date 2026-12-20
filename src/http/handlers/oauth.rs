@@ -105,8 +105,8 @@ pub fn parse_scopes(raw: Option<&str>) -> Result<Vec<ApiScope>, String> {
 
     let mut out = Vec::new();
     for part in raw.split_whitespace() {
-        let scope: ApiScope = serde_json::from_value(Value::String(part.to_owned()))
-            .map_err(|_| format!("Unknown scope '{part}'."))?;
+        let scope: ApiScope =
+            serde_json::from_value(Value::String(part.to_owned())).map_err(|_| format!("Unknown scope '{part}'."))?;
         if !out.contains(&scope) {
             out.push(scope);
         }
@@ -233,13 +233,8 @@ pub async fn token(Valid(input): Valid<TokenInput>) -> laravel::Result<Json<Valu
         }
 
         let scopes = auth_code.scopes.0.clone();
-        let access_token = guards::issue_store_token(
-            &auth_code.user,
-            &auth_code.store,
-            &auth_code.client,
-            scopes.clone(),
-        )
-        .await?;
+        let access_token =
+            guards::issue_store_token(&auth_code.user, &auth_code.store, &auth_code.client, scopes.clone()).await?;
 
         let mut body = json!({
             "access_token": access_token,

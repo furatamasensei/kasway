@@ -61,10 +61,7 @@ impl EditStore {
     }
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-    request: Request,
-) -> laravel::Result<Json<Vec<Store>>> {
+pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Vec<Store>>> {
     let mut query = user.stores().order_by(Store::id);
     if let Some(bound_store_id) = request.extension::<TokenScope>().and_then(|scope| scope.store_id) {
         query = query.filter(Store::id.eq(bound_store_id));
