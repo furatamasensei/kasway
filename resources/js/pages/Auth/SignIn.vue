@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
-import IconKasway from "@/components/IconKasway.vue";
+import { ArrowRightIcon, ShieldCheckIcon } from "lucide-vue-next";
+import LandingLabel from "@/components/LandingLabel.vue";
+import LandingSection from "@/components/LandingSection.vue";
+import LandingLayout from "@/layouts/LandingLayout.vue";
 import { useKaswayApi } from "@/composables/useKaswayApi";
 
 const { apiFetch, setToken, loadContext } = useKaswayApi();
@@ -34,52 +37,89 @@ async function submit() {
 
 <template>
   <Head><title>Sign in | Kasway</title></Head>
-  <div class="min-h-screen flex items-center justify-center bg-background px-4 py-12">
-    <div class="w-full max-w-md rounded-2xl border border-border bg-card p-8">
-      <Link href="/" class="flex items-center gap-2.5 font-semibold mb-8">
-        <IconKasway class="size-8" />
-        <span class="text-lg">Kasway</span>
-      </Link>
-      <h1 class="text-2xl font-bold tracking-tight">Sign in to Dashboard</h1>
-      <p class="mt-2 text-sm text-muted-foreground">Manage your stores, invoices, API keys, and webhooks.</p>
+  <LandingLayout>
+    <div class="relative overflow-hidden border-b border-border pt-20 md:pt-28 pb-16 md:pb-24">
+      <div
+        class="pointer-events-none absolute inset-0 opacity-30"
+        style="background: radial-gradient(60% 45% at 50% 0%, color-mix(in oklch, var(--primary) 28%, transparent) 0%, transparent 75%);"
+      />
+      <LandingSection class="relative z-10 border-y">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <!-- Left narrative column matching kasway-v2 hairline grid -->
+          <div class="lg:col-span-6 p-8 md:p-14 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between gap-10">
+            <div class="space-y-6">
+              <LandingLabel tone="primary">Merchant Dashboard</LandingLabel>
+              <h1 class="text-3xl md:text-5xl leading-tight tracking-tight">
+                Sign in to<br />
+                your <span class="text-primary">Kasway</span> workspace
+              </h1>
+              <p class="max-w-md text-sm md:text-base leading-relaxed text-muted-foreground">
+                Configure stores, payout scripts, signed webhooks, scoped API keys, and regional pricing from one non-custodial dashboard.
+              </p>
+            </div>
+            <div class="flex items-center gap-3 border-t border-border pt-6 text-xs text-muted-foreground">
+              <ShieldCheckIcon class="size-4 shrink-0 text-primary" />
+              <span>Non-custodial by design. Private keys never leave your wallet.</span>
+            </div>
+          </div>
 
-      <form class="mt-6 space-y-4" @submit.prevent="submit">
-        <div>
-          <label class="block text-sm font-medium mb-1.5">Email</label>
-          <input
-            v-model="email"
-            type="email"
-            required
-            autocomplete="email"
-            class="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-          />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1.5">Password</label>
-          <input
-            v-model="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            class="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none"
-          />
-        </div>
-        <div v-if="error" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
-          {{ error }}
-        </div>
-        <button
-          type="submit"
-          :disabled="loading"
-          class="w-full h-10 rounded-lg bg-primary text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
-        >
-          {{ loading ? "Signing in..." : "Sign in" }}
-        </button>
-      </form>
+          <!-- Right form column -->
+          <div class="lg:col-span-6 p-8 md:p-14 bg-background/60 backdrop-blur-xl flex flex-col justify-center">
+            <form class="w-full max-w-md mx-auto space-y-5" @submit.prevent="submit">
+              <div>
+                <label for="signin-email" class="block text-xs uppercase tracking-widest text-muted-foreground mb-2">
+                  Email
+                </label>
+                <input
+                  id="signin-email"
+                  v-model="email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="merchant@example.com"
+                  class="w-full rounded-full border border-border bg-background/80 px-5 py-3 text-sm backdrop-blur-md transition focus:border-primary focus:outline-none"
+                />
+              </div>
 
-      <p class="mt-6 text-center text-sm text-muted-foreground">
-        New to Kasway?
-        <Link href="/register" class="text-primary hover:underline">Create merchant account</Link>
-      </p>
+              <div>
+                <label for="signin-password" class="block text-xs uppercase tracking-widest text-muted-foreground mb-2">
+                  Password
+                </label>
+                <input
+                  id="signin-password"
+                  v-model="password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="w-full rounded-full border border-border bg-background/80 px-5 py-3 text-sm backdrop-blur-md transition focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div
+                v-if="error"
+                class="border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+              >
+                {{ error }}
+              </div>
+
+              <button
+                type="submit"
+                :disabled="loading"
+                class="inline-flex w-full h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+              >
+                <span>{{ loading ? "Signing in..." : "Sign in" }}</span>
+                <ArrowRightIcon v-if="!loading" class="size-4" />
+              </button>
+
+              <p class="pt-4 border-t border-border text-center text-sm text-muted-foreground">
+                New to Kasway?
+                <Link href="/register" class="text-primary hover:underline ml-1">Create merchant account</Link>
+              </p>
+            </form>
+          </div>
+        </div>
+      </LandingSection>
     </div>
-  </div>
+  </LandingLayout>
 </template>
