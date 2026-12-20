@@ -306,23 +306,31 @@ Kpr1VerificationResult verifyKpr1Outputs({
     );
   }
 
+  final matchedObserved = <int>{};
   for (final required in intentOutputs) {
     final role = required['role']?.toString() ?? 'unknown';
     final address = required['address']?.toString();
     final amountSompi = required['amountSompi']?.toString();
 
-    final matched = observedOutputs.any((candidate) {
-      return candidate['role']?.toString() == role &&
+    int? matchIndex;
+    for (var i = 0; i < observedOutputs.length; i++) {
+      if (matchedObserved.contains(i)) continue;
+      final candidate = observedOutputs[i];
+      if (candidate['role']?.toString() == role &&
           candidate['address']?.toString() == address &&
-          candidate['amountSompi']?.toString() == amountSompi;
-    });
+          candidate['amountSompi']?.toString() == amountSompi) {
+        matchIndex = i;
+        break;
+      }
+    }
 
-    if (!matched) {
+    if (matchIndex == null) {
       return Kpr1VerificationResult.invalid(
         'missing_required_${role}_output',
         'Missing or modified required output for role "$role".',
       );
     }
+    matchedObserved.add(matchIndex);
   }
 
   return const Kpr1VerificationResult.valid();
@@ -430,7 +438,19 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
       'Intent does not specify any required outputs.',
     );
   }
+  final rawTotal = intent['amountSompi'];
+  final expectedTotal = rawTotal is String
+      ? BigInt.tryParse(rawTotal)
+      : (rawTotal is int ? BigInt.from(rawTotal) : null);
+  if (expectedTotal == null || expectedTotal < BigInt.zero) {
+    return const Kpr1VerificationResult.invalid(
+      'amount_mismatch',
+      'Intent amountSompi is missing or invalid.',
+    );
+  }
+
   final intentOutputs = <Map<String, Object?>>[];
+  var outputsSum = BigInt.zero;
   for (final item in rawOutputs) {
     if (item is! Map) {
       return const Kpr1VerificationResult.invalid(
@@ -438,15 +458,46 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
         'Intent contains a malformed output entry.',
       );
     }
-    intentOutputs.add(Map<String, Object?>.from(item));
+    final output = Map<String, Object?>.from(item);
+    final rawAmount = output['amountSompi'];
+    final outputAmount = rawAmount is String
+        ? BigInt.tryParse(rawAmount)
+        : (rawAmount is int ? BigInt.from(rawAmount) : null);
+    if (outputAmount == null || outputAmount < BigInt.zero) {
+      return const Kpr1VerificationResult.invalid(
+        'amount_mismatch',
+        'Intent output amountSompi is missing or invalid.',
+      );
+    }
+    outputsSum += outputAmount;
+    intentOutputs.add(output);
+  }
+
+  if (outputsSum != expectedTotal) {
+    return const Kpr1VerificationResult.invalid(
+      'amount_mismatch',
+      'Sum of intent output amounts does not equal intent amountSompi.',
+    );
   }
 
   if (observedScriptHash != null || observedOutputs != null) {
+    if (observedScriptHash == null) {
+      return const Kpr1VerificationResult.invalid(
+        'script_hash_mismatch',
+        'observedScriptHash is required when observedOutputs is provided.',
+      );
+    }
+    if (observedOutputs == null) {
+      return const Kpr1VerificationResult.invalid(
+        'missing_full_output_data',
+        'observedOutputs is required when observedScriptHash is provided.',
+      );
+    }
     return verifyKpr1Outputs(
       expectedScriptHash: scriptHash,
-      observedScriptHash: observedScriptHash ?? scriptHash,
+      observedScriptHash: observedScriptHash,
       intentOutputs: intentOutputs,
-      observedOutputs: observedOutputs ?? intentOutputs,
+      observedOutputs: observedOutputs,
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:kasway_sdk/kasway_sdk.dart';
 import 'package:test/test.dart';
 
@@ -223,6 +224,83 @@ void main() {
       );
       expect(wrongHash.isValid, isFalse);
       expect(wrongHash.reason, 'hash_mismatch');
+    });
+
+    test('matches duplicate required outputs 1-to-1', () {
+      const scriptHash =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      const dupOutput = <String, Object?>{
+        'role': 'split',
+        'address': 'kaspatest:qsplit0000000000000000000000000000000000000000',
+        'amountSompi': '50000000',
+      };
+
+      final onlyOne = verifyKpr1Outputs(
+        expectedScriptHash: scriptHash,
+        observedScriptHash: scriptHash,
+        intentOutputs: [dupOutput, dupOutput],
+        observedOutputs: [dupOutput],
+      );
+      expect(onlyOne.isValid, isFalse);
+      expect(onlyOne.reason, 'missing_required_split_output');
+
+      final both = verifyKpr1Outputs(
+        expectedScriptHash: scriptHash,
+        observedScriptHash: scriptHash,
+        intentOutputs: [dupOutput, dupOutput],
+        observedOutputs: [dupOutput, dupOutput],
+      );
+      expect(both.isValid, isTrue);
+    });
+
+    test('fails closed when only one of observedScriptHash or observedOutputs is passed', () async {
+      final template = validIntent['template'] as Map<String, Object?>;
+
+      final missingScriptHash = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedOutputs: _asOutputList(validIntent['outputs']),
+      );
+      expect(missingScriptHash.isValid, isFalse);
+      expect(missingScriptHash.reason, 'script_hash_mismatch');
+
+      final missingOutputs = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedScriptHash: template['scriptHash'] as String,
+      );
+      expect(missingOutputs.isValid, isFalse);
+      expect(missingOutputs.reason, 'missing_full_output_data');
+    });
+
+    test('rejects intents where sum of outputs does not equal amountSompi', () async {
+      final badSum = Map<String, Object?>.from(validIntent)
+        ..['amountSompi'] = '100000001';
+      badSum.remove('signature');
+
+      // Resign with a fresh key pair so signature check passes and amount sum check runs.
+      final algorithm = Ed25519();
+      final keyPair = await algorithm.newKeyPair();
+      final pubKey = await keyPair.extractPublicKey();
+      final sig = await algorithm.sign(
+        utf8.encode(canonicalizeJson(badSum)),
+        keyPair: keyPair,
+      );
+      badSum['signature'] = {
+        'alg': 'ed25519',
+        'keyId': 'test-key',
+        'value': base64Encode(sig.bytes),
+      };
+
+      final result = await verifyKpr1Intent(
+        badSum,
+        publicKeyPemOrBase64: base64Encode(pubKey.bytes),
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+      );
+      expect(result.isValid, isFalse);
+      expect(result.reason, 'amount_mismatch');
     });
   });
 }
