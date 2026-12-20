@@ -23,7 +23,7 @@ pub struct Payments {
     #[env("KASWAY_PLATFORM_FEE_ADDRESS", default = "kaspatest:platformfeeaddr00000")]
     pub platform_fee_address: String,
 
-    #[env("KASWAY_MIN_INVOICE_SOMPI", default = 200_000_000)]
+    #[env("KASWAY_MIN_INVOICE_SOMPI", default = 20_000_000)]
     pub minimum_sompi: i64,
 
     /// Ed25519 seed that signs payment intents. Local development falls back to a fixed seed.
