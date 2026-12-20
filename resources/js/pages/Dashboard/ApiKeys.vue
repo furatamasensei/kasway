@@ -13,20 +13,76 @@ const message = ref("");
 const revealedSecret = ref("");
 
 const allScopes = [
-  "commerce:invoices:read",
-  "commerce:invoices:write",
-  "commerce:subscriptions:read",
-  "commerce:subscriptions:write",
-  "payments:read",
-  "payments:write",
-  "webhooks:manage",
-  "metrics:read",
-  "mcp:read",
-  "mcp:stores:read",
-  "mcp:invoices:read",
-  "mcp:kpr1:read",
-  "mcp:webhooks:read",
-  "mcp:subscriptions:read",
+  {
+    value: "commerce:invoices:read",
+    title: "Read invoices",
+    subtitle: "View invoices, line items, and payment statuses.",
+  },
+  {
+    value: "commerce:invoices:write",
+    title: "Manage invoices",
+    subtitle: "Create and cancel invoices and payment links.",
+  },
+  {
+    value: "commerce:subscriptions:read",
+    title: "Read subscriptions",
+    subtitle: "View plans, customers, and active subscriptions.",
+  },
+  {
+    value: "commerce:subscriptions:write",
+    title: "Manage subscriptions",
+    subtitle: "Create plans, enroll customers, and pause or cancel.",
+  },
+  {
+    value: "payments:read",
+    title: "Read payments",
+    subtitle: "Inspect payment intents, confirmations, and proofs.",
+  },
+  {
+    value: "payments:write",
+    title: "Manage payments",
+    subtitle: "Finalize intents and submit payment transactions.",
+  },
+  {
+    value: "webhooks:manage",
+    title: "Manage webhooks",
+    subtitle: "Configure endpoints, rotate secrets, and replay events.",
+  },
+  {
+    value: "metrics:read",
+    title: "Read metrics",
+    subtitle: "Access store overview totals and analytics.",
+  },
+  {
+    value: "mcp:read",
+    title: "MCP general access",
+    subtitle: "Allow AI agents to query general store context.",
+  },
+  {
+    value: "mcp:stores:read",
+    title: "MCP read stores",
+    subtitle: "Let AI agents inspect store profiles and setup.",
+  },
+  {
+    value: "mcp:invoices:read",
+    title: "MCP read invoices",
+    subtitle: "Let AI agents look up invoice details and statuses.",
+  },
+  {
+    value: "mcp:kpr1:read",
+    title: "MCP read KPR-1",
+    subtitle: "Let AI agents verify KPR-1 intents and settlement proofs.",
+  },
+  {
+    value: "mcp:webhooks:read",
+    title: "MCP read webhooks",
+    subtitle: "Let AI agents inspect webhook events and deliveries.",
+  },
+  {
+    value: "mcp:subscriptions:read",
+    title: "MCP read subscriptions",
+    subtitle: "Let AI agents inspect plans and recurring billing status.",
+  },
 ];
 
 const name = ref("");
@@ -148,14 +204,28 @@ onMounted(loadKeys);
               {{ creating ? "Creating..." : "Create Key" }}
             </button>
           </div>
-          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="grid gap-3 sm:grid-cols-2">
             <label
               v-for="scope in allScopes"
-              :key="scope"
-              class="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs"
+              :key="scope.value"
+              class="flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors"
+              :class="
+                selectedScopes.includes(scope.value)
+                  ? 'border-primary/60 bg-primary/10'
+                  : 'border-border bg-background/60 hover:bg-accent/40'
+              "
             >
-              <input v-model="selectedScopes" type="checkbox" :value="scope" class="accent-primary" />
-              <span class="font-mono">{{ scope }}</span>
+              <input
+                v-model="selectedScopes"
+                type="checkbox"
+                :value="scope.value"
+                class="mt-0.5 accent-primary shrink-0"
+              />
+              <span class="min-w-0 flex-1 space-y-0.5">
+                <span class="block text-sm font-medium text-foreground">{{ scope.title }}</span>
+                <span class="block text-xs text-muted-foreground leading-relaxed">{{ scope.subtitle }}</span>
+                <span class="block font-mono text-[11px] text-muted-foreground/75 pt-0.5">{{ scope.value }}</span>
+              </span>
             </label>
           </div>
         </form>
