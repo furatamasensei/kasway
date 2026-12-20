@@ -1,0 +1,65 @@
+name: Auto Bump Dart SDK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "sdk/dart/lib/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    if: "!contains(github.event.head_commit.message, 'chore(release):')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Bump version and update changelog
+        id: bump
+        run: |
+          MSG="$(git log -1 --pretty=%s)"
+          CURRENT="$(sed -n 's/^version:[[:space:]]*//p' sdk/dart/pubspec.yaml | head -n1)"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+
+          if echo "$MSG" | grep -qE '^feat(\([^)]*\))?!:|BREAKING CHANGE'; then
+            MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
+          elif echo "$MSG" | grep -qE '^feat(\([^)]*\))?:'; then
+            MINOR=$((MINOR + 1)); PATCH=0
+          else
+            PATCH=$((PATCH + 1))
+          fi
+
+          NEXT="${MAJOR}.${MINOR}.${PATCH}"
+          sed -i "s/^version:[[:space:]]*${CURRENT}$/version: ${NEXT}/" sdk/dart/pubspec.yaml
+
+          TMP="$(mktemp)"
+          {
+            echo "# Changelog"
+            echo ""
+            echo "## ${NEXT}"
+            echo ""
+            echo "- ${MSG}"
+            echo ""
+            tail -n +3 sdk/dart/CHANGELOG.md
+          } > "$TMP"
+          mv "$TMP" sdk/dart/CHANGELOG.md
+
+          echo "next=${NEXT}" >> "$GITHUB_OUTPUT"
+          echo "tag=sdk-dart/v${NEXT}" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push version bump and tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sdk/dart/pubspec.yaml sdk/dart/CHANGELOG.md
+          git commit -m "chore(release): kasway_sdk v${{ steps.bump.outputs.next }} [skip ci]"
+          git tag "${{ steps.bump.outputs.tag }}"
+          git push origin main "${{ steps.bump.outputs.tag }}"

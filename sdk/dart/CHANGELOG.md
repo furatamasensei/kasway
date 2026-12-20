@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Match required KPR-1 outputs 1-to-1 in `verifyKpr1Outputs` to prevent duplicate-output bypass.
+- Fail closed in `verifyKpr1Intent` when only one of `observedScriptHash` or `observedOutputs` is provided.
+- Validate `sum(outputs.amountSompi) == intent['amountSompi']` using `BigInt` in `verifyKpr1Intent`.
+
 ## 0.2.0
 
 - Added OAuth 2.0 Connect with Kasway endpoints (`oauth-clients`, `POST /oauth/authorize`, `POST /oauth/token`).
