@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashSet};
 
+use futures_util::future::try_join_all;
 use laravel::container::Inject;
 use laravel::db;
 use laravel::model::{create, update};
@@ -66,6 +67,42 @@ impl ObservePayments {
 
         Ok(())
     }
+}
+
+/// Observes a single submitted payment intent once. Returns `true` when the intent is
+/// no longer waiting in `AwaitingFunding` (settled, funded, failed, or invoice closed).
+pub async fn observe_intent(intent_id: u64) -> laravel::Result<bool> {
+    let Some(mut intent) = PaymentIntent::query()
+        .filter(PaymentIntent::id.eq(intent_id))
+        .with(PaymentIntent::invoice.with(Invoice::store.with(Store::user)))
+        .first()
+        .await?
+    else {
+        return Ok(true);
+    };
+
+    if intent.covenant_state != CovenantState::AwaitingFunding
+        || intent.tx_id.is_none()
+        || intent.invoice.status != InvoiceStatus::Open
+    {
+        return Ok(true);
+    }
+
+    let node = laravel::resolve::<dyn KaspaNode>().await?;
+    let score = node.clock().await?.virtual_daa_score;
+    observe(&*node, &mut intent, score).await?;
+    update!(intent {
+        updated_at: laravel::now()
+    })
+    .await?;
+
+    let still_waiting = PaymentIntent::query()
+        .filter(PaymentIntent::id.eq(intent_id))
+        .filter(PaymentIntent::covenant_state.eq(CovenantState::AwaitingFunding))
+        .exists()
+        .await?;
+
+    Ok(!still_waiting)
 }
 
 async fn observe(node: &dyn KaspaNode, intent: &mut PaymentIntent, score: i64) -> laravel::Result<()> {
@@ -179,9 +216,15 @@ async fn observe_direct(node: &dyn KaspaNode, intent: &mut PaymentIntent, score:
     }
 
     let unique_addresses: BTreeSet<&str> = expected.iter().map(|(addr, _)| addr.as_str()).collect();
+    let batches = try_join_all(unique_addresses.into_iter().map(|address| async move {
+        let outputs = node.unspent(address).await?;
+        Ok::<_, laravel::Error>((address, outputs))
+    }))
+    .await?;
+
     let mut found: Vec<(String, Unspent)> = Vec::new();
-    for address in unique_addresses {
-        for output in node.unspent(address).await? {
+    for (address, outputs) in batches {
+        for output in outputs {
             if output.transaction_id == tx_id {
                 found.push((address.to_owned(), output));
             }
@@ -218,6 +261,12 @@ async fn observe_direct(node: &dyn KaspaNode, intent: &mut PaymentIntent, score:
         .user
         .effective_confirmation_policy()
         .required_for(intent.invoice.total_amount);
+
+    // Multi-address UTXO queries can straddle a block boundary while the node is indexing;
+    // never permanently mark a direct payment failed before confirmations reach the threshold.
+    if problem.is_some() && confirmations < required {
+        return Ok(());
+    }
 
     let status = match problem {
         Some(_) => ObservationStatus::Mismatched,

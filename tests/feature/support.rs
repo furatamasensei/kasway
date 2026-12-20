@@ -114,6 +114,10 @@ impl FakeNode {
     }
 
     pub fn pay(&self, address: &str, tx_id: &str, amount: i64) {
+        self.pay_at_daa(address, tx_id, amount, Some(1_000));
+    }
+
+    pub fn pay_at_daa(&self, address: &str, tx_id: &str, amount: i64, block_daa_score: Option<i64>) {
         self.unspent
             .lock()
             .unwrap()
@@ -123,7 +127,7 @@ impl FakeNode {
                 transaction_id: tx_id.to_owned(),
                 index: 0,
                 amount,
-                block_daa_score: Some(1_000),
+                block_daa_score,
             });
     }
 }
