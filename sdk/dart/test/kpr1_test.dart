@@ -1,0 +1,228 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:kasway_sdk/kasway_sdk.dart';
+import 'package:test/test.dart';
+
+Map<String, Object?> _loadFixture() {
+  final file = File('../../docs-site/public/fixtures/kpr1-wallet-conformance-v1.json');
+  return jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+}
+
+List<Map<String, Object?>> _asOutputList(Object? raw) {
+  return (raw as List).map((item) => Map<String, Object?>.from(item as Map)).toList();
+}
+
+void main() {
+  late Map<String, Object?> fixture;
+  late Map<String, Object?> keys;
+  late Map<String, Object?> validSection;
+  late Map<String, Object?> validIntent;
+  late String publicKeyPem;
+  late String wrongPublicKeyPem;
+  late String expectedHash;
+
+  setUpAll(() {
+    fixture = _loadFixture();
+    keys = Map<String, Object?>.from(fixture['keys'] as Map);
+    validSection = Map<String, Object?>.from(fixture['validIntent'] as Map);
+    validIntent = Map<String, Object?>.from(validSection['intent'] as Map);
+    publicKeyPem = keys['publicKeyPem'] as String;
+    wrongPublicKeyPem = keys['wrongPublicKeyPem'] as String;
+    expectedHash = validSection['expectedHash'] as String;
+  });
+
+  group('Canonical JSON & intent hash', () {
+    test('matches unsigned and signed canonical JSON and SHA-256 hash', () {
+      expect(
+        canonicalizeJson(unsignedIntent(validIntent)),
+        validSection['unsignedCanonicalJson'],
+      );
+      expect(
+        canonicalizeJson(validIntent),
+        validSection['signedCanonicalJson'],
+      );
+      expect(computeIntentHash(validIntent), expectedHash);
+    });
+
+    test('tampered amount produces expected tampered hash', () {
+      final examples = (fixture['signatureVerificationExamples'] as List)
+          .cast<Map<String, Object?>>();
+      final tamperedCase = examples.firstWhere(
+        (e) => e['name'] == 'tampered_amount_after_signing',
+      );
+      final tampered = Map<String, Object?>.from(validIntent)
+        ..[tamperedCase['tamperedField'] as String] = tamperedCase['tamperedValue'];
+
+      expect(computeIntentHash(tampered), tamperedCase['expectedTamperedHash']);
+    });
+  });
+
+  group('Ed25519 signature verification', () {
+    test('validates signature fixture examples', () async {
+      final validSig = await verifyIntentSignature(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        expectedKeyId: keys['keyId'] as String,
+      );
+      expect(validSig, isTrue);
+
+      final wrongKey = await verifyIntentSignature(
+        validIntent,
+        publicKeyPemOrBase64: wrongPublicKeyPem,
+      );
+      expect(wrongKey, isFalse);
+
+      final tampered = Map<String, Object?>.from(validIntent)
+        ..['amountSompi'] = '100000001';
+      final tamperedSig = await verifyIntentSignature(
+        tampered,
+        publicKeyPemOrBase64: publicKeyPem,
+      );
+      expect(tamperedSig, isFalse);
+    });
+
+    test('rejects malformed keys and signatures', () async {
+      expect(decodeEd25519PublicKey('not-valid-base64!!!'), isNull);
+      expect(
+        await verifyEd25519Payload(
+          canonicalPayload: '{}',
+          signatureBase64: 'AAAA',
+          publicKeyPemOrBase64: publicKeyPem,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('QR URI parser', () {
+    test('parses valid kaspa-payment:v1 URI', () {
+      final result = parseKpr1PaymentUri(
+        validSection['qrUri'] as String,
+        expectedNetwork: 'tn10',
+        nowSeconds: 1780310000,
+      );
+      expect(result.isValid, isTrue);
+      expect(result.request!.intentHash, expectedHash);
+      expect(result.request!.network, 'tn10');
+      expect(result.request!.expiresUnix, 1780315200);
+      expect(result.request!.requestUrl.scheme, 'https');
+    });
+
+    test('rejects all fixture negative QR cases', () {
+      final negatives = (fixture['qrParserNegativeCases'] as List)
+          .cast<Map<String, Object?>>();
+      for (final testCase in negatives) {
+        final result = parseKpr1PaymentUri(
+          testCase['uri'] as String,
+          expectedNetwork: 'tn10',
+          nowSeconds: 1780310000,
+        );
+        expect(result.isValid, isFalse, reason: testCase['name'] as String);
+        expect(
+          result.reason,
+          testCase['expectedFailureReason'],
+          reason: testCase['name'] as String,
+        );
+      }
+    });
+  });
+
+  group('Output & template verification', () {
+    final defaultOutputs = <Map<String, Object?>>[];
+    late String defaultScriptHash;
+
+    setUp(() {
+      final template = validIntent['template'] as Map<String, Object?>;
+      defaultScriptHash = template['scriptHash'] as String;
+      defaultOutputs
+        ..clear()
+        ..addAll(_asOutputList(validIntent['outputs']));
+    });
+
+    test('accepts all valid output examples from fixture', () {
+      final examples = (fixture['validOutputExamples'] as List)
+          .cast<Map<String, Object?>>();
+      for (final example in examples) {
+        final intentOutputs = example.containsKey('intentOutputs')
+            ? _asOutputList(example['intentOutputs'])
+            : defaultOutputs;
+        final result = verifyKpr1Outputs(
+          expectedScriptHash: defaultScriptHash,
+          observedScriptHash: example['scriptHash'] as String,
+          intentOutputs: intentOutputs,
+          observedOutputs: _asOutputList(example['outputs']),
+        );
+        expect(result.isValid, isTrue, reason: example['name'] as String);
+      }
+    });
+
+    test('rejects all invalid output examples from fixture', () {
+      final examples = (fixture['invalidOutputExamples'] as List)
+          .cast<Map<String, Object?>>();
+      for (final example in examples) {
+        final intentOutputs = example.containsKey('intentOutputs')
+            ? _asOutputList(example['intentOutputs'])
+            : defaultOutputs;
+        final result = verifyKpr1Outputs(
+          expectedScriptHash: defaultScriptHash,
+          observedScriptHash: example['scriptHash'] as String,
+          intentOutputs: intentOutputs,
+          observedOutputs: _asOutputList(example['outputs']),
+        );
+        expect(result.isValid, isFalse, reason: example['name'] as String);
+        expect(
+          result.reason,
+          example['expectedFailureReason'],
+          reason: example['name'] as String,
+        );
+      }
+    });
+  });
+
+  group('Full intent verification', () {
+    test('accepts valid signed intent before expiry', () async {
+      final template = validIntent['template'] as Map<String, Object?>;
+      final result = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        expectedKeyId: keys['keyId'] as String,
+        expectedHash: expectedHash,
+        expectedNetwork: 'tn10',
+        expectedAsset: 'KAS',
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedScriptHash: template['scriptHash'] as String,
+        observedOutputs: _asOutputList(validIntent['outputs']),
+      );
+      expect(result.isValid, isTrue);
+    });
+
+    test('rejects expired intent, wrong network/asset, and hash mismatch', () async {
+      final expired = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        now: DateTime.parse('2026-06-01T12:00:00.000Z'),
+      );
+      expect(expired.isValid, isFalse);
+      expect(expired.reason, 'intent_expired');
+
+      final wrongNetwork = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        expectedNetwork: 'mainnet',
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+      );
+      expect(wrongNetwork.isValid, isFalse);
+      expect(wrongNetwork.reason, 'network_or_asset_mismatch');
+
+      final wrongHash = await verifyKpr1Intent(
+        validIntent,
+        publicKeyPemOrBase64: publicKeyPem,
+        expectedHash: '0' * 64,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+      );
+      expect(wrongHash.isValid, isFalse);
+      expect(wrongHash.reason, 'hash_mismatch');
+    });
+  });
+}
