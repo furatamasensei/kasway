@@ -43,6 +43,54 @@ pub async fn maintenance() -> Page {
     inertia::render("Maintenance", ())
 }
 
+pub async fn sign_in() -> Page {
+    inertia::render("Auth/SignIn", ())
+}
+
+pub async fn register() -> Page {
+    inertia::render("Auth/Register", ())
+}
+
+pub async fn dashboard_index() -> Page {
+    inertia::render("Dashboard/Index", ())
+}
+
+pub async fn dashboard_stores() -> Page {
+    inertia::render("Dashboard/Stores", ())
+}
+
+pub async fn dashboard_store_setup() -> Page {
+    inertia::render("Dashboard/StoreSetup", ())
+}
+
+pub async fn dashboard_invoices() -> Page {
+    inertia::render("Dashboard/Invoices", ())
+}
+
+pub async fn dashboard_payment_links() -> Page {
+    inertia::render("Dashboard/PaymentLinks", ())
+}
+
+pub async fn dashboard_subscriptions() -> Page {
+    inertia::render("Dashboard/Subscriptions", ())
+}
+
+pub async fn dashboard_api_keys() -> Page {
+    inertia::render("Dashboard/ApiKeys", ())
+}
+
+pub async fn dashboard_webhooks() -> Page {
+    inertia::render("Dashboard/Webhooks", ())
+}
+
+pub async fn dashboard_regional_pricing() -> Page {
+    inertia::render("Dashboard/RegionalPricing", ())
+}
+
+pub async fn dashboard_settings() -> Page {
+    inertia::render("Dashboard/Settings", ())
+}
+
 pub async fn products_index() -> Page {
     inertia::render("Products/Index", ())
 }
