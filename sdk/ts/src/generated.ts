@@ -93,6 +93,31 @@ export interface ArbiterSignatures {
   "fee_signature"?: string | null;
 }
 
+export interface OauthClient {
+  "client_id": string;
+  "name": string;
+  "redirect_uris": string[];
+  "revoked_at"?: string | null;
+  "created_at": string;
+  "updated_at": string;
+}
+
+export interface OauthAuthorizeResponse {
+  "redirect_url": string;
+}
+
+export interface OauthTokenResponse {
+  /** Store-scoped bearer token (`kwt_*`). */
+  "access_token": string;
+  "token_type": "bearer";
+  /** Public ID of the connected store (`store_*`). */
+  "store_id": string;
+  /** Space-separated granted scopes. */
+  "scope": string;
+  /** One-time signing secret (`whsec_*`) when a webhook_url was consented. */
+  "webhook_secret"?: string;
+}
+
 export interface KaswayEndpoints {
   /** Merchant API key management and rotation. */
   apiKeys: ApiKeysApi;
@@ -112,6 +137,8 @@ export interface KaswayEndpoints {
   internal: InternalApi;
   /** Store invoice management. */
   invoices: InvoicesApi;
+  /** OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management. */
+  oauth: OauthApi;
   /** Reusable checkout links. */
   paymentLinks: PaymentLinksApi;
   /** Networks, live pricing, signing keys, and OpenAPI spec. */
@@ -1018,6 +1045,87 @@ export interface InvoicesApi {
   postStoresByStoreInvoices<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management. */
+export interface OauthApi {
+  /**
+   * Revoke an OAuth client.
+   *
+   * This function allows you to revoke an owned OAuth client so it can no longer authorize new codes or exchange tokens.
+   *
+   * Use it when decommissioning a partner integration or responding to a compromised client.
+   *
+   * Endpoint: `DELETE /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: OAuth client revoked; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+   */
+  deleteOauthClientsByOauthClient<T = unknown>(oauthClient: string, options?: RequestOptions): Promise<T>;
+  /**
+   * List OAuth clients.
+   *
+   * This function allows you to list all OAuth 2.0 partner clients registered by the authenticated merchant.
+   *
+   * Use it when rendering a developer apps dashboard or checking existing client IDs and redirect URIs.
+   *
+   * Endpoint: `GET /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Owned OAuth clients; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients.
+   */
+  getOauthClients<T = unknown>(options?: RequestOptions): Promise<T>;
+  /**
+   * Get an OAuth client.
+   *
+   * This function allows you to fetch metadata and allowed redirect URIs for a single owned OAuth client by its `client_id` (`kwo_*`).
+   *
+   * Use it when inspecting or verifying configuration for a specific OAuth integration.
+   *
+   * Endpoint: `GET /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: OAuth client details; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+   */
+  getOauthClientsByOauthClient<T = unknown>(oauthClient: string, options?: RequestOptions): Promise<T>;
+  /**
+   * Approve OAuth consent and issue an authorization code.
+   *
+   * This function allows you to record merchant consent for a store and issue a short-lived, single-use authorization code (`kwc_*`) bound to a PKCE `S256` challenge.
+   *
+   * Use it when the authenticated merchant clicks Approve on the Connect with Kasway consent screen.
+   *
+   * Endpoint: `POST /oauth/authorize` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Partner redirect URL containing the single-use code; 401: Unauthenticated; 403: Store-scoped tokens cannot authorize OAuth clients; 404: Store not found; 422: Validation error.
+   */
+  postOauthAuthorize<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
+  /**
+   * Exchange an OAuth authorization code for a store-scoped token.
+   *
+   * This function allows you to exchange a single-use authorization code and PKCE `code_verifier` for a store-scoped bearer token (`kwt_*`), `store_id`, and optional one-time `webhook_secret` without Turnstile.
+   *
+   * Use it when completing the OAuth 2.0 callback on a POS or partner server to start calling store-scoped Kasway endpoints.
+   *
+   * Endpoint: `POST /oauth/token` | Public (no auth required).
+   * Responses: 200: Issued store-scoped bearer token and optional one-time webhook secret; 400: Invalid, expired, or reused code, or PKCE verification failure; 422: Validation error.
+   */
+  postOauthToken<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
+  /**
+   * Register an OAuth client.
+   *
+   * This function allows you to register a new self-service OAuth 2.0 partner client with exact allowed redirect URIs.
+   *
+   * Use it when onboarding a multi-tenant SaaS POS or third-party integration to Connect with Kasway.
+   *
+   * Endpoint: `POST /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Created OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 422: Validation error.
+   */
+  postOauthClients<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
+  /**
+   * Update an OAuth client.
+   *
+   * This function allows you to update the display name or exact allowed redirect URIs of an owned OAuth client.
+   *
+   * Use it when rotating callback URLs or renaming a registered partner integration.
+   *
+   * Endpoint: `PUT /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found; 422: Validation error.
+   */
+  putOauthClientsByOauthClient<T = unknown>(oauthClient: string, body?: unknown, options?: RequestOptions): Promise<T>;
+}
+
 /** Reusable checkout links. */
 export interface PaymentLinksApi {
   /**
@@ -1718,6 +1826,15 @@ export function createEndpoints(client: KaswayClient): KaswayEndpoints {
       getStoresByStoreInvoices: (store, query, options) => client.request("GET", `/stores/${encodeURIComponent(store)}/invoices`, { query, ...options }),
       getStoresByStoreInvoicesByInvoice: (store, invoice, options) => client.request("GET", `/stores/${encodeURIComponent(store)}/invoices/${encodeURIComponent(invoice)}`, { ...options }),
       postStoresByStoreInvoices: (store, body, options) => client.request("POST", `/stores/${encodeURIComponent(store)}/invoices`, { body, ...options }),
+    },
+    oauth: {
+      deleteOauthClientsByOauthClient: (oauthClient, options) => client.request("DELETE", `/oauth-clients/${encodeURIComponent(oauthClient)}`, { ...options }),
+      getOauthClients: (options) => client.request("GET", "/oauth-clients", { ...options }),
+      getOauthClientsByOauthClient: (oauthClient, options) => client.request("GET", `/oauth-clients/${encodeURIComponent(oauthClient)}`, { ...options }),
+      postOauthAuthorize: (body, options) => client.request("POST", "/oauth/authorize", { body, ...options }),
+      postOauthToken: (body, options) => client.request("POST", "/oauth/token", { body, ...options }),
+      postOauthClients: (body, options) => client.request("POST", "/oauth-clients", { body, ...options }),
+      putOauthClientsByOauthClient: (oauthClient, body, options) => client.request("PUT", `/oauth-clients/${encodeURIComponent(oauthClient)}`, { body, ...options }),
     },
     paymentLinks: {
       getStoresByStorePaymentLinks: (store, query, options) => client.request("GET", `/stores/${encodeURIComponent(store)}/payment-links`, { query, ...options }),

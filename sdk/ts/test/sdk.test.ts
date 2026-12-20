@@ -5,7 +5,10 @@ import {
   DEFAULT_BASE_URL,
   KaswayClient,
   KaswayError,
+  buildAuthorizeUrl,
+  computeCodeChallenge,
   computeWebhookSignature,
+  generatePkcePair,
   verifyWebhookSignature,
 } from "../src/index.ts";
 
@@ -142,5 +145,70 @@ describe("verifyWebhookSignature", () => {
       }),
       false,
     );
+  });
+});
+
+describe("OAuth PKCE helpers", () => {
+  it("computes deterministic S256 challenges matching RFC 7636 test vector", () => {
+    const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    assert.equal(
+      computeCodeChallenge(verifier),
+      "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    );
+  });
+
+  it("generates valid PKCE pairs and authorize URLs", () => {
+    const pair = generatePkcePair();
+    assert.equal(pair.codeChallengeMethod, "S256");
+    assert.ok(pair.codeVerifier.length >= 43 && pair.codeVerifier.length <= 128);
+    assert.equal(computeCodeChallenge(pair.codeVerifier), pair.codeChallenge);
+    assert.throws(() => generatePkcePair(16), RangeError);
+
+    const url = new URL(
+      buildAuthorizeUrl({
+        baseUrl: "https://kasway.xyz/",
+        clientId: "kwo_abc",
+        redirectUri: "https://pos.example.com/callback",
+        codeChallenge: pair.codeChallenge,
+        scopes: ["commerce:invoices:read", "commerce:invoices:write"],
+        state: "st_123",
+        webhookUrl: "https://pos.example.com/webhooks/kasway",
+      }),
+    );
+    assert.equal(url.origin + url.pathname, "https://kasway.xyz/oauth/authorize");
+    assert.equal(url.searchParams.get("client_id"), "kwo_abc");
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    assert.equal(url.searchParams.get("scope"), "commerce:invoices:read commerce:invoices:write");
+    assert.equal(url.searchParams.get("state"), "st_123");
+    assert.equal(url.searchParams.get("webhook_url"), "https://pos.example.com/webhooks/kasway");
+  });
+
+  it("exposes generated oauth client methods", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const client = new KaswayClient({
+      baseUrl: "https://api-sandbox.kasway.xyz/api",
+      fetch: async (input, init) => {
+        calls.push({ url: String(input), init });
+        return new Response(
+          JSON.stringify({
+            access_token: "kwt_scoped",
+            token_type: "bearer",
+            store_id: "store_123",
+            scope: "commerce:invoices:read",
+          }),
+          { status: 200 },
+        );
+      },
+    });
+
+    const res = await client.oauth.postOauthToken({
+      grant_type: "authorization_code",
+      code: "kwc_1",
+      client_id: "kwo_1",
+      redirect_uri: "https://pos.example.com/callback",
+      code_verifier: "a-very-long-pkce-code-verifier-value-1234567890",
+    });
+    assert.equal(res.store_id, "store_123");
+    assert.equal(calls[0].url, "https://api-sandbox.kasway.xyz/api/oauth/token");
   });
 });
