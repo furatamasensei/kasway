@@ -195,9 +195,13 @@ type ArbiterSignatures struct {
 type ApiKeysService struct{ client *Client }
 
 // DeleteApiKeysByApiKey — Revoke an API key.
+//
+// This function allows you to immediately revoke an API key so future requests using it are rejected.
+//
+// Use it when decommissioning an integration or responding to a leaked key.
+//
 // Endpoint: `DELETE /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Revoked.
-// Use for: Merchant API key management and rotation.
 func (s *ApiKeysService) DeleteApiKeysByApiKey(ctx context.Context, apiKey string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/api-keys/" + url.PathEscape(apiKey), nil, nil, &out)
@@ -205,9 +209,13 @@ func (s *ApiKeysService) DeleteApiKeysByApiKey(ctx context.Context, apiKey strin
 }
 
 // GetApiKeys — List API keys.
+//
+// This function allows you to list API keys belonging to the authenticated merchant (without exposing raw secrets).
+//
+// Use it when rendering an API key management page or auditing active integrations.
+//
 // Endpoint: `GET /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated API keys.
-// Use for: Merchant API key management and rotation.
 func (s *ApiKeysService) GetApiKeys(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/api-keys", nil, nil, &out)
@@ -215,9 +223,13 @@ func (s *ApiKeysService) GetApiKeys(ctx context.Context) (any, error) {
 }
 
 // GetApiKeysByApiKey — Get an API key.
+//
+// This function allows you to fetch metadata and scopes for a single API key.
+//
+// Use it when inspecting when a key was created, last used, or what permissions it holds.
+//
 // Endpoint: `GET /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: API key; 404: Not found.
-// Use for: Merchant API key management and rotation.
 func (s *ApiKeysService) GetApiKeysByApiKey(ctx context.Context, apiKey string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/api-keys/" + url.PathEscape(apiKey), nil, nil, &out)
@@ -225,9 +237,13 @@ func (s *ApiKeysService) GetApiKeysByApiKey(ctx context.Context, apiKey string) 
 }
 
 // PostApiKeys — Create an API key (secret shown once).
+//
+// This function allows you to create a new scoped API key and return its raw secret once.
+//
+// Use it when provisioning server-to-server credentials for a backend, plugin, or CI integration.
+//
 // Endpoint: `POST /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: API key created with plain_text secret.
-// Use for: Merchant API key management and rotation.
 func (s *ApiKeysService) PostApiKeys(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/api-keys", nil, body, &out)
@@ -235,9 +251,13 @@ func (s *ApiKeysService) PostApiKeys(ctx context.Context, body any) (any, error)
 }
 
 // PostApiKeysByApiKeyRotation — Rotate an API key secret.
+//
+// This function allows you to rotate an existing API key secret and return the new secret once.
+//
+// Use it when performing routine credential rotation or replacing a suspected compromised secret.
+//
 // Endpoint: `POST /api-keys/{api_key}/rotation` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: New secret issued.
-// Use for: Merchant API key management and rotation.
 func (s *ApiKeysService) PostApiKeysByApiKeyRotation(ctx context.Context, apiKey string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/api-keys/" + url.PathEscape(apiKey) + "/rotation", nil, nil, &out)
@@ -248,9 +268,13 @@ func (s *ApiKeysService) PostApiKeysByApiKeyRotation(ctx context.Context, apiKey
 type AccountService struct{ client *Client }
 
 // DeleteMediaByMedia — Delete a media file.
+//
+// This function allows you to permanently remove a previously uploaded media asset owned by the merchant.
+//
+// Use it when cleaning up unused logos or replacing outdated checkout assets.
+//
 // Endpoint: `DELETE /media/{media}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Deleted; 404: Not found.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) DeleteMediaByMedia(ctx context.Context, media string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/media/" + url.PathEscape(media), nil, nil, &out)
@@ -258,9 +282,13 @@ func (s *AccountService) DeleteMediaByMedia(ctx context.Context, media string) (
 }
 
 // GetConfirmationPolicy — Get confirmation policy.
+//
+// This function allows you to retrieve the merchant's default Kaspa confirmation threshold and any per-amount overrides.
+//
+// Use it when you want to inspect or display how many confirmations are required before invoices are marked paid.
+//
 // Endpoint: `GET /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Confirmation policy.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) GetConfirmationPolicy(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/confirmation-policy", nil, nil, &out)
@@ -268,9 +296,13 @@ func (s *AccountService) GetConfirmationPolicy(ctx context.Context) (any, error)
 }
 
 // GetCountries — List supported countries.
+//
+// This function allows you to list supported country codes for merchant setup and regional pricing.
+//
+// Use it when populating country selectors in tax, store setup, or regional pricing forms.
+//
 // Endpoint: `GET /countries` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Countries.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) GetCountries(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/countries", nil, nil, &out)
@@ -278,9 +310,13 @@ func (s *AccountService) GetCountries(ctx context.Context) (any, error) {
 }
 
 // GetCurrencies — List supported currencies.
+//
+// This function allows you to list all fiat and crypto currencies supported for invoicing and pricing.
+//
+// Use it when populating a currency dropdown when creating stores, invoices, or subscription plans.
+//
 // Endpoint: `GET /currencies` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Currencies.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) GetCurrencies(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/currencies", nil, nil, &out)
@@ -288,9 +324,13 @@ func (s *AccountService) GetCurrencies(ctx context.Context) (any, error) {
 }
 
 // GetUser — Get the authenticated merchant profile.
+//
+// This function allows you to fetch the profile and store summary of the currently authenticated merchant.
+//
+// Use it when loading the active user's account details after login or checking token validity.
+//
 // Endpoint: `GET /user` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Merchant profile; 401: Unauthenticated.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) GetUser(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/user", nil, nil, &out)
@@ -298,9 +338,13 @@ func (s *AccountService) GetUser(ctx context.Context) (any, error) {
 }
 
 // PostMedia — Upload a media file (up to 110 MB).
+//
+// This function allows you to upload an image or media asset (up to 110 MB) to attach to store branding or checkout pages.
+//
+// Use it when saving a merchant logo, banner, or product image before linking it to a store or payment link.
+//
 // Endpoint: `POST /media` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Uploaded media.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) PostMedia(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/media", nil, body, &out)
@@ -308,9 +352,13 @@ func (s *AccountService) PostMedia(ctx context.Context, body any) (any, error) {
 }
 
 // PutConfirmationPolicy — Update confirmation policy.
+//
+// This function allows you to update the merchant's default confirmation count and amount-based override rules.
+//
+// Use it when you want to tighten or relax confirmation requirements for low- or high-value invoices.
+//
 // Endpoint: `PUT /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated policy.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) PutConfirmationPolicy(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/confirmation-policy", nil, body, &out)
@@ -318,9 +366,13 @@ func (s *AccountService) PutConfirmationPolicy(ctx context.Context, body any) (a
 }
 
 // PutDefaultStore — Set the merchant's default store.
+//
+// This function allows you to change which store is selected by default for the authenticated merchant account.
+//
+// Use it when switching the merchant's primary workspace after creating or selecting another store.
+//
 // Endpoint: `PUT /default-store` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated default store.
-// Use for: Authenticated merchant profile, preferences, and media.
 func (s *AccountService) PutDefaultStore(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/default-store", nil, body, &out)
@@ -331,9 +383,13 @@ func (s *AccountService) PutDefaultStore(ctx context.Context, body any) (any, er
 type AdminService struct{ client *Client }
 
 // GetAdminDisputes — List dispute cases.
+//
+// This function allows you to list all dispute cases across the platform.
+//
+// Use it when monitoring open or stalled disputes as an admin operator.
+//
 // Endpoint: `GET /admin/disputes` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated dispute cases.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminDisputes(ctx context.Context, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/disputes", query, nil, &out)
@@ -341,9 +397,13 @@ func (s *AdminService) GetAdminDisputes(ctx context.Context, query map[string]st
 }
 
 // GetAdminDisputesByDisputeCase — Get a dispute case.
+//
+// This function allows you to fetch full details for any dispute case on the platform.
+//
+// Use it when reviewing case state and evidence history for operator oversight.
+//
 // Endpoint: `GET /admin/disputes/{dispute_case}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Dispute case details.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminDisputesByDisputeCase(ctx context.Context, disputeCase string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/disputes/" + url.PathEscape(disputeCase), nil, nil, &out)
@@ -351,9 +411,13 @@ func (s *AdminService) GetAdminDisputesByDisputeCase(ctx context.Context, disput
 }
 
 // GetAdminInvoices — List invoices across stores.
+//
+// This function allows you to list invoices across all stores and merchants.
+//
+// Use it when searching for any platform invoice as an operator.
+//
 // Endpoint: `GET /admin/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated invoices.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminInvoices(ctx context.Context, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/invoices", query, nil, &out)
@@ -361,9 +425,13 @@ func (s *AdminService) GetAdminInvoices(ctx context.Context, query map[string]st
 }
 
 // GetAdminInvoicesByInvoice — Get an invoice.
+//
+// This function allows you to fetch detailed invoice state across any merchant store.
+//
+// Use it when investigating a payment issue or preparing an arbitrated settlement.
+//
 // Endpoint: `GET /admin/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Invoice details.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminInvoicesByInvoice(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/invoices/" + url.PathEscape(invoice), nil, nil, &out)
@@ -371,9 +439,13 @@ func (s *AdminService) GetAdminInvoicesByInvoice(ctx context.Context, invoice st
 }
 
 // GetAdminMerchants — List merchants.
+//
+// This function allows you to list merchant accounts across the entire platform.
+//
+// Use it when searching or reviewing registered merchants as a platform operator.
+//
 // Endpoint: `GET /admin/merchants` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated merchants.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminMerchants(ctx context.Context, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/merchants", query, nil, &out)
@@ -381,9 +453,13 @@ func (s *AdminService) GetAdminMerchants(ctx context.Context, query map[string]s
 }
 
 // GetAdminMerchantsByUser — Get a merchant.
+//
+// This function allows you to fetch account details for a specific merchant.
+//
+// Use it when investigating a support ticket or auditing a merchant's activity.
+//
 // Endpoint: `GET /admin/merchants/{user}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Merchant details.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminMerchantsByUser(ctx context.Context, user string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/merchants/" + url.PathEscape(user), nil, nil, &out)
@@ -391,9 +467,13 @@ func (s *AdminService) GetAdminMerchantsByUser(ctx context.Context, user string)
 }
 
 // GetAdminOverview — Get admin overview metrics.
+//
+// This function allows you to fetch platform-wide operator metrics (merchants, stores, invoices, and disputes).
+//
+// Use it when rendering the internal admin overview dashboard.
+//
 // Endpoint: `GET /admin/overview` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Overview; 403: Forbidden.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminOverview(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/overview", nil, nil, &out)
@@ -401,9 +481,13 @@ func (s *AdminService) GetAdminOverview(ctx context.Context) (any, error) {
 }
 
 // GetAdminStores — List stores across merchants.
+//
+// This function allows you to list stores belonging to all merchants on the platform.
+//
+// Use it when monitoring store onboarding, status, or volume across Kasway.
+//
 // Endpoint: `GET /admin/stores` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated stores.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminStores(ctx context.Context, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/stores", query, nil, &out)
@@ -411,9 +495,13 @@ func (s *AdminService) GetAdminStores(ctx context.Context, query map[string]stri
 }
 
 // GetAdminStoresByStore — Get a store with owner and volume metrics.
+//
+// This function allows you to fetch a store record together with its owner and volume metrics.
+//
+// Use it when reviewing a specific store during compliance checks or support investigations.
+//
 // Endpoint: `GET /admin/stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Store details.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) GetAdminStoresByStore(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/admin/stores/" + url.PathEscape(store), nil, nil, &out)
@@ -421,9 +509,13 @@ func (s *AdminService) GetAdminStoresByStore(ctx context.Context, store string) 
 }
 
 // PostAdminInvoicesByInvoiceRefundDrafts — Draft an arbitrated refund transaction.
+//
+// This function allows you to build an unsigned arbitrated refund transaction draft for a disputed invoice.
+//
+// Use it when an arbiter panel rules in favor of the customer and needs the draft payload to sign.
+//
 // Endpoint: `POST /admin/invoices/{invoice}/refund-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Refund draft.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) PostAdminInvoicesByInvoiceRefundDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/admin/invoices/" + url.PathEscape(invoice) + "/refund-drafts", nil, nil, &out)
@@ -431,9 +523,13 @@ func (s *AdminService) PostAdminInvoicesByInvoiceRefundDrafts(ctx context.Contex
 }
 
 // PostAdminInvoicesByInvoiceRefunds — Submit arbiter-signed refund.
+//
+// This function allows you to submit arbiter panel and fee signatures to broadcast an arbitrated escrow refund.
+//
+// Use it when after enough arbiters sign the draft returned by `refund-drafts`.
+//
 // Endpoint: `POST /admin/invoices/{invoice}/refunds` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Refund result.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) PostAdminInvoicesByInvoiceRefunds(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/admin/invoices/" + url.PathEscape(invoice) + "/refunds", nil, body, &out)
@@ -441,9 +537,13 @@ func (s *AdminService) PostAdminInvoicesByInvoiceRefunds(ctx context.Context, in
 }
 
 // PostAdminInvoicesByInvoiceReleaseDrafts — Draft an arbitrated release transaction.
+//
+// This function allows you to build an unsigned arbitrated release transaction draft for a disputed invoice.
+//
+// Use it when an arbiter panel rules in favor of the merchant and needs the draft payload to sign.
+//
 // Endpoint: `POST /admin/invoices/{invoice}/release-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Release draft.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) PostAdminInvoicesByInvoiceReleaseDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/admin/invoices/" + url.PathEscape(invoice) + "/release-drafts", nil, nil, &out)
@@ -451,9 +551,13 @@ func (s *AdminService) PostAdminInvoicesByInvoiceReleaseDrafts(ctx context.Conte
 }
 
 // PostAdminInvoicesByInvoiceReleases — Submit arbiter-signed release.
+//
+// This function allows you to submit arbiter panel signatures to broadcast an arbitrated escrow release.
+//
+// Use it when after enough arbiters sign the draft returned by `release-drafts`.
+//
 // Endpoint: `POST /admin/invoices/{invoice}/releases` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Release result.
-// Use for: Operator read views and arbitrated settlements.
 func (s *AdminService) PostAdminInvoicesByInvoiceReleases(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/admin/invoices/" + url.PathEscape(invoice) + "/releases", nil, body, &out)
@@ -464,9 +568,13 @@ func (s *AdminService) PostAdminInvoicesByInvoiceReleases(ctx context.Context, i
 type ArbitrationService struct{ client *Client }
 
 // GetArbitrationCasesByDisputeCase — Get a dispute case.
+//
+// This function allows you to fetch the current state, parties, commitment, and outcome of a dispute case.
+//
+// Use it when polling dispute progress or rendering a case detail view.
+//
 // Endpoint: `GET /arbitration/cases/{dispute_case}` | Public (no auth required).
 // Responses: 200: Dispute case details; 404: Not found.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) GetArbitrationCasesByDisputeCase(ctx context.Context, disputeCase string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/arbitration/cases/" + url.PathEscape(disputeCase), nil, nil, &out)
@@ -474,9 +582,13 @@ func (s *ArbitrationService) GetArbitrationCasesByDisputeCase(ctx context.Contex
 }
 
 // GetArbitrationCasesByDisputeCaseMessages — List encrypted messages in a dispute case.
+//
+// This function allows you to list encrypted messages exchanged inside a dispute case.
+//
+// Use it when displaying the case evidence thread for authorized participants to decrypt locally.
+//
 // Endpoint: `GET /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
 // Responses: 200: Ordered message list.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) GetArbitrationCasesByDisputeCaseMessages(ctx context.Context, disputeCase string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/messages", nil, nil, &out)
@@ -484,9 +596,13 @@ func (s *ArbitrationService) GetArbitrationCasesByDisputeCaseMessages(ctx contex
 }
 
 // GetArbitrationEngagementsByEvaluatorEngagement — Get an evaluator engagement.
+//
+// This function allows you to retrieve the terms, participants, and status of an evaluator engagement.
+//
+// Use it when checking engagement details before opening a dispute or verifying signatures.
+//
 // Endpoint: `GET /arbitration/engagements/{evaluator_engagement}` | Public (no auth required).
 // Responses: 200: Engagement details; 404: Not found.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) GetArbitrationEngagementsByEvaluatorEngagement(ctx context.Context, evaluatorEngagement string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/arbitration/engagements/" + url.PathEscape(evaluatorEngagement), nil, nil, &out)
@@ -494,9 +610,13 @@ func (s *ArbitrationService) GetArbitrationEngagementsByEvaluatorEngagement(ctx 
 }
 
 // GetArbitrationEvaluators — List evaluators with valid offers.
+//
+// This function allows you to list independent evaluators who currently publish valid dispute-resolution offers.
+//
+// Use it when choosing an evaluator before opening an engagement or showing a marketplace directory.
+//
 // Endpoint: `GET /arbitration/evaluators` | Public (no auth required).
 // Responses: 200: Paginated evaluator list.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) GetArbitrationEvaluators(ctx context.Context, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/arbitration/evaluators", query, nil, &out)
@@ -504,9 +624,13 @@ func (s *ArbitrationService) GetArbitrationEvaluators(ctx context.Context, query
 }
 
 // GetArbitrationEvaluatorsByEvaluatorProfile — Get an evaluator profile.
+//
+// This function allows you to fetch public profile details, keys, and offer terms for a single evaluator.
+//
+// Use it when reviewing an evaluator's terms before requesting a quote.
+//
 // Endpoint: `GET /arbitration/evaluators/{evaluator_profile}` | Public (no auth required).
 // Responses: 200: Evaluator profile; 404: Not found.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) GetArbitrationEvaluatorsByEvaluatorProfile(ctx context.Context, evaluatorProfile string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/arbitration/evaluators/" + url.PathEscape(evaluatorProfile), nil, nil, &out)
@@ -514,9 +638,13 @@ func (s *ArbitrationService) GetArbitrationEvaluatorsByEvaluatorProfile(ctx cont
 }
 
 // PostArbitrationCases — Open a dispute case (signed raw JSON payload).
+//
+// This function allows you to open a formal dispute case linked to an engagement using a signed payload.
+//
+// Use it when escrowed funds are in the dispute covenant and parties need a case workspace for evidence and rulings.
+//
 // Endpoint: `POST /arbitration/cases` | Public (no auth required).
 // Responses: 201: Dispute case created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCases(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases", nil, body, &out)
@@ -524,9 +652,13 @@ func (s *ArbitrationService) PostArbitrationCases(ctx context.Context, body any)
 }
 
 // PostArbitrationCasesByDisputeCaseDecisionCommitments — Commit the hash of an evaluator decision (signed raw JSON payload).
+//
+// This function allows you to commit the hash of an evaluator's ruling before revealing it (commit-reveal scheme).
+//
+// Use it when an evaluator locks in their decision without exposing it prematurely.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/decision-commitments` | Public (no auth required).
 // Responses: 200: Commitment recorded.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseDecisionCommitments(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/decision-commitments", nil, body, &out)
@@ -534,9 +666,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseDecisionCommitment
 }
 
 // PostArbitrationCasesByDisputeCaseDecisions — Reveal the evaluator decision (signed raw JSON payload).
+//
+// This function allows you to reveal the evaluator's signed ruling matching an earlier commitment.
+//
+// Use it when the commitment phase completes and the evaluator publishes the final decision.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/decisions` | Public (no auth required).
 // Responses: 200: Decision revealed.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseDecisions(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/decisions", nil, body, &out)
@@ -544,9 +680,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseDecisions(ctx cont
 }
 
 // PostArbitrationCasesByDisputeCaseFeedback — Rate the evaluator after settlement (signed raw JSON payload).
+//
+// This function allows you to submit a signed rating and review for the evaluator after a case settles.
+//
+// Use it when a dispute is closed and a participant wants to record evaluator reputation.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/feedback` | Public (no auth required).
 // Responses: 201: Feedback created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseFeedback(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/feedback", nil, body, &out)
@@ -554,9 +694,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseFeedback(ctx conte
 }
 
 // PostArbitrationCasesByDisputeCaseMessages — Post an encrypted message (signed raw JSON payload).
+//
+// This function allows you to post a signed, end-to-end encrypted message into a dispute case thread.
+//
+// Use it when a customer, seller, or evaluator submits evidence or responds during a dispute.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
 // Responses: 201: Message created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMessages(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/messages", nil, body, &out)
@@ -564,9 +708,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMessages(ctx conte
 }
 
 // PostArbitrationCasesByDisputeCaseMutualSettlementDrafts — Draft a mutual split settlement for a dispute case.
+//
+// This function allows you to build an unsigned split settlement draft agreed upon directly by both disputing parties.
+//
+// Use it when customer and seller resolve a dispute mutually without waiting for an evaluator ruling.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts` | Public (no auth required).
 // Responses: 200: Mutual settlement draft.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMutualSettlementDrafts(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/mutual-settlement-drafts", nil, body, &out)
@@ -574,9 +722,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMutualSettlementDr
 }
 
 // PostArbitrationCasesByDisputeCaseMutualSettlements — Settle a case by mutual agreement.
+//
+// This function allows you to submit all required signatures to broadcast a mutual dispute settlement.
+//
+// Use it when after signing the draft returned by `mutual-settlement-drafts`.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlements` | Public (no auth required).
 // Responses: 200: Case settled.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMutualSettlements(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/mutual-settlements", nil, body, &out)
@@ -584,9 +736,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseMutualSettlements(
 }
 
 // PostArbitrationCasesByDisputeCaseSettlementDrafts — Draft settlement executing the evaluator decision.
+//
+// This function allows you to build an unsigned settlement draft executing the evaluator's revealed decision.
+//
+// Use it when preparing the on-chain payout after a ruling has been revealed.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/settlement-drafts` | Public (no auth required).
 // Responses: 200: Settlement draft.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseSettlementDrafts(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/settlement-drafts", nil, body, &out)
@@ -594,9 +750,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseSettlementDrafts(c
 }
 
 // PostArbitrationCasesByDisputeCaseSettlements — Settle a case using the evaluator decision.
+//
+// This function allows you to submit the evaluator and fee signatures to finalize a decision-based settlement.
+//
+// Use it when after signing the draft returned by `settlement-drafts`.
+//
 // Endpoint: `POST /arbitration/cases/{dispute_case}/settlements` | Public (no auth required).
 // Responses: 200: Case settled.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseSettlements(ctx context.Context, disputeCase string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/cases/" + url.PathEscape(disputeCase) + "/settlements", nil, body, &out)
@@ -604,9 +764,13 @@ func (s *ArbitrationService) PostArbitrationCasesByDisputeCaseSettlements(ctx co
 }
 
 // PostArbitrationEngagements — Create an evaluator engagement (signed raw JSON payload).
+//
+// This function allows you to create an evaluator engagement signed by customer, seller, and evaluator.
+//
+// Use it when locking in an agreed evaluator to guard an escrowed payment against future disputes.
+//
 // Endpoint: `POST /arbitration/engagements` | Public (no auth required).
 // Responses: 201: Engagement created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationEngagements(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/engagements", nil, body, &out)
@@ -614,9 +778,13 @@ func (s *ArbitrationService) PostArbitrationEngagements(ctx context.Context, bod
 }
 
 // PostArbitrationEngagementsByEvaluatorEngagementDisputeDrafts — Draft moving escrow into the dispute covenant.
+//
+// This function allows you to build an unsigned transaction draft that moves escrowed funds into the dispute covenant.
+//
+// Use it when a customer or seller initiates a dispute and needs the covenant transaction draft to sign.
+//
 // Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts` | Public (no auth required).
 // Responses: 200: Dispute transaction draft.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationEngagementsByEvaluatorEngagementDisputeDrafts(ctx context.Context, evaluatorEngagement string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/engagements/" + url.PathEscape(evaluatorEngagement) + "/dispute-drafts", nil, body, &out)
@@ -624,9 +792,13 @@ func (s *ArbitrationService) PostArbitrationEngagementsByEvaluatorEngagementDisp
 }
 
 // PostArbitrationEngagementsByEvaluatorEngagementDisputes — Submit signed transaction moving escrow into dispute covenant.
+//
+// This function allows you to submit signed transaction inputs to move escrowed funds into the dispute covenant.
+//
+// Use it when after signing the draft returned by `dispute-drafts`.
+//
 // Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/disputes` | Public (no auth required).
 // Responses: 200: Dispute submitted.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationEngagementsByEvaluatorEngagementDisputes(ctx context.Context, evaluatorEngagement string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/engagements/" + url.PathEscape(evaluatorEngagement) + "/disputes", nil, body, &out)
@@ -634,9 +806,13 @@ func (s *ArbitrationService) PostArbitrationEngagementsByEvaluatorEngagementDisp
 }
 
 // PostArbitrationEvaluators — Register an evaluator profile (signed raw JSON payload).
+//
+// This function allows you to register a new evaluator profile using a BIP-340 signed raw JSON payload.
+//
+// Use it when an independent arbiter wants to advertise availability and fee terms on the evaluator marketplace.
+//
 // Endpoint: `POST /arbitration/evaluators` | Public (no auth required).
 // Responses: 201: Evaluator profile created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationEvaluators(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/evaluators", nil, body, &out)
@@ -644,9 +820,13 @@ func (s *ArbitrationService) PostArbitrationEvaluators(ctx context.Context, body
 }
 
 // PostArbitrationQuotes — Request an evaluator quote (signed raw JSON payload).
+//
+// This function allows you to request a signed dispute-resolution fee quote from an evaluator.
+//
+// Use it when estimating arbitration cost before committing to an engagement.
+//
 // Endpoint: `POST /arbitration/quotes` | Public (no auth required).
 // Responses: 201: Quote created.
-// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
 func (s *ArbitrationService) PostArbitrationQuotes(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/arbitration/quotes", nil, body, &out)
@@ -657,9 +837,13 @@ func (s *ArbitrationService) PostArbitrationQuotes(ctx context.Context, body any
 type AuthService struct{ client *Client }
 
 // PostLogin — Sign in and issue a bearer token.
+//
+// This function allows you to authenticate a merchant or admin with email, password, and a Turnstile token to obtain a bearer token (`kwt_*`).
+//
+// Use it when signing a user into the dashboard or CLI before calling authenticated merchant endpoints.
+//
 // Endpoint: `POST /login` | Public (no auth required).
 // Responses: 200: Issued bearer token and account summary; 422: Invalid credentials or validation error.
-// Use for: Merchant registration, sign-in, and sign-out.
 func (s *AuthService) PostLogin(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/login", nil, body, &out)
@@ -667,9 +851,13 @@ func (s *AuthService) PostLogin(ctx context.Context, body any) (any, error) {
 }
 
 // PostLogout — Revoke the current bearer token.
+//
+// This function allows you to revoke the bearer token currently attached to the client.
+//
+// Use it when a user signs out or you want to immediately invalidate an active session token.
+//
 // Endpoint: `POST /logout` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Signed out; 401: Unauthenticated.
-// Use for: Merchant registration, sign-in, and sign-out.
 func (s *AuthService) PostLogout(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/logout", nil, nil, &out)
@@ -677,9 +865,13 @@ func (s *AuthService) PostLogout(ctx context.Context) (any, error) {
 }
 
 // PostRegister — Register a merchant account.
+//
+// This function allows you to create a new merchant account protected by a Cloudflare Turnstile token.
+//
+// Use it when onboarding a new merchant through your sign-up form.
+//
 // Endpoint: `POST /register` | Public (no auth required).
 // Responses: 201: Merchant created; 422: Validation error.
-// Use for: Merchant registration, sign-in, and sign-out.
 func (s *AuthService) PostRegister(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/register", nil, body, &out)
@@ -690,9 +882,13 @@ func (s *AuthService) PostRegister(ctx context.Context, body any) (any, error) {
 type CheckoutService struct{ client *Client }
 
 // DeleteCheckoutSubscriptionsBySubscription — Cancel a subscription to stop future invoices.
+//
+// This function allows you to cancel a subscription so no future recurring invoices are generated.
+//
+// Use it when a customer chooses to stop their recurring payments.
+//
 // Endpoint: `DELETE /checkout/subscriptions/{subscription}` | Public (no auth required).
 // Responses: 204: Cancelled.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) DeleteCheckoutSubscriptionsBySubscription(ctx context.Context, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/checkout/subscriptions/" + url.PathEscape(subscription), nil, nil, &out)
@@ -700,9 +896,13 @@ func (s *CheckoutService) DeleteCheckoutSubscriptionsBySubscription(ctx context.
 }
 
 // GetCheckoutInvoicesByInvoice — Get customer-facing invoice details.
+//
+// This function allows you to fetch the public, customer-facing summary of an invoice (status, amounts, expiry, and payment state).
+//
+// Use it when rendering a checkout page or polling whether a customer's invoice has been paid.
+//
 // Endpoint: `GET /checkout/invoices/{invoice}` | Public (no auth required).
 // Responses: 200: Invoice details; 404: Not found.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) GetCheckoutInvoicesByInvoice(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/checkout/invoices/" + url.PathEscape(invoice), nil, nil, &out)
@@ -710,9 +910,13 @@ func (s *CheckoutService) GetCheckoutInvoicesByInvoice(ctx context.Context, invo
 }
 
 // GetCheckoutInvoicesByInvoiceIntent — Get signed KPR-1 payment intent terms.
+//
+// This function allows you to retrieve the signed, single-use KPR-1 payment intent terms for an invoice.
+//
+// Use it when a customer wallet needs the canonical payment terms to verify and pay into the escrow covenant.
+//
 // Endpoint: `GET /checkout/invoices/{invoice}/intent` | Public (no auth required).
 // Responses: 200: Signed payment intent; 404: Not found.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) GetCheckoutInvoicesByInvoiceIntent(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/checkout/invoices/" + url.PathEscape(invoice) + "/intent", nil, nil, &out)
@@ -720,9 +924,13 @@ func (s *CheckoutService) GetCheckoutInvoicesByInvoiceIntent(ctx context.Context
 }
 
 // GetCheckoutLinksByPaymentLink — Get payment link details.
+//
+// This function allows you to fetch public details for a reusable payment link (title, amount, currency, and availability).
+//
+// Use it when displaying a hosted checkout page for a shareable payment link.
+//
 // Endpoint: `GET /checkout/links/{payment_link}` | Public (no auth required).
 // Responses: 200: Payment link details; 404: Not found.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) GetCheckoutLinksByPaymentLink(ctx context.Context, paymentLink string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/checkout/links/" + url.PathEscape(paymentLink), nil, nil, &out)
@@ -730,9 +938,13 @@ func (s *CheckoutService) GetCheckoutLinksByPaymentLink(ctx context.Context, pay
 }
 
 // GetCheckoutSubscriptionsBySubscription — Get subscription details for the customer wallet.
+//
+// This function allows you to fetch customer-facing details for a recurring subscription.
+//
+// Use it when showing a subscriber their current plan, billing status, and next period in a wallet or portal.
+//
 // Endpoint: `GET /checkout/subscriptions/{subscription}` | Public (no auth required).
 // Responses: 200: Subscription details; 404: Not found.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) GetCheckoutSubscriptionsBySubscription(ctx context.Context, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/checkout/subscriptions/" + url.PathEscape(subscription), nil, nil, &out)
@@ -740,9 +952,13 @@ func (s *CheckoutService) GetCheckoutSubscriptionsBySubscription(ctx context.Con
 }
 
 // GetCheckoutSubscriptionsBySubscriptionIntent — Get signed intent terms of the latest subscription invoice.
+//
+// This function allows you to retrieve the signed KPR-1 payment intent for the subscription's latest open invoice.
+//
+// Use it when a customer wallet is paying the current billing cycle of a subscription.
+//
 // Endpoint: `GET /checkout/subscriptions/{subscription}/intent` | Public (no auth required).
 // Responses: 200: Signed payment intent.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) GetCheckoutSubscriptionsBySubscriptionIntent(ctx context.Context, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/checkout/subscriptions/" + url.PathEscape(subscription) + "/intent", nil, nil, &out)
@@ -750,9 +966,13 @@ func (s *CheckoutService) GetCheckoutSubscriptionsBySubscriptionIntent(ctx conte
 }
 
 // PostCheckoutInvoicesByInvoiceFinalization — Finalize an invoice with the customer refund address.
+//
+// This function allows you to lock an invoice with the customer's refund address so its covenant script and payment address are finalized.
+//
+// Use it when the customer wallet is ready to pay and needs the final covenant destination.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/finalization` | Public (no auth required).
 // Responses: 200: Finalized intent; 422: Validation error.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceFinalization(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/finalization", nil, body, &out)
@@ -760,9 +980,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceFinalization(ctx context.
 }
 
 // PostCheckoutInvoicesByInvoicePayments — Submit a payment transaction ID for observation.
+//
+// This function allows you to report a broadcasted Kaspa payment transaction ID to Kasway so the chain observer tracks it.
+//
+// Use it when immediately after the customer's wallet broadcasts the payment transaction.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/payments` | Public (no auth required).
 // Responses: 200: Payment intent record; 422: Validation error.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoicePayments(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/payments", nil, body, &out)
@@ -770,9 +994,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoicePayments(ctx context.Cont
 }
 
 // PostCheckoutInvoicesByInvoiceRefundDrafts — Draft an escrow refund transaction.
+//
+// This function allows you to build an unsigned covenant transaction draft that refunds escrowed funds back to the customer.
+//
+// Use it when a merchant agrees to issue a refund and needs the draft payload to sign.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/refund-drafts` | Public (no auth required).
 // Responses: 200: Refund draft.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceRefundDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/refund-drafts", nil, nil, &out)
@@ -780,9 +1008,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceRefundDrafts(ctx context.
 }
 
 // PostCheckoutInvoicesByInvoiceRefunds — Submit a signed escrow refund.
+//
+// This function allows you to submit the merchant and fee signatures to broadcast a finalized escrow refund transaction.
+//
+// Use it when after signing the draft returned by `refund-drafts`.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/refunds` | Public (no auth required).
 // Responses: 200: Refund result.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceRefunds(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/refunds", nil, body, &out)
@@ -790,9 +1022,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceRefunds(ctx context.Conte
 }
 
 // PostCheckoutInvoicesByInvoiceReleaseDrafts — Draft an escrow release transaction.
+//
+// This function allows you to build an unsigned covenant transaction draft that releases escrowed funds to the merchant.
+//
+// Use it when a customer confirms delivery and their wallet needs the draft payload to sign.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/release-drafts` | Public (no auth required).
 // Responses: 200: Release draft.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceReleaseDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/release-drafts", nil, nil, &out)
@@ -800,9 +1036,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceReleaseDrafts(ctx context
 }
 
 // PostCheckoutInvoicesByInvoiceReleases — Submit a signed escrow release.
+//
+// This function allows you to submit the customer's signature to broadcast a finalized escrow release transaction.
+//
+// Use it when after the customer wallet signs the draft returned by `release-drafts`.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/releases` | Public (no auth required).
 // Responses: 200: Release result.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceReleases(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/releases", nil, body, &out)
@@ -810,9 +1050,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceReleases(ctx context.Cont
 }
 
 // PostCheckoutInvoicesByInvoiceSettlementDrafts — Draft a mutual settlement transaction.
+//
+// This function allows you to build an unsigned mutual settlement draft splitting escrowed funds between merchant and customer.
+//
+// Use it when both parties agree on a partial split and need the draft transaction to sign.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/settlement-drafts` | Public (no auth required).
 // Responses: 200: Settlement draft.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceSettlementDrafts(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/settlement-drafts", nil, body, &out)
@@ -820,9 +1064,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceSettlementDrafts(ctx cont
 }
 
 // PostCheckoutInvoicesByInvoiceSettlements — Submit a signed mutual settlement.
+//
+// This function allows you to submit customer, merchant, and fee signatures to broadcast a mutual split settlement.
+//
+// Use it when after both parties sign the draft returned by `settlement-drafts`.
+//
 // Endpoint: `POST /checkout/invoices/{invoice}/settlements` | Public (no auth required).
 // Responses: 200: Settlement result.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutInvoicesByInvoiceSettlements(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/invoices/" + url.PathEscape(invoice) + "/settlements", nil, body, &out)
@@ -830,9 +1078,13 @@ func (s *CheckoutService) PostCheckoutInvoicesByInvoiceSettlements(ctx context.C
 }
 
 // PostCheckoutLinksByPaymentLinkInvoices — Create a fresh invoice from a payment link.
+//
+// This function allows you to generate a fresh single-use invoice from an active payment link.
+//
+// Use it when a customer clicks pay on a reusable payment link and needs their own invoice to settle.
+//
 // Endpoint: `POST /checkout/links/{payment_link}/invoices` | Public (no auth required).
 // Responses: 201: Invoice created.
-// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
 func (s *CheckoutService) PostCheckoutLinksByPaymentLinkInvoices(ctx context.Context, paymentLink string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/checkout/links/" + url.PathEscape(paymentLink) + "/invoices", nil, nil, &out)
@@ -843,9 +1095,13 @@ func (s *CheckoutService) PostCheckoutLinksByPaymentLinkInvoices(ctx context.Con
 type ExplorerService struct{ client *Client }
 
 // GetExplorerIntentsByPaymentIntent — Inspect a payment intent.
+//
+// This function allows you to inspect the stored terms and metadata of a payment intent.
+//
+// Use it when auditing or debugging what a wallet agreed to for a specific payment intent.
+//
 // Endpoint: `GET /explorer/intents/{payment_intent}` | Public (no auth required).
 // Responses: 200: Intent status; 404: Not found.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerIntentsByPaymentIntent(ctx context.Context, paymentIntent string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/intents/" + url.PathEscape(paymentIntent), query, nil, &out)
@@ -853,9 +1109,13 @@ func (s *ExplorerService) GetExplorerIntentsByPaymentIntent(ctx context.Context,
 }
 
 // GetExplorerIntentsByPaymentIntentSettlementProof — Get settlement proof for a payment intent.
+//
+// This function allows you to fetch the cryptographic settlement proof tying a payment intent to its on-chain covenant transaction.
+//
+// Use it when independently verifying that an intent settled on Kaspa without trusting the dashboard.
+//
 // Endpoint: `GET /explorer/intents/{payment_intent}/settlement-proof` | Public (no auth required).
 // Responses: 200: Settlement proof.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerIntentsByPaymentIntentSettlementProof(ctx context.Context, paymentIntent string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/intents/" + url.PathEscape(paymentIntent) + "/settlement-proof", nil, nil, &out)
@@ -863,9 +1123,13 @@ func (s *ExplorerService) GetExplorerIntentsByPaymentIntentSettlementProof(ctx c
 }
 
 // GetExplorerInvoicesByInvoice — Inspect an invoice payment status.
+//
+// This function allows you to look up the public payment status and timeline of an invoice.
+//
+// Use it when verifying an invoice state from an external explorer or support tool without merchant credentials.
+//
 // Endpoint: `GET /explorer/invoices/{invoice}` | Public (no auth required).
 // Responses: 200: Invoice status; 404: Not found.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerInvoicesByInvoice(ctx context.Context, invoice string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/invoices/" + url.PathEscape(invoice), query, nil, &out)
@@ -873,9 +1137,13 @@ func (s *ExplorerService) GetExplorerInvoicesByInvoice(ctx context.Context, invo
 }
 
 // GetExplorerInvoicesByInvoiceSettlementProof — Get settlement proof for an invoice.
+//
+// This function allows you to fetch the on-chain settlement proof for a specific invoice.
+//
+// Use it when providing auditable proof of payment or settlement to a buyer, merchant, or auditor.
+//
 // Endpoint: `GET /explorer/invoices/{invoice}/settlement-proof` | Public (no auth required).
 // Responses: 200: Settlement proof.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerInvoicesByInvoiceSettlementProof(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/invoices/" + url.PathEscape(invoice) + "/settlement-proof", nil, nil, &out)
@@ -883,9 +1151,13 @@ func (s *ExplorerService) GetExplorerInvoicesByInvoiceSettlementProof(ctx contex
 }
 
 // GetExplorerPaymentRequestsByCanonicalHash — Look up a payment request by canonical hash.
+//
+// This function allows you to look up a KPR-1 payment request using its canonical SHA-256 hash.
+//
+// Use it when you have a hashed intent reference from a wallet receipt and need to fetch the full request record.
+//
 // Endpoint: `GET /explorer/payment-requests/{canonical_hash}` | Public (no auth required).
 // Responses: 200: Payment request; 404: Not found.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerPaymentRequestsByCanonicalHash(ctx context.Context, canonicalHash string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/payment-requests/" + url.PathEscape(canonicalHash), nil, nil, &out)
@@ -893,9 +1165,13 @@ func (s *ExplorerService) GetExplorerPaymentRequestsByCanonicalHash(ctx context.
 }
 
 // GetExplorerTransactionsByTxId — Look up a Kaspa transaction.
+//
+// This function allows you to inspect Kaspa transaction details as observed by Kasway.
+//
+// Use it when debugging payment confirmations or linking a receipt to its on-chain transaction ID.
+//
 // Endpoint: `GET /explorer/transactions/{tx_id}` | Public (no auth required).
 // Responses: 200: Transaction details; 404: Not found.
-// Use for: Public verification and settlement proof endpoints.
 func (s *ExplorerService) GetExplorerTransactionsByTxId(ctx context.Context, txId string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/explorer/transactions/" + url.PathEscape(txId), nil, nil, &out)
@@ -906,9 +1182,13 @@ func (s *ExplorerService) GetExplorerTransactionsByTxId(ctx context.Context, txI
 type InternalService struct{ client *Client }
 
 // GetInternalIndexerCheckpoints — Get chain observer checkpoints.
+//
+// This function allows you to fetch the chain observer's latest block/DAA checkpoints.
+//
+// Use it when monitoring indexer lag or verifying observer health from internal infrastructure.
+//
 // Endpoint: `GET /internal/indexer-checkpoints` | Requires internal token (`x-internal-api-token`).
 // Responses: 200: Indexer checkpoints; 401: Unauthorized.
-// Use for: Internal service endpoints protected by shared token.
 func (s *InternalService) GetInternalIndexerCheckpoints(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/internal/indexer-checkpoints", nil, nil, &out)
@@ -916,9 +1196,13 @@ func (s *InternalService) GetInternalIndexerCheckpoints(ctx context.Context) (an
 }
 
 // PostInternalInvoicesByInvoiceRefundDrafts — Draft an arbitrated refund transaction.
+//
+// This function allows you to build an unsigned arbitrated refund draft via the internal token-protected endpoint.
+//
+// Use it when an automated arbiter coordinator service prepares a refund transaction without an admin session.
+//
 // Endpoint: `POST /internal/invoices/{invoice}/refund-drafts` | Requires internal token (`x-internal-api-token`).
 // Responses: 200: Refund draft.
-// Use for: Internal service endpoints protected by shared token.
 func (s *InternalService) PostInternalInvoicesByInvoiceRefundDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/internal/invoices/" + url.PathEscape(invoice) + "/refund-drafts", nil, nil, &out)
@@ -926,9 +1210,13 @@ func (s *InternalService) PostInternalInvoicesByInvoiceRefundDrafts(ctx context.
 }
 
 // PostInternalInvoicesByInvoiceRefunds — Submit arbiter-signed refund.
+//
+// This function allows you to submit arbiter panel and fee signatures to broadcast an arbitrated refund via the internal API.
+//
+// Use it when an automated arbiter coordinator finishes collecting signatures for a customer refund.
+//
 // Endpoint: `POST /internal/invoices/{invoice}/refunds` | Requires internal token (`x-internal-api-token`).
 // Responses: 200: Refund result.
-// Use for: Internal service endpoints protected by shared token.
 func (s *InternalService) PostInternalInvoicesByInvoiceRefunds(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/internal/invoices/" + url.PathEscape(invoice) + "/refunds", nil, body, &out)
@@ -936,9 +1224,13 @@ func (s *InternalService) PostInternalInvoicesByInvoiceRefunds(ctx context.Conte
 }
 
 // PostInternalInvoicesByInvoiceReleaseDrafts — Draft an arbitrated release transaction.
+//
+// This function allows you to build an unsigned arbitrated release draft via the internal token-protected endpoint.
+//
+// Use it when an automated arbiter coordinator service prepares a release transaction without an admin session.
+//
 // Endpoint: `POST /internal/invoices/{invoice}/release-drafts` | Requires internal token (`x-internal-api-token`).
 // Responses: 200: Release draft.
-// Use for: Internal service endpoints protected by shared token.
 func (s *InternalService) PostInternalInvoicesByInvoiceReleaseDrafts(ctx context.Context, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/internal/invoices/" + url.PathEscape(invoice) + "/release-drafts", nil, nil, &out)
@@ -946,9 +1238,13 @@ func (s *InternalService) PostInternalInvoicesByInvoiceReleaseDrafts(ctx context
 }
 
 // PostInternalInvoicesByInvoiceReleases — Submit arbiter-signed release.
+//
+// This function allows you to submit arbiter panel signatures to broadcast an arbitrated release via the internal API.
+//
+// Use it when an automated arbiter coordinator finishes collecting signatures for a merchant payout.
+//
 // Endpoint: `POST /internal/invoices/{invoice}/releases` | Requires internal token (`x-internal-api-token`).
 // Responses: 200: Release result.
-// Use for: Internal service endpoints protected by shared token.
 func (s *InternalService) PostInternalInvoicesByInvoiceReleases(ctx context.Context, invoice string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/internal/invoices/" + url.PathEscape(invoice) + "/releases", nil, body, &out)
@@ -959,9 +1255,13 @@ func (s *InternalService) PostInternalInvoicesByInvoiceReleases(ctx context.Cont
 type InvoicesService struct{ client *Client }
 
 // DeleteStoresByStoreInvoicesByInvoice — Cancel an unpaid invoice.
+//
+// This function allows you to cancel an invoice that has not been paid yet.
+//
+// Use it when a customer abandons checkout or an order is voided before payment arrives.
+//
 // Endpoint: `DELETE /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Cancelled.
-// Use for: Store invoice management.
 func (s *InvoicesService) DeleteStoresByStoreInvoicesByInvoice(ctx context.Context, store string, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/stores/" + url.PathEscape(store) + "/invoices/" + url.PathEscape(invoice), nil, nil, &out)
@@ -969,9 +1269,13 @@ func (s *InvoicesService) DeleteStoresByStoreInvoicesByInvoice(ctx context.Conte
 }
 
 // GetStoresByStoreInvoices — List store invoices.
+//
+// This function allows you to list invoices created for a store with optional pagination and search filters.
+//
+// Use it when displaying order history, reconciling payments, or searching for a customer's invoice.
+//
 // Endpoint: `GET /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated invoices.
-// Use for: Store invoice management.
 func (s *InvoicesService) GetStoresByStoreInvoices(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/invoices", query, nil, &out)
@@ -979,9 +1283,13 @@ func (s *InvoicesService) GetStoresByStoreInvoices(ctx context.Context, store st
 }
 
 // GetStoresByStoreInvoicesByInvoice — Get an invoice with payment summary.
+//
+// This function allows you to fetch an invoice along with its payment summary and current lifecycle state.
+//
+// Use it when checking whether a specific order is open, paid, expired, refunded, or cancelled.
+//
 // Endpoint: `GET /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Invoice details; 404: Not found.
-// Use for: Store invoice management.
 func (s *InvoicesService) GetStoresByStoreInvoicesByInvoice(ctx context.Context, store string, invoice string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/invoices/" + url.PathEscape(invoice), nil, nil, &out)
@@ -989,9 +1297,13 @@ func (s *InvoicesService) GetStoresByStoreInvoicesByInvoice(ctx context.Context,
 }
 
 // PostStoresByStoreInvoices — Create an invoice.
+//
+// This function allows you to create a new single-use invoice that can be turned into a signed KPR-1 payment intent.
+//
+// Use it when starting a checkout flow for an order, cart, or manual bill.
+//
 // Endpoint: `POST /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Invoice created.
-// Use for: Store invoice management.
 func (s *InvoicesService) PostStoresByStoreInvoices(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/invoices", nil, body, &out)
@@ -1002,9 +1314,13 @@ func (s *InvoicesService) PostStoresByStoreInvoices(ctx context.Context, store s
 type PaymentLinksService struct{ client *Client }
 
 // GetStoresByStorePaymentLinks — List payment links.
+//
+// This function allows you to list reusable payment links belonging to a store.
+//
+// Use it when managing shareable checkout links inside the merchant dashboard.
+//
 // Endpoint: `GET /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated payment links.
-// Use for: Reusable checkout links.
 func (s *PaymentLinksService) GetStoresByStorePaymentLinks(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/payment-links", query, nil, &out)
@@ -1012,9 +1328,13 @@ func (s *PaymentLinksService) GetStoresByStorePaymentLinks(ctx context.Context, 
 }
 
 // GetStoresByStorePaymentLinksByPaymentLink — Get a payment link.
+//
+// This function allows you to fetch configuration and status details for a single payment link.
+//
+// Use it when opening a payment link editor or displaying its shareable checkout details.
+//
 // Endpoint: `GET /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Payment link.
-// Use for: Reusable checkout links.
 func (s *PaymentLinksService) GetStoresByStorePaymentLinksByPaymentLink(ctx context.Context, store string, paymentLink string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/payment-links/" + url.PathEscape(paymentLink), nil, nil, &out)
@@ -1022,9 +1342,13 @@ func (s *PaymentLinksService) GetStoresByStorePaymentLinksByPaymentLink(ctx cont
 }
 
 // PatchStoresByStorePaymentLinksByPaymentLink — Enable or disable a payment link.
+//
+// This function allows you to partially update a payment link's enabled/disabled status.
+//
+// Use it when quickly toggling whether a payment link accepts new checkouts.
+//
 // Endpoint: `PATCH /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated payment link.
-// Use for: Reusable checkout links.
 func (s *PaymentLinksService) PatchStoresByStorePaymentLinksByPaymentLink(ctx context.Context, store string, paymentLink string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store) + "/payment-links/" + url.PathEscape(paymentLink), nil, body, &out)
@@ -1032,9 +1356,13 @@ func (s *PaymentLinksService) PatchStoresByStorePaymentLinksByPaymentLink(ctx co
 }
 
 // PostStoresByStorePaymentLinks — Create a payment link.
+//
+// This function allows you to create a reusable payment link that spawns fresh invoices each time a customer pays.
+//
+// Use it when selling fixed-price products, donations, or sending one link to multiple buyers.
+//
 // Endpoint: `POST /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Payment link created.
-// Use for: Reusable checkout links.
 func (s *PaymentLinksService) PostStoresByStorePaymentLinks(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/payment-links", nil, body, &out)
@@ -1042,9 +1370,13 @@ func (s *PaymentLinksService) PostStoresByStorePaymentLinks(ctx context.Context,
 }
 
 // PutStoresByStorePaymentLinksByPaymentLink — Enable or disable a payment link.
+//
+// This function allows you to update a payment link's enabled/disabled status.
+//
+// Use it when pausing or re-activating a shareable payment link with a full update payload.
+//
 // Endpoint: `PUT /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated payment link.
-// Use for: Reusable checkout links.
 func (s *PaymentLinksService) PutStoresByStorePaymentLinksByPaymentLink(ctx context.Context, store string, paymentLink string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/payment-links/" + url.PathEscape(paymentLink), nil, body, &out)
@@ -1055,9 +1387,13 @@ func (s *PaymentLinksService) PutStoresByStorePaymentLinksByPaymentLink(ctx cont
 type PublicService struct{ client *Client }
 
 // GetNetworks — List supported Kaspa networks.
+//
+// This function allows you to retrieve all Kaspa networks enabled on this Kasway instance along with their metadata.
+//
+// Use it when you want to populate a network selector or verify whether mainnet/tn10 is available before creating invoices.
+//
 // Endpoint: `GET /networks` | Public (no auth required).
 // Responses: 200: Supported networks.
-// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
 func (s *PublicService) GetNetworks(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/networks", nil, nil, &out)
@@ -1065,9 +1401,13 @@ func (s *PublicService) GetNetworks(ctx context.Context) (any, error) {
 }
 
 // GetNetworksByNetwork — Get a single network.
+//
+// This function allows you to fetch configuration details for a single Kaspa network by identifier (for example `tn10` or `mainnet`).
+//
+// Use it when you want to check network-specific parameters or validate a network ID configured in your app.
+//
 // Endpoint: `GET /networks/{network}` | Public (no auth required).
 // Responses: 200: Network details; 404: Not found.
-// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
 func (s *PublicService) GetNetworksByNetwork(ctx context.Context, network string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/networks/" + url.PathEscape(network), nil, nil, &out)
@@ -1075,9 +1415,13 @@ func (s *PublicService) GetNetworksByNetwork(ctx context.Context, network string
 }
 
 // GetOpenapiJson — OpenAPI 3.1 specification.
+//
+// This function allows you to fetch the live OpenAPI 3.1.0 specification served by this Kasway instance.
+//
+// Use it when you want to inspect supported routes, schemas, or feed the spec into API tooling or documentation viewers.
+//
 // Endpoint: `GET /openapi.json` | Public (no auth required).
 // Responses: 200: OpenAPI document.
-// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
 func (s *PublicService) GetOpenapiJson(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/openapi.json", nil, nil, &out)
@@ -1085,9 +1429,13 @@ func (s *PublicService) GetOpenapiJson(ctx context.Context) (any, error) {
 }
 
 // GetPrice — Current KAS price (refreshed once a minute).
+//
+// This function allows you to retrieve the current KAS spot price cached by Kasway (refreshed every minute).
+//
+// Use it when you want to show an estimated KAS amount for a fiat price in your storefront or checkout UI.
+//
 // Endpoint: `GET /price` | Public (no auth required).
 // Responses: 200: Current price data.
-// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
 func (s *PublicService) GetPrice(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/price", nil, nil, &out)
@@ -1095,9 +1443,13 @@ func (s *PublicService) GetPrice(ctx context.Context) (any, error) {
 }
 
 // GetSigningKeys — Public keys that sign KPR-1 payment intents.
+//
+// This function allows you to download the public Ed25519 keys Kasway uses to sign KPR-1 payment intents.
+//
+// Use it when a wallet or verifier needs to independently validate the signature on a payment intent before paying.
+//
 // Endpoint: `GET /signing-keys` | Public (no auth required).
 // Responses: 200: Signing public keys.
-// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
 func (s *PublicService) GetSigningKeys(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/signing-keys", nil, nil, &out)
@@ -1108,9 +1460,13 @@ func (s *PublicService) GetSigningKeys(ctx context.Context) (any, error) {
 type StoresService struct{ client *Client }
 
 // GetStores — List merchant stores.
+//
+// This function allows you to list all stores owned by the authenticated merchant.
+//
+// Use it when rendering a store switcher or resolving the `store` ID needed for invoice and webhook calls.
+//
 // Endpoint: `GET /stores` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Stores.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) GetStores(ctx context.Context) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores", nil, nil, &out)
@@ -1118,9 +1474,13 @@ func (s *StoresService) GetStores(ctx context.Context) (any, error) {
 }
 
 // GetStoresByStore — Get a store.
+//
+// This function allows you to fetch full settings and metadata for a single store.
+//
+// Use it when opening a store's settings screen or verifying its current status.
+//
 // Endpoint: `GET /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Store details; 404: Not found.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) GetStoresByStore(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store), nil, nil, &out)
@@ -1128,9 +1488,13 @@ func (s *StoresService) GetStoresByStore(ctx context.Context, store string) (any
 }
 
 // GetStoresByStoreOverview — Get store dashboard overview.
+//
+// This function allows you to fetch aggregated dashboard metrics (volume, invoice counts, and recent activity) for a store.
+//
+// Use it when displaying the store home dashboard or summary cards.
+//
 // Endpoint: `GET /stores/{store}/overview` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Overview metrics.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) GetStoresByStoreOverview(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/overview", nil, nil, &out)
@@ -1138,9 +1502,13 @@ func (s *StoresService) GetStoresByStoreOverview(ctx context.Context, store stri
 }
 
 // GetStoresByStoreRegionalPricing — Get regional pricing policy.
+//
+// This function allows you to fetch the store's regional pricing adjustments by country.
+//
+// Use it when reviewing localized checkout pricing rules for international customers.
+//
 // Endpoint: `GET /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Regional pricing.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) GetStoresByStoreRegionalPricing(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/regional-pricing", nil, nil, &out)
@@ -1148,9 +1516,13 @@ func (s *StoresService) GetStoresByStoreRegionalPricing(ctx context.Context, sto
 }
 
 // GetStoresByStoreSetup — Get store payout setup and config commitment.
+//
+// This function allows you to retrieve a store's payout address, tax, split, redirect, webhook setup, and configuration commitment.
+//
+// Use it when checking whether a store is ready to accept live payments or populating the setup wizard.
+//
 // Endpoint: `GET /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Store setup.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) GetStoresByStoreSetup(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/setup", nil, nil, &out)
@@ -1158,9 +1530,13 @@ func (s *StoresService) GetStoresByStoreSetup(ctx context.Context, store string)
 }
 
 // PatchStoresByStore — Partially update a store.
+//
+// This function allows you to update only the provided fields on a store record.
+//
+// Use it when toggling a single store setting (such as name or status) without resending the whole object.
+//
 // Endpoint: `PATCH /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated store.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PatchStoresByStore(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store), nil, body, &out)
@@ -1168,9 +1544,13 @@ func (s *StoresService) PatchStoresByStore(ctx context.Context, store string, bo
 }
 
 // PostStores — Create a store.
+//
+// This function allows you to create a new merchant store workspace.
+//
+// Use it when onboarding a new brand, website, or business unit under the same merchant account.
+//
 // Endpoint: `POST /stores` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Store created.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PostStores(ctx context.Context, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores", nil, body, &out)
@@ -1178,9 +1558,13 @@ func (s *StoresService) PostStores(ctx context.Context, body any) (any, error) {
 }
 
 // PostStoresByStoreSetupImport — Copy setup sections from another store owned by the same merchant.
+//
+// This function allows you to copy selected setup sections from another store owned by the same merchant.
+//
+// Use it when spinning up a new store quickly using an existing store's payout, tax, or webhook configuration.
+//
 // Endpoint: `POST /stores/{store}/setup/import` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Imported setup.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PostStoresByStoreSetupImport(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/setup/import", nil, body, &out)
@@ -1188,9 +1572,13 @@ func (s *StoresService) PostStoresByStoreSetupImport(ctx context.Context, store 
 }
 
 // PutStoresByStore — Update a store.
+//
+// This function allows you to replace editable fields on a store record.
+//
+// Use it when saving a full store settings form where every field is submitted.
+//
 // Endpoint: `PUT /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated store.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PutStoresByStore(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store), nil, body, &out)
@@ -1198,9 +1586,13 @@ func (s *StoresService) PutStoresByStore(ctx context.Context, store string, body
 }
 
 // PutStoresByStoreRegionalPricing — Update regional pricing policy.
+//
+// This function allows you to replace the store's regional pricing policy rules.
+//
+// Use it when saving updated country-specific discounts or price multipliers.
+//
 // Endpoint: `PUT /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated regional pricing.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PutStoresByStoreRegionalPricing(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/regional-pricing", nil, body, &out)
@@ -1208,9 +1600,13 @@ func (s *StoresService) PutStoresByStoreRegionalPricing(ctx context.Context, sto
 }
 
 // PutStoresByStoreSetup — Update store payout, tax, split, redirect, and webhook setup.
+//
+// This function allows you to update payout destination, tax rules, fee/revenue splits, redirect URLs, and webhook defaults for a store.
+//
+// Use it when configuring or updating how payments for a store are routed and settled.
+//
 // Endpoint: `PUT /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated setup.
-// Use for: Store management, overview, setup, and regional pricing.
 func (s *StoresService) PutStoresByStoreSetup(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/setup", nil, body, &out)
@@ -1221,9 +1617,13 @@ func (s *StoresService) PutStoresByStoreSetup(ctx context.Context, store string,
 type SubscriptionsService struct{ client *Client }
 
 // DeleteStoresByStoreSubscriptionPlansBySubscriptionPlan — Archive a subscription plan.
+//
+// This function allows you to archive a subscription plan so new subscriptions cannot be started on it.
+//
+// Use it when retiring an old pricing tier while preserving historical records.
+//
 // Endpoint: `DELETE /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Archived.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) DeleteStoresByStoreSubscriptionPlansBySubscriptionPlan(ctx context.Context, store string, subscriptionPlan string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/stores/" + url.PathEscape(store) + "/subscription-plans/" + url.PathEscape(subscriptionPlan), nil, nil, &out)
@@ -1231,9 +1631,13 @@ func (s *SubscriptionsService) DeleteStoresByStoreSubscriptionPlansBySubscriptio
 }
 
 // GetStoresByStoreSubscriptionCustomers — List subscription customers.
+//
+// This function allows you to list customers registered for recurring billing in a store.
+//
+// Use it when looking up a subscriber profile before creating or managing their subscriptions.
+//
 // Endpoint: `GET /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated customers.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionCustomers(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscription-customers", query, nil, &out)
@@ -1241,9 +1645,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionCustomers(ctx context
 }
 
 // GetStoresByStoreSubscriptionCustomersBySubscriptionCustomer — Get a subscription customer.
+//
+// This function allows you to fetch details for a single subscription customer.
+//
+// Use it when viewing contact info or history for a specific subscriber.
+//
 // Endpoint: `GET /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Customer.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionCustomersBySubscriptionCustomer(ctx context.Context, store string, subscriptionCustomer string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscription-customers/" + url.PathEscape(subscriptionCustomer), nil, nil, &out)
@@ -1251,9 +1659,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionCustomersBySubscripti
 }
 
 // GetStoresByStoreSubscriptionPlans — List subscription plans.
+//
+// This function allows you to list recurring billing plans configured for a store.
+//
+// Use it when displaying available tiers or choosing a plan before creating a subscription.
+//
 // Endpoint: `GET /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated plans.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionPlans(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscription-plans", query, nil, &out)
@@ -1261,9 +1673,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionPlans(ctx context.Con
 }
 
 // GetStoresByStoreSubscriptionPlansBySubscriptionPlan — Get a subscription plan.
+//
+// This function allows you to fetch details for a single subscription plan.
+//
+// Use it when viewing or editing an existing plan's pricing and billing cadence.
+//
 // Endpoint: `GET /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Plan.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionPlansBySubscriptionPlan(ctx context.Context, store string, subscriptionPlan string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscription-plans/" + url.PathEscape(subscriptionPlan), nil, nil, &out)
@@ -1271,9 +1687,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionPlansBySubscriptionPl
 }
 
 // GetStoresByStoreSubscriptions — List subscriptions.
+//
+// This function allows you to list recurring subscriptions for a store.
+//
+// Use it when monitoring active, paused, or cancelled subscribers in the merchant dashboard.
+//
 // Endpoint: `GET /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated subscriptions.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptions(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscriptions", query, nil, &out)
@@ -1281,9 +1701,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptions(ctx context.Context
 }
 
 // GetStoresByStoreSubscriptionsBySubscription — Get a subscription with customer and 20 latest periods.
+//
+// This function allows you to fetch a subscription along with its customer details and the 20 latest billing periods.
+//
+// Use it when inspecting billing cycle status, overdue periods, or renewal history.
+//
 // Endpoint: `GET /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Subscription details.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionsBySubscription(ctx context.Context, store string, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscriptions/" + url.PathEscape(subscription), nil, nil, &out)
@@ -1291,9 +1715,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionsBySubscription(ctx c
 }
 
 // GetStoresByStoreSubscriptionsBySubscriptionInvoices — List invoices for a subscription.
+//
+// This function allows you to list all invoices generated across a subscription's billing periods.
+//
+// Use it when showing a subscriber's billing history or auditing unpaid cycles.
+//
 // Endpoint: `GET /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated invoices.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) GetStoresByStoreSubscriptionsBySubscriptionInvoices(ctx context.Context, store string, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/subscriptions/" + url.PathEscape(subscription) + "/invoices", nil, nil, &out)
@@ -1301,9 +1729,13 @@ func (s *SubscriptionsService) GetStoresByStoreSubscriptionsBySubscriptionInvoic
 }
 
 // PatchStoresByStoreSubscriptionCustomersBySubscriptionCustomer — Partially update a subscription customer.
+//
+// This function allows you to update only the provided fields on a subscription customer record.
+//
+// Use it when changing a customer's email or metadata without sending the full record.
+//
 // Endpoint: `PATCH /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated customer.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PatchStoresByStoreSubscriptionCustomersBySubscriptionCustomer(ctx context.Context, store string, subscriptionCustomer string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store) + "/subscription-customers/" + url.PathEscape(subscriptionCustomer), nil, body, &out)
@@ -1311,9 +1743,13 @@ func (s *SubscriptionsService) PatchStoresByStoreSubscriptionCustomersBySubscrip
 }
 
 // PatchStoresByStoreSubscriptionPlansBySubscriptionPlan — Partially update a subscription plan.
+//
+// This function allows you to update only the provided fields on a subscription plan.
+//
+// Use it when tweaking a single plan attribute without resending every field.
+//
 // Endpoint: `PATCH /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated plan.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PatchStoresByStoreSubscriptionPlansBySubscriptionPlan(ctx context.Context, store string, subscriptionPlan string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store) + "/subscription-plans/" + url.PathEscape(subscriptionPlan), nil, body, &out)
@@ -1321,9 +1757,13 @@ func (s *SubscriptionsService) PatchStoresByStoreSubscriptionPlansBySubscription
 }
 
 // PatchStoresByStoreSubscriptionsBySubscription — Pause, resume, or cancel a subscription.
+//
+// This function allows you to change a subscription's lifecycle status (pause, resume, or cancel).
+//
+// Use it when pausing, resuming, or cancelling a customer's recurring billing.
+//
 // Endpoint: `PATCH /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated subscription.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PatchStoresByStoreSubscriptionsBySubscription(ctx context.Context, store string, subscription string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store) + "/subscriptions/" + url.PathEscape(subscription), nil, body, &out)
@@ -1331,9 +1771,13 @@ func (s *SubscriptionsService) PatchStoresByStoreSubscriptionsBySubscription(ctx
 }
 
 // PostStoresByStoreSubscriptionCustomers — Create a subscription customer.
+//
+// This function allows you to register a new customer record for recurring subscriptions.
+//
+// Use it when enrolling a buyer before attaching them to a subscription plan.
+//
 // Endpoint: `POST /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Customer created.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PostStoresByStoreSubscriptionCustomers(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/subscription-customers", nil, body, &out)
@@ -1341,9 +1785,13 @@ func (s *SubscriptionsService) PostStoresByStoreSubscriptionCustomers(ctx contex
 }
 
 // PostStoresByStoreSubscriptionPlans — Create a subscription plan.
+//
+// This function allows you to create a new recurring subscription plan with price, currency, and billing interval.
+//
+// Use it when launching a new membership or SaaS pricing tier.
+//
 // Endpoint: `POST /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Plan created.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PostStoresByStoreSubscriptionPlans(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/subscription-plans", nil, body, &out)
@@ -1351,9 +1799,13 @@ func (s *SubscriptionsService) PostStoresByStoreSubscriptionPlans(ctx context.Co
 }
 
 // PostStoresByStoreSubscriptions — Create a subscription.
+//
+// This function allows you to enroll a customer into a subscription plan and start recurring billing.
+//
+// Use it when a buyer signs up for a recurring membership or service.
+//
 // Endpoint: `POST /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Subscription created.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PostStoresByStoreSubscriptions(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/subscriptions", nil, body, &out)
@@ -1361,9 +1813,13 @@ func (s *SubscriptionsService) PostStoresByStoreSubscriptions(ctx context.Contex
 }
 
 // PostStoresByStoreSubscriptionsBySubscriptionInvoices — Re-bill the latest expired period.
+//
+// This function allows you to issue a fresh invoice to re-bill the subscription's latest expired period.
+//
+// Use it when retrying collection after a previous billing cycle expired unpaid.
+//
 // Endpoint: `POST /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Invoice created.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PostStoresByStoreSubscriptionsBySubscriptionInvoices(ctx context.Context, store string, subscription string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/subscriptions/" + url.PathEscape(subscription) + "/invoices", nil, nil, &out)
@@ -1371,9 +1827,13 @@ func (s *SubscriptionsService) PostStoresByStoreSubscriptionsBySubscriptionInvoi
 }
 
 // PutStoresByStoreSubscriptionCustomersBySubscriptionCustomer — Update a subscription customer.
+//
+// This function allows you to replace editable fields on a subscription customer record.
+//
+// Use it when saving a full customer profile update.
+//
 // Endpoint: `PUT /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated customer.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PutStoresByStoreSubscriptionCustomersBySubscriptionCustomer(ctx context.Context, store string, subscriptionCustomer string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/subscription-customers/" + url.PathEscape(subscriptionCustomer), nil, body, &out)
@@ -1381,9 +1841,13 @@ func (s *SubscriptionsService) PutStoresByStoreSubscriptionCustomersBySubscripti
 }
 
 // PutStoresByStoreSubscriptionPlansBySubscriptionPlan — Update a subscription plan.
+//
+// This function allows you to replace editable fields on a subscription plan.
+//
+// Use it when saving a full plan edit form.
+//
 // Endpoint: `PUT /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated plan.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PutStoresByStoreSubscriptionPlansBySubscriptionPlan(ctx context.Context, store string, subscriptionPlan string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/subscription-plans/" + url.PathEscape(subscriptionPlan), nil, body, &out)
@@ -1391,9 +1855,13 @@ func (s *SubscriptionsService) PutStoresByStoreSubscriptionPlansBySubscriptionPl
 }
 
 // PutStoresByStoreSubscriptionsBySubscription — Pause, resume, or cancel a subscription.
+//
+// This function allows you to change a subscription's lifecycle status (pause, resume, or cancel).
+//
+// Use it when updating subscription status via a full PUT request.
+//
 // Endpoint: `PUT /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated subscription.
-// Use for: Plans, customers, subscriptions, and recurring invoices.
 func (s *SubscriptionsService) PutStoresByStoreSubscriptionsBySubscription(ctx context.Context, store string, subscription string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/subscriptions/" + url.PathEscape(subscription), nil, body, &out)
@@ -1404,9 +1872,13 @@ func (s *SubscriptionsService) PutStoresByStoreSubscriptionsBySubscription(ctx c
 type WebhooksService struct{ client *Client }
 
 // DeleteStoresByStoreWebhookEndpointsByWebhookEndpoint — Delete a webhook endpoint.
+//
+// This function allows you to delete a webhook endpoint and stop delivering future events to it.
+//
+// Use it when retiring an old callback URL or cleaning up test endpoints.
+//
 // Endpoint: `DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 204: Deleted.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) DeleteStoresByStoreWebhookEndpointsByWebhookEndpoint(ctx context.Context, store string, webhookEndpoint string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "DELETE", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint), nil, nil, &out)
@@ -1414,9 +1886,13 @@ func (s *WebhooksService) DeleteStoresByStoreWebhookEndpointsByWebhookEndpoint(c
 }
 
 // GetStoresByStoreWebhookDeliveries — List webhook deliveries.
+//
+// This function allows you to list webhook delivery attempts including HTTP status codes and retry state.
+//
+// Use it when troubleshooting failed or slow webhook deliveries to your server.
+//
 // Endpoint: `GET /stores/{store}/webhook-deliveries` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated webhook deliveries.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookDeliveries(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-deliveries", query, nil, &out)
@@ -1424,9 +1900,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookDeliveries(ctx context.Context,
 }
 
 // GetStoresByStoreWebhookDeliveriesByWebhookDelivery — Get a webhook delivery.
+//
+// This function allows you to fetch details and response excerpt for a single webhook delivery attempt.
+//
+// Use it when diagnosing why a specific webhook POST failed or timed out.
+//
 // Endpoint: `GET /stores/{store}/webhook-deliveries/{webhook_delivery}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Webhook delivery.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookDeliveriesByWebhookDelivery(ctx context.Context, store string, webhookDelivery string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-deliveries/" + url.PathEscape(webhookDelivery), nil, nil, &out)
@@ -1434,9 +1914,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookDeliveriesByWebhookDelivery(ctx
 }
 
 // GetStoresByStoreWebhookEndpoints — List webhook endpoints.
+//
+// This function allows you to list webhook endpoints registered for a store.
+//
+// Use it when auditing which URLs receive payment and dispute event notifications.
+//
 // Endpoint: `GET /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Webhook endpoints.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookEndpoints(ctx context.Context, store string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-endpoints", nil, nil, &out)
@@ -1444,9 +1928,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookEndpoints(ctx context.Context, 
 }
 
 // GetStoresByStoreWebhookEndpointsByWebhookEndpoint — Get a webhook endpoint.
+//
+// This function allows you to fetch configuration and subscribed event types for a single webhook endpoint.
+//
+// Use it when inspecting or editing a specific webhook destination.
+//
 // Endpoint: `GET /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Webhook endpoint.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookEndpointsByWebhookEndpoint(ctx context.Context, store string, webhookEndpoint string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint), nil, nil, &out)
@@ -1454,9 +1942,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookEndpointsByWebhookEndpoint(ctx 
 }
 
 // GetStoresByStoreWebhookEvents — List webhook events.
+//
+// This function allows you to list domain events emitted for a store.
+//
+// Use it when debugging missing notifications or reviewing past invoice/settlement events.
+//
 // Endpoint: `GET /stores/{store}/webhook-events` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Paginated webhook events.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookEvents(ctx context.Context, store string, query map[string]string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-events", query, nil, &out)
@@ -1464,9 +1956,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookEvents(ctx context.Context, sto
 }
 
 // GetStoresByStoreWebhookEventsByWebhookEvent — Get a webhook event.
+//
+// This function allows you to fetch the full payload and metadata for a single webhook event.
+//
+// Use it when inspecting exactly what event data was generated before replaying it.
+//
 // Endpoint: `GET /stores/{store}/webhook-events/{webhook_event}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Webhook event.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) GetStoresByStoreWebhookEventsByWebhookEvent(ctx context.Context, store string, webhookEvent string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "GET", "/stores/" + url.PathEscape(store) + "/webhook-events/" + url.PathEscape(webhookEvent), nil, nil, &out)
@@ -1474,9 +1970,13 @@ func (s *WebhooksService) GetStoresByStoreWebhookEventsByWebhookEvent(ctx contex
 }
 
 // PatchStoresByStoreWebhookEndpointsByWebhookEndpoint — Partially update a webhook endpoint.
+//
+// This function allows you to update only the provided fields on a webhook endpoint.
+//
+// Use it when enabling, disabling, or changing subscribed events without resending every field.
+//
 // Endpoint: `PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated endpoint.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PatchStoresByStoreWebhookEndpointsByWebhookEndpoint(ctx context.Context, store string, webhookEndpoint string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PATCH", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint), nil, body, &out)
@@ -1484,9 +1984,13 @@ func (s *WebhooksService) PatchStoresByStoreWebhookEndpointsByWebhookEndpoint(ct
 }
 
 // PostStoresByStoreWebhookDeliveriesByWebhookDeliveryReplays — Replay a webhook delivery.
+//
+// This function allows you to retry a single webhook delivery attempt against its target endpoint.
+//
+// Use it when re-delivering one failed notification after fixing your receiver.
+//
 // Endpoint: `POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Replay delivery created.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PostStoresByStoreWebhookDeliveriesByWebhookDeliveryReplays(ctx context.Context, store string, webhookDelivery string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/webhook-deliveries/" + url.PathEscape(webhookDelivery) + "/replays", nil, nil, &out)
@@ -1494,9 +1998,13 @@ func (s *WebhooksService) PostStoresByStoreWebhookDeliveriesByWebhookDeliveryRep
 }
 
 // PostStoresByStoreWebhookEndpoints — Create a webhook endpoint (signing secret shown once).
+//
+// This function allows you to register a new webhook URL and return its HMAC signing secret once.
+//
+// Use it when connecting your backend server to receive real-time Kasway event notifications.
+//
 // Endpoint: `POST /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Endpoint created with secret.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PostStoresByStoreWebhookEndpoints(ctx context.Context, store string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/webhook-endpoints", nil, body, &out)
@@ -1504,9 +2012,13 @@ func (s *WebhooksService) PostStoresByStoreWebhookEndpoints(ctx context.Context,
 }
 
 // PostStoresByStoreWebhookEndpointsByWebhookEndpointSecret — Rotate webhook endpoint signing secret.
+//
+// This function allows you to rotate a webhook endpoint's HMAC-SHA256 signing secret and return the new secret once.
+//
+// Use it when rotating webhook credentials or recovering from a leaked signing secret.
+//
 // Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: New secret issued.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PostStoresByStoreWebhookEndpointsByWebhookEndpointSecret(ctx context.Context, store string, webhookEndpoint string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint) + "/secret", nil, nil, &out)
@@ -1514,9 +2026,13 @@ func (s *WebhooksService) PostStoresByStoreWebhookEndpointsByWebhookEndpointSecr
 }
 
 // PostStoresByStoreWebhookEndpointsByWebhookEndpointTestEvents — Send a test event to a webhook endpoint.
+//
+// This function allows you to dispatch a synthetic test webhook event signed with the endpoint's secret.
+//
+// Use it when verifying that your receiver endpoint is reachable and validates `X-Kasway-Signature` correctly.
+//
 // Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Test event queued.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PostStoresByStoreWebhookEndpointsByWebhookEndpointTestEvents(ctx context.Context, store string, webhookEndpoint string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint) + "/test-events", nil, body, &out)
@@ -1524,9 +2040,13 @@ func (s *WebhooksService) PostStoresByStoreWebhookEndpointsByWebhookEndpointTest
 }
 
 // PostStoresByStoreWebhookEventsByWebhookEventReplays — Replay an event to all subscribed endpoints.
+//
+// This function allows you to re-queue an existing webhook event for delivery to all subscribed endpoints.
+//
+// Use it when recovering after a receiver outage by re-sending a missed event.
+//
 // Endpoint: `POST /stores/{store}/webhook-events/{webhook_event}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 201: Replay deliveries created.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PostStoresByStoreWebhookEventsByWebhookEventReplays(ctx context.Context, store string, webhookEvent string) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "POST", "/stores/" + url.PathEscape(store) + "/webhook-events/" + url.PathEscape(webhookEvent) + "/replays", nil, nil, &out)
@@ -1534,9 +2054,13 @@ func (s *WebhooksService) PostStoresByStoreWebhookEventsByWebhookEventReplays(ct
 }
 
 // PutStoresByStoreWebhookEndpointsByWebhookEndpoint — Update a webhook endpoint.
+//
+// This function allows you to replace editable settings on a webhook endpoint.
+//
+// Use it when saving a full webhook configuration form.
+//
 // Endpoint: `PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
 // Responses: 200: Updated endpoint.
-// Use for: Webhook endpoints, events, deliveries, and replays.
 func (s *WebhooksService) PutStoresByStoreWebhookEndpointsByWebhookEndpoint(ctx context.Context, store string, webhookEndpoint string, body any) (any, error) {
 	var out any
 	err := s.client.Do(ctx, "PUT", "/stores/" + url.PathEscape(store) + "/webhook-endpoints/" + url.PathEscape(webhookEndpoint), nil, body, &out)

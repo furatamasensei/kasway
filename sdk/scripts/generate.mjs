@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { ENDPOINT_DOCS } from "./doc-notes.mjs";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..", "..");
 const specPath = path.join(repoRoot, "resources", "openapi.json");
@@ -36,14 +38,22 @@ function responsesSummary(responses) {
 }
 
 function docLines(op) {
+  const key = `${op.method} ${op.path}`;
+  const note = ENDPOINT_DOCS[key];
+  if (!note) {
+    throw new Error(`Missing ENDPOINT_DOCS entry for ${key}`);
+  }
   const lines = [
     `${op.summary}.`,
+    "",
+    `This function allows you to ${note.does}.`,
+    "",
+    `Use it when ${note.when}.`,
+    "",
     `Endpoint: \`${op.method} ${op.path}\` | ${authLabel(op.security)}.`,
   ];
   const resp = responsesSummary(op.responses);
   if (resp) lines.push(`Responses: ${resp}.`);
-  const tagDesc = tagDescriptions.get(op.tag);
-  if (tagDesc) lines.push(`Use for: ${tagDesc}.`);
   return lines;
 }
 
@@ -302,7 +312,7 @@ function generateTS(data) {
       if (op.queryParams.length > 0) args.push("query?: QueryParams");
       args.push("options?: RequestOptions");
       lines.push("  /**");
-      for (const dl of docLines(op)) lines.push(`   * ${sanitizeDoc(dl)}`);
+      for (const dl of docLines(op)) lines.push(dl === "" ? "   *" : `   * ${sanitizeDoc(dl)}`);
       lines.push("   */");
       lines.push(`  ${mName}<T = unknown>(${args.join(", ")}): Promise<T>;`);
     }
@@ -450,7 +460,7 @@ function generateGo(data) {
       const queryArg = op.queryParams.length > 0 ? "query" : "nil";
       const dl = docLines(op);
       lines.push(`// ${mName} — ${sanitizeDoc(dl[0])}`);
-      for (const extra of dl.slice(1)) lines.push(`// ${sanitizeDoc(extra)}`);
+      for (const extra of dl.slice(1)) lines.push(extra === "" ? "//" : `// ${sanitizeDoc(extra)}`);
       lines.push(`func (s *${svc}) ${mName}(${args.join(", ")}) (any, error) {`);
       lines.push(`\tvar out any`);
       lines.push(`\terr := s.client.Do(ctx, ${JSON.stringify(op.method)}, ${pathExpr}, ${queryArg}, ${bodyArg}, &out)`);
@@ -581,7 +591,7 @@ function generateDart(data) {
       const reqNamed = [];
       if (op.hasBody) reqNamed.push("body: body");
       if (op.queryParams.length > 0) reqNamed.push("query: query");
-      for (const dl of docLines(op)) lines.push(`  /// ${sanitizeDoc(dl)}`);
+      for (const dl of docLines(op)) lines.push(dl === "" ? "  ///" : `  /// ${sanitizeDoc(dl)}`);
       lines.push(`  Future<dynamic> ${mName}(${allArgs.join(", ")}) =>`);
       lines.push(`      _client.request('${op.method}', ${pathExpr}${reqNamed.length ? ", " + reqNamed.join(", ") : ""});`);
       lines.push("");
@@ -707,7 +717,7 @@ function generateRust(data) {
 
       const bodyArg = op.hasBody ? "body" : "None";
       const queryArg = op.queryParams.length > 0 ? "query" : "None";
-      for (const dl of docLines(op)) lines.push(`    /// ${sanitizeDoc(dl)}`);
+      for (const dl of docLines(op)) lines.push(dl === "" ? "    ///" : `    /// ${sanitizeDoc(dl)}`);
       lines.push(`    pub async fn ${mName}(${args.join(", ")}) -> Result<Value, KaswayError> {`);
       lines.push(`        self.client.request(${JSON.stringify(op.method)}, ${pathExpr}, ${queryArg}, ${bodyArg}).await`);
       lines.push("    }");
