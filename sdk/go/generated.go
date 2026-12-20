@@ -191,6 +191,31 @@ type ArbiterSignatures struct {
 	FeeSignature *string `json:"fee_signature,omitempty"`
 }
 
+type OauthClient struct {
+	ClientId string `json:"client_id"`
+	Name string `json:"name"`
+	RedirectUris []string `json:"redirect_uris"`
+	RevokedAt *string `json:"revoked_at,omitempty"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type OauthAuthorizeResponse struct {
+	RedirectUrl string `json:"redirect_url"`
+}
+
+type OauthTokenResponse struct {
+	// Store-scoped bearer token (`kwt_*`).
+	AccessToken string `json:"access_token"`
+	TokenType string `json:"token_type"`
+	// Public ID of the connected store (`store_*`).
+	StoreId string `json:"store_id"`
+	// Space-separated granted scopes.
+	Scope string `json:"scope"`
+	// One-time signing secret (`whsec_*`) when a webhook_url was consented.
+	WebhookSecret string `json:"webhook_secret,omitempty"`
+}
+
 // ApiKeysService exposes API Keys endpoints: Merchant API key management and rotation.
 type ApiKeysService struct{ client *Client }
 
@@ -1310,6 +1335,107 @@ func (s *InvoicesService) PostStoresByStoreInvoices(ctx context.Context, store s
 	return out, err
 }
 
+// OauthService exposes OAuth endpoints: OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management.
+type OauthService struct{ client *Client }
+
+// DeleteOauthClientsByOauthClient — Revoke an OAuth client.
+//
+// This function allows you to revoke an owned OAuth client so it can no longer authorize new codes or exchange tokens.
+//
+// Use it when decommissioning a partner integration or responding to a compromised client.
+//
+// Endpoint: `DELETE /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 204: OAuth client revoked; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+func (s *OauthService) DeleteOauthClientsByOauthClient(ctx context.Context, oauthClient string) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "DELETE", "/oauth-clients/" + url.PathEscape(oauthClient), nil, nil, &out)
+	return out, err
+}
+
+// GetOauthClients — List OAuth clients.
+//
+// This function allows you to list all OAuth 2.0 partner clients registered by the authenticated merchant.
+//
+// Use it when rendering a developer apps dashboard or checking existing client IDs and redirect URIs.
+//
+// Endpoint: `GET /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 200: Owned OAuth clients; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients.
+func (s *OauthService) GetOauthClients(ctx context.Context) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "GET", "/oauth-clients", nil, nil, &out)
+	return out, err
+}
+
+// GetOauthClientsByOauthClient — Get an OAuth client.
+//
+// This function allows you to fetch metadata and allowed redirect URIs for a single owned OAuth client by its `client_id` (`kwo_*`).
+//
+// Use it when inspecting or verifying configuration for a specific OAuth integration.
+//
+// Endpoint: `GET /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 200: OAuth client details; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+func (s *OauthService) GetOauthClientsByOauthClient(ctx context.Context, oauthClient string) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "GET", "/oauth-clients/" + url.PathEscape(oauthClient), nil, nil, &out)
+	return out, err
+}
+
+// PostOauthAuthorize — Approve OAuth consent and issue an authorization code.
+//
+// This function allows you to record merchant consent for a store and issue a short-lived, single-use authorization code (`kwc_*`) bound to a PKCE `S256` challenge.
+//
+// Use it when the authenticated merchant clicks Approve on the Connect with Kasway consent screen.
+//
+// Endpoint: `POST /oauth/authorize` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 200: Partner redirect URL containing the single-use code; 401: Unauthenticated; 403: Store-scoped tokens cannot authorize OAuth clients; 404: Store not found; 422: Validation error.
+func (s *OauthService) PostOauthAuthorize(ctx context.Context, body any) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "POST", "/oauth/authorize", nil, body, &out)
+	return out, err
+}
+
+// PostOauthToken — Exchange an OAuth authorization code for a store-scoped token.
+//
+// This function allows you to exchange a single-use authorization code and PKCE `code_verifier` for a store-scoped bearer token (`kwt_*`), `store_id`, and optional one-time `webhook_secret` without Turnstile.
+//
+// Use it when completing the OAuth 2.0 callback on a POS or partner server to start calling store-scoped Kasway endpoints.
+//
+// Endpoint: `POST /oauth/token` | Public (no auth required).
+// Responses: 200: Issued store-scoped bearer token and optional one-time webhook secret; 400: Invalid, expired, or reused code, or PKCE verification failure; 422: Validation error.
+func (s *OauthService) PostOauthToken(ctx context.Context, body any) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "POST", "/oauth/token", nil, body, &out)
+	return out, err
+}
+
+// PostOauthClients — Register an OAuth client.
+//
+// This function allows you to register a new self-service OAuth 2.0 partner client with exact allowed redirect URIs.
+//
+// Use it when onboarding a multi-tenant SaaS POS or third-party integration to Connect with Kasway.
+//
+// Endpoint: `POST /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 201: Created OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 422: Validation error.
+func (s *OauthService) PostOauthClients(ctx context.Context, body any) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "POST", "/oauth-clients", nil, body, &out)
+	return out, err
+}
+
+// PutOauthClientsByOauthClient — Update an OAuth client.
+//
+// This function allows you to update the display name or exact allowed redirect URIs of an owned OAuth client.
+//
+// Use it when rotating callback URLs or renaming a registered partner integration.
+//
+// Endpoint: `PUT /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+// Responses: 200: Updated OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found; 422: Validation error.
+func (s *OauthService) PutOauthClientsByOauthClient(ctx context.Context, oauthClient string, body any) (any, error) {
+	var out any
+	err := s.client.Do(ctx, "PUT", "/oauth-clients/" + url.PathEscape(oauthClient), nil, body, &out)
+	return out, err
+}
+
 // PaymentLinksService exposes Payment Links endpoints: Reusable checkout links.
 type PaymentLinksService struct{ client *Client }
 
@@ -2077,6 +2203,7 @@ func (c *Client) initServices() {
 	c.Explorer = &ExplorerService{client: c}
 	c.Internal = &InternalService{client: c}
 	c.Invoices = &InvoicesService{client: c}
+	c.Oauth = &OauthService{client: c}
 	c.PaymentLinks = &PaymentLinksService{client: c}
 	c.Public = &PublicService{client: c}
 	c.Stores = &StoresService{client: c}

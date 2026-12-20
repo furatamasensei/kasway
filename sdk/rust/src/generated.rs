@@ -293,6 +293,48 @@ pub struct ArbiterSignatures {
     pub fee_signature: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct OauthClient {
+    #[serde(rename = "client_id")]
+    pub client_id: String,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "redirect_uris")]
+    pub redirect_uris: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "revoked_at")]
+    pub revoked_at: Option<String>,
+    #[serde(rename = "created_at")]
+    pub created_at: String,
+    #[serde(rename = "updated_at")]
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct OauthAuthorizeResponse {
+    #[serde(rename = "redirect_url")]
+    pub redirect_url: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct OauthTokenResponse {
+    /// Store-scoped bearer token (`kwt_*`).
+    #[serde(rename = "access_token")]
+    pub access_token: String,
+    #[serde(rename = "token_type")]
+    pub token_type: String,
+    /// Public ID of the connected store (`store_*`).
+    #[serde(rename = "store_id")]
+    pub store_id: String,
+    /// Space-separated granted scopes.
+    #[serde(rename = "scope")]
+    pub scope: String,
+    /// One-time signing secret (`whsec_*`) when a webhook_url was consented.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "webhook_secret")]
+    pub webhook_secret: Option<String>,
+}
+
 impl KaswayClient {
     /// Merchant API key management and rotation.
     pub fn api_keys(&self) -> ApiKeysApi<'_> {
@@ -337,6 +379,11 @@ impl KaswayClient {
     /// Store invoice management.
     pub fn invoices(&self) -> InvoicesApi<'_> {
         InvoicesApi { client: self }
+    }
+
+    /// OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management.
+    pub fn oauth(&self) -> OauthApi<'_> {
+        OauthApi { client: self }
     }
 
     /// Reusable checkout links.
@@ -1370,6 +1417,98 @@ impl<'a> InvoicesApi<'a> {
     /// Responses: 201: Invoice created.
     pub async fn post_stores_by_store_invoices(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/invoices", encode_path_segment(store)), None, body).await
+    }
+
+}
+
+/// OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management.
+pub struct OauthApi<'a> {
+    client: &'a KaswayClient,
+}
+
+impl<'a> OauthApi<'a> {
+    /// Revoke an OAuth client.
+    ///
+    /// This function allows you to revoke an owned OAuth client so it can no longer authorize new codes or exchange tokens.
+    ///
+    /// Use it when decommissioning a partner integration or responding to a compromised client.
+    ///
+    /// Endpoint: `DELETE /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: OAuth client revoked; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+    pub async fn delete_oauth_clients_by_oauth_client(&self, oauth_client: &str) -> Result<Value, KaswayError> {
+        self.client.request("DELETE", &format!("/oauth-clients/{}", encode_path_segment(oauth_client)), None, None).await
+    }
+
+    /// List OAuth clients.
+    ///
+    /// This function allows you to list all OAuth 2.0 partner clients registered by the authenticated merchant.
+    ///
+    /// Use it when rendering a developer apps dashboard or checking existing client IDs and redirect URIs.
+    ///
+    /// Endpoint: `GET /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Owned OAuth clients; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients.
+    pub async fn get_oauth_clients(&self) -> Result<Value, KaswayError> {
+        self.client.request("GET", "/oauth-clients", None, None).await
+    }
+
+    /// Get an OAuth client.
+    ///
+    /// This function allows you to fetch metadata and allowed redirect URIs for a single owned OAuth client by its `client_id` (`kwo_*`).
+    ///
+    /// Use it when inspecting or verifying configuration for a specific OAuth integration.
+    ///
+    /// Endpoint: `GET /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: OAuth client details; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+    pub async fn get_oauth_clients_by_oauth_client(&self, oauth_client: &str) -> Result<Value, KaswayError> {
+        self.client.request("GET", &format!("/oauth-clients/{}", encode_path_segment(oauth_client)), None, None).await
+    }
+
+    /// Approve OAuth consent and issue an authorization code.
+    ///
+    /// This function allows you to record merchant consent for a store and issue a short-lived, single-use authorization code (`kwc_*`) bound to a PKCE `S256` challenge.
+    ///
+    /// Use it when the authenticated merchant clicks Approve on the Connect with Kasway consent screen.
+    ///
+    /// Endpoint: `POST /oauth/authorize` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Partner redirect URL containing the single-use code; 401: Unauthenticated; 403: Store-scoped tokens cannot authorize OAuth clients; 404: Store not found; 422: Validation error.
+    pub async fn post_oauth_authorize(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
+        self.client.request("POST", "/oauth/authorize", None, body).await
+    }
+
+    /// Exchange an OAuth authorization code for a store-scoped token.
+    ///
+    /// This function allows you to exchange a single-use authorization code and PKCE `code_verifier` for a store-scoped bearer token (`kwt_*`), `store_id`, and optional one-time `webhook_secret` without Turnstile.
+    ///
+    /// Use it when completing the OAuth 2.0 callback on a POS or partner server to start calling store-scoped Kasway endpoints.
+    ///
+    /// Endpoint: `POST /oauth/token` | Public (no auth required).
+    /// Responses: 200: Issued store-scoped bearer token and optional one-time webhook secret; 400: Invalid, expired, or reused code, or PKCE verification failure; 422: Validation error.
+    pub async fn post_oauth_token(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
+        self.client.request("POST", "/oauth/token", None, body).await
+    }
+
+    /// Register an OAuth client.
+    ///
+    /// This function allows you to register a new self-service OAuth 2.0 partner client with exact allowed redirect URIs.
+    ///
+    /// Use it when onboarding a multi-tenant SaaS POS or third-party integration to Connect with Kasway.
+    ///
+    /// Endpoint: `POST /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Created OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 422: Validation error.
+    pub async fn post_oauth_clients(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
+        self.client.request("POST", "/oauth-clients", None, body).await
+    }
+
+    /// Update an OAuth client.
+    ///
+    /// This function allows you to update the display name or exact allowed redirect URIs of an owned OAuth client.
+    ///
+    /// Use it when rotating callback URLs or renaming a registered partner integration.
+    ///
+    /// Endpoint: `PUT /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found; 422: Validation error.
+    pub async fn put_oauth_clients_by_oauth_client(&self, oauth_client: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
+        self.client.request("PUT", &format!("/oauth-clients/{}", encode_path_segment(oauth_client)), None, body).await
     }
 
 }

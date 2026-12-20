@@ -38,6 +38,36 @@ export const ENDPOINT_DOCS = {
     when: "a user signs out or you want to immediately invalidate an active session token",
   },
 
+  // OAuth
+  "GET /oauth-clients": {
+    does: "list all OAuth 2.0 partner clients registered by the authenticated merchant",
+    when: "rendering a developer apps dashboard or checking existing client IDs and redirect URIs",
+  },
+  "POST /oauth-clients": {
+    does: "register a new self-service OAuth 2.0 partner client with exact allowed redirect URIs",
+    when: "onboarding a multi-tenant SaaS POS or third-party integration to Connect with Kasway",
+  },
+  "GET /oauth-clients/{oauth_client}": {
+    does: "fetch metadata and allowed redirect URIs for a single owned OAuth client by its `client_id` (`kwo_*`)",
+    when: "inspecting or verifying configuration for a specific OAuth integration",
+  },
+  "PUT /oauth-clients/{oauth_client}": {
+    does: "update the display name or exact allowed redirect URIs of an owned OAuth client",
+    when: "rotating callback URLs or renaming a registered partner integration",
+  },
+  "DELETE /oauth-clients/{oauth_client}": {
+    does: "revoke an owned OAuth client so it can no longer authorize new codes or exchange tokens",
+    when: "decommissioning a partner integration or responding to a compromised client",
+  },
+  "POST /oauth/authorize": {
+    does: "record merchant consent for a store and issue a short-lived, single-use authorization code (`kwc_*`) bound to a PKCE `S256` challenge",
+    when: "the authenticated merchant clicks Approve on the Connect with Kasway consent screen",
+  },
+  "POST /oauth/token": {
+    does: "exchange a single-use authorization code and PKCE `code_verifier` for a store-scoped bearer token (`kwt_*`), `store_id`, and optional one-time `webhook_secret` without Turnstile",
+    when: "completing the OAuth 2.0 callback on a POS or partner server to start calling store-scoped Kasway endpoints",
+  },
+
   // Checkout
   "GET /checkout/invoices/{invoice}": {
     does: "fetch the public, customer-facing summary of an invoice (status, amounts, expiry, and payment state)",

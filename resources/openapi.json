@@ -13,6 +13,7 @@
   ],
   "tags": [
     { "name": "Auth", "description": "Merchant registration, sign-in, and sign-out" },
+    { "name": "OAuth", "description": "OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management" },
     { "name": "Public", "description": "Networks, live pricing, signing keys, and OpenAPI spec" },
     { "name": "Checkout", "description": "Customer-facing invoice, escrow, payment link, and subscription endpoints" },
     { "name": "Explorer", "description": "Public verification and settlement proof endpoints" },
@@ -54,6 +55,7 @@
       "dispute_case": { "name": "dispute_case", "in": "path", "required": true, "schema": { "type": "string" } },
       "media": { "name": "media", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
       "api_key": { "name": "api_key", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "oauth_client": { "name": "oauth_client", "in": "path", "required": true, "schema": { "type": "string" } },
       "store": { "name": "store", "in": "path", "required": true, "schema": { "type": "string" } },
       "subscription_plan": { "name": "subscription_plan", "in": "path", "required": true, "schema": { "type": "string" } },
       "subscription_customer": { "name": "subscription_customer", "in": "path", "required": true, "schema": { "type": "string" } },
@@ -199,6 +201,36 @@
           "signatures": { "type": "array", "items": { "$ref": "#/components/schemas/ArbiterSignature" } },
           "fee_signature": { "type": ["string", "null"], "description": "Customer signature for the network fee (only refunds need it)." }
         }
+      },
+      "OAuthClient": {
+        "type": "object",
+        "required": ["client_id", "name", "redirect_uris", "created_at", "updated_at"],
+        "properties": {
+          "client_id": { "type": "string", "example": "kwo_..." },
+          "name": { "type": "string" },
+          "redirect_uris": { "type": "array", "items": { "type": "string", "format": "uri" } },
+          "revoked_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OAuthAuthorizeResponse": {
+        "type": "object",
+        "required": ["redirect_url"],
+        "properties": {
+          "redirect_url": { "type": "string", "format": "uri" }
+        }
+      },
+      "OAuthTokenResponse": {
+        "type": "object",
+        "required": ["access_token", "token_type", "store_id", "scope"],
+        "properties": {
+          "access_token": { "type": "string", "description": "Store-scoped bearer token (`kwt_*`)." },
+          "token_type": { "type": "string", "enum": ["bearer"] },
+          "store_id": { "type": "string", "description": "Public ID of the connected store (`store_*`)." },
+          "scope": { "type": "string", "description": "Space-separated granted scopes." },
+          "webhook_secret": { "type": "string", "description": "One-time signing secret (`whsec_*`) when a webhook_url was consented." }
+        }
       }
     }
   },
@@ -269,6 +301,161 @@
         "summary": "Revoke the current bearer token",
         "security": [{ "bearerAuth": [] }],
         "responses": { "204": { "description": "Signed out" }, "401": { "description": "Unauthenticated" } }
+      }
+    },
+    "/oauth-clients": {
+      "get": {
+        "tags": ["OAuth"],
+        "summary": "List OAuth clients",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Owned OAuth clients", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/OAuthClient" } } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot manage OAuth clients" }
+        }
+      },
+      "post": {
+        "tags": ["OAuth"],
+        "summary": "Register an OAuth client",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "redirect_uris"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "redirect_uris": { "type": "array", "minItems": 1, "items": { "type": "string", "format": "uri" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created OAuth client", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthClient" } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot manage OAuth clients" },
+          "422": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
+      }
+    },
+    "/oauth-clients/{oauth_client}": {
+      "get": {
+        "tags": ["OAuth"],
+        "summary": "Get an OAuth client",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/oauth_client" }],
+        "responses": {
+          "200": { "description": "OAuth client details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthClient" } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot manage OAuth clients" },
+          "404": { "description": "OAuth client not found" }
+        }
+      },
+      "put": {
+        "tags": ["OAuth"],
+        "summary": "Update an OAuth client",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/oauth_client" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "redirect_uris": { "type": "array", "minItems": 1, "items": { "type": "string", "format": "uri" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated OAuth client", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthClient" } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot manage OAuth clients" },
+          "404": { "description": "OAuth client not found" },
+          "422": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["OAuth"],
+        "summary": "Revoke an OAuth client",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/oauth_client" }],
+        "responses": {
+          "204": { "description": "OAuth client revoked" },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot manage OAuth clients" },
+          "404": { "description": "OAuth client not found" }
+        }
+      }
+    },
+    "/oauth/authorize": {
+      "post": {
+        "tags": ["OAuth"],
+        "summary": "Approve OAuth consent and issue an authorization code",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["client_id", "redirect_uri", "code_challenge", "code_challenge_method", "store_id"],
+                "properties": {
+                  "client_id": { "type": "string" },
+                  "redirect_uri": { "type": "string", "format": "uri", "maxLength": 2048 },
+                  "code_challenge": { "type": "string", "minLength": 43, "maxLength": 128 },
+                  "code_challenge_method": { "type": "string", "enum": ["S256"] },
+                  "store_id": { "type": "string", "description": "Public ID of the merchant store to connect (`store_*`)." },
+                  "scopes": { "type": "array", "items": { "$ref": "#/components/schemas/ApiScope" } },
+                  "state": { "type": "string", "maxLength": 512 },
+                  "webhook_url": { "type": "string", "format": "uri", "maxLength": 2048 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Partner redirect URL containing the single-use code", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthAuthorizeResponse" } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Store-scoped tokens cannot authorize OAuth clients" },
+          "404": { "description": "Store not found" },
+          "422": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "tags": ["OAuth"],
+        "summary": "Exchange an OAuth authorization code for a store-scoped token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["grant_type", "code", "client_id", "redirect_uri", "code_verifier"],
+                "properties": {
+                  "grant_type": { "type": "string", "enum": ["authorization_code"] },
+                  "code": { "type": "string" },
+                  "client_id": { "type": "string" },
+                  "redirect_uri": { "type": "string", "format": "uri", "maxLength": 2048 },
+                  "code_verifier": { "type": "string", "minLength": 43, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Issued store-scoped bearer token and optional one-time webhook secret", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthTokenResponse" } } } },
+          "400": { "description": "Invalid, expired, or reused code, or PKCE verification failure", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
       }
     },
     "/networks": {

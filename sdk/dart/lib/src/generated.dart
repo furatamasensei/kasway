@@ -319,6 +319,73 @@ class ArbiterSignatures {
       };
 }
 
+class OauthClient {
+  const OauthClient({
+    required this.clientId,
+    required this.name,
+    required this.redirectUris,
+    this.revokedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String clientId;
+  final String name;
+  final List<String> redirectUris;
+  final String? revokedAt;
+  final String createdAt;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => {
+        "client_id": clientId,
+        "name": name,
+        "redirect_uris": redirectUris,
+        if (revokedAt != null) "revoked_at": revokedAt,
+        "created_at": createdAt,
+        "updated_at": updatedAt,
+      };
+}
+
+class OauthAuthorizeResponse {
+  const OauthAuthorizeResponse({
+    required this.redirectUrl,
+  });
+
+  final String redirectUrl;
+
+  Map<String, dynamic> toJson() => {
+        "redirect_url": redirectUrl,
+      };
+}
+
+class OauthTokenResponse {
+  const OauthTokenResponse({
+    required this.accessToken,
+    required this.tokenType,
+    required this.storeId,
+    required this.scope,
+    this.webhookSecret,
+  });
+
+  /// Store-scoped bearer token (`kwt_*`).
+  final String accessToken;
+  final String tokenType;
+  /// Public ID of the connected store (`store_*`).
+  final String storeId;
+  /// Space-separated granted scopes.
+  final String scope;
+  /// One-time signing secret (`whsec_*`) when a webhook_url was consented.
+  final String? webhookSecret;
+
+  Map<String, dynamic> toJson() => {
+        "access_token": accessToken,
+        "token_type": tokenType,
+        "store_id": storeId,
+        "scope": scope,
+        if (webhookSecret != null) "webhook_secret": webhookSecret,
+      };
+}
+
 /// Merchant API key management and rotation.
 class ApiKeysApi {
   const ApiKeysApi(this._client);
@@ -1237,6 +1304,90 @@ class InvoicesApi {
   /// Responses: 201: Invoice created.
   Future<dynamic> postStoresByStoreInvoices(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/invoices', body: body);
+
+}
+
+/// OAuth 2.0 Connect with Kasway (Authorization Code + PKCE S256) and client management.
+class OauthApi {
+  const OauthApi(this._client);
+  final KaswayClient _client;
+
+  /// Revoke an OAuth client.
+  ///
+  /// This function allows you to revoke an owned OAuth client so it can no longer authorize new codes or exchange tokens.
+  ///
+  /// Use it when decommissioning a partner integration or responding to a compromised client.
+  ///
+  /// Endpoint: `DELETE /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: OAuth client revoked; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+  Future<dynamic> deleteOauthClientsByOauthClient(String oauthClient) =>
+      _client.request('DELETE', '/oauth-clients/${Uri.encodeComponent(oauthClient)}');
+
+  /// List OAuth clients.
+  ///
+  /// This function allows you to list all OAuth 2.0 partner clients registered by the authenticated merchant.
+  ///
+  /// Use it when rendering a developer apps dashboard or checking existing client IDs and redirect URIs.
+  ///
+  /// Endpoint: `GET /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Owned OAuth clients; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients.
+  Future<dynamic> getOauthClients() =>
+      _client.request('GET', '/oauth-clients');
+
+  /// Get an OAuth client.
+  ///
+  /// This function allows you to fetch metadata and allowed redirect URIs for a single owned OAuth client by its `client_id` (`kwo_*`).
+  ///
+  /// Use it when inspecting or verifying configuration for a specific OAuth integration.
+  ///
+  /// Endpoint: `GET /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: OAuth client details; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found.
+  Future<dynamic> getOauthClientsByOauthClient(String oauthClient) =>
+      _client.request('GET', '/oauth-clients/${Uri.encodeComponent(oauthClient)}');
+
+  /// Approve OAuth consent and issue an authorization code.
+  ///
+  /// This function allows you to record merchant consent for a store and issue a short-lived, single-use authorization code (`kwc_*`) bound to a PKCE `S256` challenge.
+  ///
+  /// Use it when the authenticated merchant clicks Approve on the Connect with Kasway consent screen.
+  ///
+  /// Endpoint: `POST /oauth/authorize` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Partner redirect URL containing the single-use code; 401: Unauthenticated; 403: Store-scoped tokens cannot authorize OAuth clients; 404: Store not found; 422: Validation error.
+  Future<dynamic> postOauthAuthorize({Object? body}) =>
+      _client.request('POST', '/oauth/authorize', body: body);
+
+  /// Exchange an OAuth authorization code for a store-scoped token.
+  ///
+  /// This function allows you to exchange a single-use authorization code and PKCE `code_verifier` for a store-scoped bearer token (`kwt_*`), `store_id`, and optional one-time `webhook_secret` without Turnstile.
+  ///
+  /// Use it when completing the OAuth 2.0 callback on a POS or partner server to start calling store-scoped Kasway endpoints.
+  ///
+  /// Endpoint: `POST /oauth/token` | Public (no auth required).
+  /// Responses: 200: Issued store-scoped bearer token and optional one-time webhook secret; 400: Invalid, expired, or reused code, or PKCE verification failure; 422: Validation error.
+  Future<dynamic> postOauthToken({Object? body}) =>
+      _client.request('POST', '/oauth/token', body: body);
+
+  /// Register an OAuth client.
+  ///
+  /// This function allows you to register a new self-service OAuth 2.0 partner client with exact allowed redirect URIs.
+  ///
+  /// Use it when onboarding a multi-tenant SaaS POS or third-party integration to Connect with Kasway.
+  ///
+  /// Endpoint: `POST /oauth-clients` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Created OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 422: Validation error.
+  Future<dynamic> postOauthClients({Object? body}) =>
+      _client.request('POST', '/oauth-clients', body: body);
+
+  /// Update an OAuth client.
+  ///
+  /// This function allows you to update the display name or exact allowed redirect URIs of an owned OAuth client.
+  ///
+  /// Use it when rotating callback URLs or renaming a registered partner integration.
+  ///
+  /// Endpoint: `PUT /oauth-clients/{oauth_client}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated OAuth client; 401: Unauthenticated; 403: Store-scoped tokens cannot manage OAuth clients; 404: OAuth client not found; 422: Validation error.
+  Future<dynamic> putOauthClientsByOauthClient(String oauthClient, {Object? body}) =>
+      _client.request('PUT', '/oauth-clients/${Uri.encodeComponent(oauthClient)}', body: body);
 
 }
 
