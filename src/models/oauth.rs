@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::models::{ApiScope, Store, User};
 
-#[model(route_key = "client_id")]
+#[model(table = "oauth_clients", route_key = "client_id")]
 pub struct OAuthClient {
     #[serde(skip)]
     pub id: u64,
@@ -32,7 +32,7 @@ impl OAuthClient {
     }
 }
 
-#[model]
+#[model(table = "oauth_authorization_codes")]
 pub struct OAuthAuthorizationCode {
     pub id: u64,
     pub oauth_client_id: u64,
