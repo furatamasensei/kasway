@@ -4,11 +4,7 @@ use crate::support::kasway;
 
 #[laravel::test(app = kasway)]
 async fn renders_marketing_pages_with_inertia(app: Application) {
-    app.get("/")
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .component("Home");
+    app.get("/").await.assert_ok().assert_inertia().component("Home");
 
     app.get("/pricing")
         .await
@@ -58,7 +54,5 @@ async fn renders_bilingual_docs_and_returns_404_for_missing_slug(app: Applicatio
         .assert_inertia()
         .component("Docs/Show");
 
-    app.get("/en/does-not-exist/page")
-        .await
-        .assert_not_found();
+    app.get("/en/does-not-exist/page").await.assert_not_found();
 }

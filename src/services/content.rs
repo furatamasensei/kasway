@@ -74,10 +74,7 @@ pub fn load_doc(locale: &str, raw_slug: &str) -> Option<DocPage> {
     let raw = fs::read_to_string(&file_path).ok()?;
     let (meta, body) = parse_frontmatter(&raw);
 
-    let title = meta
-        .get("title")
-        .cloned()
-        .unwrap_or_else(|| flat[idx].title.clone());
+    let title = meta.get("title").cloned().unwrap_or_else(|| flat[idx].title.clone());
     let description = meta.get("description").cloned().unwrap_or_default();
 
     let prev = idx.checked_sub(1).map(|i| flat[i].clone());
@@ -198,10 +195,7 @@ fn build_doc_nav(locale: &str) -> Vec<DocNavSection> {
             let slug = format!("{section_key}/{item_key}");
             let raw = fs::read_to_string(&p).unwrap_or_default();
             let (meta, _) = parse_frontmatter(&raw);
-            let title = meta
-                .get("title")
-                .cloned()
-                .unwrap_or_else(|| humanize_slug(&item_key));
+            let title = meta.get("title").cloned().unwrap_or_else(|| humanize_slug(&item_key));
             let description = meta.get("description").cloned();
             items.push(DocNavItem {
                 title,
