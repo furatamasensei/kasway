@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Added OAuth 2.0 Connect with Kasway endpoints (`oauth-clients`, `POST /oauth/authorize`, `POST /oauth/token`).
+- Added KPR-1 wallet verification helpers (`parseKpr1PaymentUri`, `canonicalizeJson`, `computeIntentHash`, `verifyEd25519Payload`, `verifyIntentSignature`, `verifyKpr1Outputs`, `verifyKpr1Intent`).
+
 ## 0.1.0
 
 - Initial release of `kasway_sdk` covering all 100 paths / 131 operations from OpenAPI 3.1.
