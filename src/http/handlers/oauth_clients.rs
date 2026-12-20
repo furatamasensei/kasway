@@ -85,10 +85,19 @@ pub async fn store(
     Ok(Created(client))
 }
 
+async fn find_client(client_id: &str) -> laravel::Result<OAuthClient> {
+    OAuthClient::query()
+        .filter(OAuthClient::client_id.eq(client_id))
+        .first()
+        .await?
+        .or_abort(404)
+}
+
 pub async fn show(
     Authenticated(user): Authenticated<User>,
-    oauth_client: OAuthClient,
+    Params(client_id): Params<String>,
 ) -> laravel::Result<Json<OAuthClient>> {
+    let oauth_client = find_client(&client_id).await?;
     user.authorize(OAuthClientPolicy::manage, &oauth_client).await?;
 
     Ok(Json(oauth_client))
@@ -96,9 +105,10 @@ pub async fn show(
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    mut oauth_client: OAuthClient,
+    Params(client_id): Params<String>,
     Valid(input): Valid<EditOAuthClient>,
 ) -> laravel::Result<Json<OAuthClient>> {
+    let mut oauth_client = find_client(&client_id).await?;
     user.authorize(OAuthClientPolicy::manage, &oauth_client).await?;
 
     if let Some(redirect_uris) = input.redirect_uris.present() {
@@ -115,8 +125,9 @@ pub async fn update(
 
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
-    mut oauth_client: OAuthClient,
+    Params(client_id): Params<String>,
 ) -> laravel::Result<NoContent> {
+    let mut oauth_client = find_client(&client_id).await?;
     user.authorize(OAuthClientPolicy::manage, &oauth_client).await?;
 
     if oauth_client.revoked_at.is_none() {
