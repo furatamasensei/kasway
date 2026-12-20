@@ -1,8 +1,11 @@
+use std::time::Duration;
+
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::{intents, invoices};
-use crate::jobs::ObservePayments;
+use crate::config::kasway::Covenant;
+use crate::jobs::observe_intent;
 use crate::models::{CovenantState, IntentStatus, Invoice, PaymentIntent, Store};
 use crate::rules::KaspaAddress;
 
@@ -38,17 +41,24 @@ pub async fn pay(invoice: Invoice, Valid(input): Valid<Payment>) -> laravel::Res
     let arrived_at = laravel::now().timestamp();
     let intent = intents::submit(&invoice, &input.tx_id, arrived_at).await?;
 
-    if intent.status == IntentStatus::Submitted && intent.covenant_state == CovenantState::AwaitingFunding {
-        for delay_secs in [0_i64, 2, 4] {
-            let result = if delay_secs == 0 {
-                ObservePayments.dispatch().await
-            } else {
-                ObservePayments.dispatch().delay(delay_secs.seconds()).await
-            };
-            if let Err(error) = result {
-                laravel::report(error);
+    if intent.status == IntentStatus::Submitted
+        && intent.covenant_state == CovenantState::AwaitingFunding
+        && laravel::config().section::<Covenant>().node_url.is_some()
+    {
+        let intent_id = intent.id;
+        // Poll directly with zero worker idle sleep; exits as soon as settled or failed.
+        laravel::task::spawn(async move {
+            for attempt in 0..5 {
+                if attempt > 0 {
+                    tokio::time::sleep(Duration::from_millis(1200)).await;
+                }
+                match observe_intent(intent_id).await {
+                    Ok(true) => break,
+                    Ok(false) => {}
+                    Err(error) => laravel::report(error),
+                }
             }
-        }
+        });
     }
 
     Ok(Json(intent))

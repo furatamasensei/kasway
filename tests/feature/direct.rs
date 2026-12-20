@@ -133,3 +133,74 @@ async fn direct_split_invoice_fails_closed_when_fee_output_missing(app: Applicat
 
     Ok(())
 }
+
+#[laravel::test(app = kasway)]
+async fn direct_split_does_not_fail_on_partial_zero_conf_view(app: Application) -> laravel::Result<()> {
+    let node = FakeNode::swap_into(&app);
+    let (store, token) = support::store().await?;
+
+    let created = app
+        .post(format!("/api/stores/{}/invoices", store.public_id))
+        .token(&token)
+        .json(json!({
+            "settlement_mode": "direct",
+            "items": [{ "name": "Tea", "quantity": 1, "unit_amount": 5 * KAS }],
+        }))
+        .await;
+    created.assert_created();
+    let invoice_id = created.json()["public_id"].as_str().unwrap().to_owned();
+    let url = format!("/api/checkout/invoices/{invoice_id}");
+
+    let intent = app.get(format!("{url}/intent")).await;
+    let outputs = intent.json()["outputs"].as_array().unwrap().clone();
+    let tx_id = "d3".repeat(32);
+
+    // Simulate node indexing only the first output at 0 confirmations (DAA 2_000 == clock).
+    node.pay_at_daa(
+        outputs[0]["address"].as_str().unwrap(),
+        &tx_id,
+        outputs[0]["amountSompi"].as_str().unwrap().parse().unwrap(),
+        Some(2_000),
+    );
+
+    app.post(format!("{url}/payments"))
+        .json(json!({ "tx_id": tx_id }))
+        .await
+        .assert_ok();
+
+    app.job(ObservePayments).await.assert_succeeded();
+
+    // Must remain open/awaiting_funding instead of prematurely failing.
+    let mid_invoice = Invoice::query()
+        .filter(Invoice::public_id.eq(&invoice_id))
+        .first()
+        .await?
+        .unwrap();
+    assert_eq!(mid_invoice.status, InvoiceStatus::Open);
+    let mid_intent = PaymentIntent::query()
+        .filter(PaymentIntent::invoice_id.eq(mid_invoice.id))
+        .first()
+        .await?
+        .unwrap();
+    assert_ne!(mid_intent.status, IntentStatus::Failed);
+
+    // Now simulate confirmed outputs arriving on both addresses.
+    for output in &outputs {
+        node.pay_at_daa(
+            output["address"].as_str().unwrap(),
+            &tx_id,
+            output["amountSompi"].as_str().unwrap().parse().unwrap(),
+            Some(1_000),
+        );
+    }
+
+    app.job(ObservePayments).await.assert_succeeded();
+
+    app.get(&url)
+        .await
+        .assert_ok()
+        .assert_json_path("status", "paid")
+        .assert_json_path("payment.state", "paid");
+
+    Ok(())
+}
