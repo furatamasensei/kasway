@@ -210,8 +210,8 @@ function onMetalMove(e: MouseEvent) {
           @mousemove="onMetalMove"
         >
           <div class="text-center px-4 md:px-16 opacity-50 hover:opacity-100 transition-opacity duration-300">
-            <div class="text-4xl md:text-5xl">0.5% + 0.20 KAS</div>
-            <div class="text-base mt-3">Transparent flat fee per transaction, no hidden custodial markup</div>
+            <div class="text-4xl md:text-5xl">2%</div>
+            <div class="text-base mt-3">Transparent flat fee per settled invoice, no hidden custodial markup</div>
           </div>
           <div class="text-center px-4 md:px-16 opacity-50 hover:opacity-100 transition-opacity duration-300">
             <div class="text-4xl md:text-5xl">1s</div>
