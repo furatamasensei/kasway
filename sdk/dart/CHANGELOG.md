@@ -2,7 +2,8 @@
 
 ## 0.2.2
 
-- Merge pull request #9 from furatamasensei/fix/dart-sdk-pending-finalize
+- Support live `pending_finalize` refund-window covenant intents without `scriptHash` prior to finalization.
+- Add `isPendingFinalizeIntent` and `verifyFinalizationReceipt` (`escrow_v2` and `escrow_v3`).
 
 ## 0.2.1
 
