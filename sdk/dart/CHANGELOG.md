@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Merge pull request #12 from furatamasensei/feat/kpr1-direct-mode
+
 ## 0.2.2
 
 - Support live `pending_finalize` refund-window covenant intents without `scriptHash` prior to finalization.
