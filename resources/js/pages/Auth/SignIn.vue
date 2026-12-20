@@ -14,6 +14,24 @@ const turnstileToken = ref("");
 const loading = ref(false);
 const error = ref("");
 
+function getSafeCliCallback(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("cli_callback");
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function submit() {
   error.value = "";
   loading.value = true;
@@ -25,6 +43,13 @@ async function submit() {
     const issued = res?.token ?? res?.access_token ?? "";
     if (!issued) throw new Error("No bearer token returned by server.");
     setToken(issued);
+    const cliCallback = getSafeCliCallback();
+    if (cliCallback) {
+      const target = new URL(cliCallback);
+      target.searchParams.set("token", issued);
+      window.location.href = target.toString();
+      return;
+    }
     await loadContext(true);
     router.visit("/dashboard");
   } catch (err: any) {
