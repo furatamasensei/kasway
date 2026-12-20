@@ -5,7 +5,7 @@ use laravel::routing::resource;
 
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
-    admin, api_keys, arbitration, checkout, confirmation_policy, countries, currencies, default_store, explorer,
+    admin, api_keys, arbitration, checkout, confirmation_policy, countries, currencies, default_store, docs, explorer,
     indexer_checkpoints, media, networks, price, register, settlements, signing_keys, stores, tokens, user,
 };
 use crate::http::middleware::{ensure_admin, ensure_internal, ensure_owns_store};
@@ -29,6 +29,7 @@ pub fn routes(route: &mut Router) {
 }
 
 fn public(route: &mut Router) {
+    route.get("/openapi.json", docs::spec);
     route.post("/register", register::store);
     route.post("/login", tokens::store);
 

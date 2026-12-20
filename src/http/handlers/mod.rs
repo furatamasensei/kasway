@@ -6,6 +6,7 @@ pub mod confirmation_policy;
 pub mod countries;
 pub mod currencies;
 pub mod default_store;
+pub mod docs;
 pub mod explorer;
 pub mod indexer_checkpoints;
 pub mod media;

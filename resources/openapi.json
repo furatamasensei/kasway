@@ -1,0 +1,1840 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kasway API",
+    "version": "0.1.0",
+    "description": "Commerce payments on Kaspa. A merchant's invoice becomes a signed, single-use KPR-1 intent. The customer's wallet verifies it, pays into a covenant, and the covenant alone decides where the money goes."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Current host"
+    }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Merchant registration, sign-in, and sign-out" },
+    { "name": "Public", "description": "Networks, live pricing, signing keys, and OpenAPI spec" },
+    { "name": "Checkout", "description": "Customer-facing invoice, escrow, payment link, and subscription endpoints" },
+    { "name": "Explorer", "description": "Public verification and settlement proof endpoints" },
+    { "name": "Arbitration", "description": "Decentralized evaluator marketplace, engagements, cases, and settlements" },
+    { "name": "Account", "description": "Authenticated merchant profile, preferences, and media" },
+    { "name": "API Keys", "description": "Merchant API key management and rotation" },
+    { "name": "Stores", "description": "Store management, overview, setup, and regional pricing" },
+    { "name": "Invoices", "description": "Store invoice management" },
+    { "name": "Payment Links", "description": "Reusable checkout links" },
+    { "name": "Subscriptions", "description": "Plans, customers, subscriptions, and recurring invoices" },
+    { "name": "Webhooks", "description": "Webhook endpoints, events, deliveries, and replays" },
+    { "name": "Admin", "description": "Operator read views and arbitrated settlements" },
+    { "name": "Internal", "description": "Internal service endpoints protected by shared token" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Merchant or admin access token (`kwt_*`) obtained from `/login` or Google OAuth."
+      },
+      "internalToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-internal-api-token",
+        "description": "Shared internal token (also accepted as a `Bearer` token)."
+      }
+    },
+    "parameters": {
+      "network": { "name": "network", "in": "path", "required": true, "schema": { "type": "string", "example": "tn10" } },
+      "invoice": { "name": "invoice", "in": "path", "required": true, "schema": { "type": "string" } },
+      "payment_link": { "name": "payment_link", "in": "path", "required": true, "schema": { "type": "string" } },
+      "subscription": { "name": "subscription", "in": "path", "required": true, "schema": { "type": "string" } },
+      "payment_intent": { "name": "payment_intent", "in": "path", "required": true, "schema": { "type": "string" } },
+      "canonical_hash": { "name": "canonical_hash", "in": "path", "required": true, "schema": { "type": "string" } },
+      "tx_id": { "name": "tx_id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" } },
+      "evaluator_profile": { "name": "evaluator_profile", "in": "path", "required": true, "schema": { "type": "string" } },
+      "evaluator_engagement": { "name": "evaluator_engagement", "in": "path", "required": true, "schema": { "type": "string" } },
+      "dispute_case": { "name": "dispute_case", "in": "path", "required": true, "schema": { "type": "string" } },
+      "media": { "name": "media", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "api_key": { "name": "api_key", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "store": { "name": "store", "in": "path", "required": true, "schema": { "type": "string" } },
+      "subscription_plan": { "name": "subscription_plan", "in": "path", "required": true, "schema": { "type": "string" } },
+      "subscription_customer": { "name": "subscription_customer", "in": "path", "required": true, "schema": { "type": "string" } },
+      "webhook_endpoint": { "name": "webhook_endpoint", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "webhook_event": { "name": "webhook_event", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "webhook_delivery": { "name": "webhook_delivery", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "user": { "name": "user", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+      "per_page": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } },
+      "search": { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+      "ascending": { "name": "ascending", "in": "query", "schema": { "type": "boolean" } }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "code": { "type": "string" }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      },
+      "ApiScope": {
+        "type": "string",
+        "enum": [
+          "commerce:invoices:read",
+          "commerce:invoices:write",
+          "commerce:subscriptions:read",
+          "commerce:subscriptions:write",
+          "payments:read",
+          "payments:write"
+        ]
+      },
+      "InvoiceStatus": { "type": "string", "enum": ["open", "paid", "cancelled", "expired", "refunded"] },
+      "FeeDelegation": { "type": "string", "enum": ["merchant_subsidized", "customer_pays"] },
+      "StoreStatus": { "type": "string", "enum": ["active", "disabled", "archived"] },
+      "FallbackPolicy": { "type": "string", "enum": ["fail_closed", "allow_default_price"] },
+      "LinkStatus": { "type": "string", "enum": ["active", "disabled"] },
+      "PlanStatus": { "type": "string", "enum": ["active", "archived"] },
+      "IntervalUnit": { "type": "string", "enum": ["day", "week", "month", "year"] },
+      "SubscriptionStatus": { "type": "string", "enum": ["active", "past_due", "paused", "cancelled"] },
+      "CaseState": { "type": "string", "enum": ["open", "committed", "revealed", "settling", "settled"] },
+      "PartyRole": { "type": "string", "enum": ["customer", "seller", "evaluator"] },
+      "DeliveryStatus": { "type": "string", "enum": ["pending", "succeeded", "failed"] },
+      "WebhookEventType": {
+        "type": "string",
+        "enum": [
+          "invoice.created",
+          "invoice.cancelled",
+          "invoice.expired",
+          "payment.confirmed",
+          "invoice.paid",
+          "invoice.refunded",
+          "subscription.created",
+          "subscription.paused",
+          "subscription.resumed",
+          "subscription.cancelled",
+          "subscription.invoice.created",
+          "subscription.invoice.paid",
+          "subscription.price.changed",
+          "subscription.past_due"
+        ]
+      },
+      "SplitShare": {
+        "type": "object",
+        "required": ["address", "amount"],
+        "properties": {
+          "address": { "type": "string" },
+          "amount": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "MutualSignatures": {
+        "type": "object",
+        "required": ["customer_signature", "merchant_signature", "fee_signature"],
+        "properties": {
+          "customer_signature": { "type": "string" },
+          "merchant_signature": { "type": "string" },
+          "fee_signature": { "type": "string" }
+        }
+      },
+      "ArbiterSignature": {
+        "type": "object",
+        "required": ["index", "signature"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "signature": { "type": "string" }
+        }
+      },
+      "Agreement": {
+        "type": "object",
+        "required": ["split", "fee_payer"],
+        "properties": {
+          "split": { "type": "array", "maxItems": 10, "items": { "$ref": "#/components/schemas/SplitShare" } },
+          "fee_payer": { "$ref": "#/components/schemas/PartyRole" }
+        }
+      },
+      "NewItem": {
+        "type": "object",
+        "required": ["name", "quantity", "unit_amount"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 255 },
+          "quantity": { "type": "integer", "minimum": 1 },
+          "unit_amount": { "type": "integer", "minimum": 0 },
+          "image_url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 }
+        }
+      },
+      "Split": {
+        "type": "object",
+        "required": ["identifier", "address", "percentage"],
+        "properties": {
+          "identifier": { "type": "string", "maxLength": 120 },
+          "address": { "type": "string", "maxLength": 255 },
+          "percentage": { "type": "number", "minimum": 0.01, "maximum": 100 }
+        }
+      },
+      "ConfirmationPolicy": {
+        "type": "object",
+        "required": ["default_confirmations"],
+        "properties": {
+          "default_confirmations": { "type": "integer", "minimum": 10, "maximum": 100000 },
+          "overrides": { "type": "array", "maxItems": 50, "items": { "type": "object" } }
+        }
+      },
+      "NewCustomer": {
+        "type": "object",
+        "properties": {
+          "external_id": { "type": ["string", "null"] },
+          "email": { "type": ["string", "null"], "format": "email", "maxLength": 255 },
+          "name": { "type": ["string", "null"], "maxLength": 255 },
+          "metadata": { "type": ["object", "null"] }
+        }
+      },
+      "ArbiterSignatures": {
+        "type": "object",
+        "properties": {
+          "signatures": { "type": "array", "items": { "$ref": "#/components/schemas/ArbiterSignature" } },
+          "fee_signature": { "type": ["string", "null"], "description": "Customer signature for the network fee (only refunds need it)." }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "OpenAPI 3.1 specification",
+        "responses": { "200": { "description": "OpenAPI document", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    },
+    "/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register a merchant account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password", "token"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 255 },
+                  "email": { "type": "string", "format": "email", "maxLength": 255 },
+                  "password": { "type": "string", "minLength": 8 },
+                  "token": { "type": "string", "description": "Cloudflare Turnstile response token." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Merchant created" },
+          "422": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign in and issue a bearer token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "token"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "token": { "type": "string", "description": "Cloudflare Turnstile response token." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Issued bearer token and account summary" },
+          "422": { "description": "Invalid credentials or validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } } }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Revoke the current bearer token",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Signed out" }, "401": { "description": "Unauthenticated" } }
+      }
+    },
+    "/networks": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "List supported Kaspa networks",
+        "responses": { "200": { "description": "Supported networks" } }
+      }
+    },
+    "/networks/{network}": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "Get a single network",
+        "parameters": [{ "$ref": "#/components/parameters/network" }],
+        "responses": { "200": { "description": "Network details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/price": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "Current KAS price (refreshed once a minute)",
+        "responses": { "200": { "description": "Current price data" } }
+      }
+    },
+    "/signing-keys": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "Public keys that sign KPR-1 payment intents",
+        "responses": { "200": { "description": "Signing public keys" } }
+      }
+    },
+    "/checkout/invoices/{invoice}": {
+      "get": {
+        "tags": ["Checkout"],
+        "summary": "Get customer-facing invoice details",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Invoice details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/intent": {
+      "get": {
+        "tags": ["Checkout"],
+        "summary": "Get signed KPR-1 payment intent terms",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Signed payment intent" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/finalization": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Finalize an invoice with the customer refund address",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refund_address"],
+                "properties": { "refund_address": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Finalized intent" }, "422": { "description": "Validation error" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/payments": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Submit a payment transaction ID for observation",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["tx_id"],
+                "properties": { "tx_id": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Payment intent record" }, "422": { "description": "Validation error" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/release-drafts": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Draft an escrow release transaction",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Release draft" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/releases": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Submit a signed escrow release",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customer_signature"],
+                "properties": { "customer_signature": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Release result" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/refund-drafts": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Draft an escrow refund transaction",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Refund draft" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/refunds": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Submit a signed escrow refund",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["merchant_signature", "fee_signature"],
+                "properties": {
+                  "merchant_signature": { "type": "string" },
+                  "fee_signature": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Refund result" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/settlement-drafts": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Draft a mutual settlement transaction",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["agreement"],
+                "properties": { "agreement": { "$ref": "#/components/schemas/Agreement" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Settlement draft" } }
+      }
+    },
+    "/checkout/invoices/{invoice}/settlements": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Submit a signed mutual settlement",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["agreement", "signatures"],
+                "properties": {
+                  "agreement": { "$ref": "#/components/schemas/Agreement" },
+                  "signatures": { "$ref": "#/components/schemas/MutualSignatures" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Settlement result" } }
+      }
+    },
+    "/checkout/links/{payment_link}": {
+      "get": {
+        "tags": ["Checkout"],
+        "summary": "Get payment link details",
+        "parameters": [{ "$ref": "#/components/parameters/payment_link" }],
+        "responses": { "200": { "description": "Payment link details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/checkout/links/{payment_link}/invoices": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Create a fresh invoice from a payment link",
+        "parameters": [{ "$ref": "#/components/parameters/payment_link" }],
+        "responses": { "201": { "description": "Invoice created" } }
+      }
+    },
+    "/checkout/subscriptions/{subscription}": {
+      "get": {
+        "tags": ["Checkout"],
+        "summary": "Get subscription details for the customer wallet",
+        "parameters": [{ "$ref": "#/components/parameters/subscription" }],
+        "responses": { "200": { "description": "Subscription details" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["Checkout"],
+        "summary": "Cancel a subscription to stop future invoices",
+        "parameters": [{ "$ref": "#/components/parameters/subscription" }],
+        "responses": { "204": { "description": "Cancelled" } }
+      }
+    },
+    "/checkout/subscriptions/{subscription}/intent": {
+      "get": {
+        "tags": ["Checkout"],
+        "summary": "Get signed intent terms of the latest subscription invoice",
+        "parameters": [{ "$ref": "#/components/parameters/subscription" }],
+        "responses": { "200": { "description": "Signed payment intent" } }
+      }
+    },
+    "/explorer/intents/{payment_intent}": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Inspect a payment intent",
+        "parameters": [
+          { "$ref": "#/components/parameters/payment_intent" },
+          { "name": "include_intent", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": { "200": { "description": "Intent status" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/explorer/intents/{payment_intent}/settlement-proof": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Get settlement proof for a payment intent",
+        "parameters": [{ "$ref": "#/components/parameters/payment_intent" }],
+        "responses": { "200": { "description": "Settlement proof" } }
+      }
+    },
+    "/explorer/invoices/{invoice}": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Inspect an invoice payment status",
+        "parameters": [
+          { "$ref": "#/components/parameters/invoice" },
+          { "name": "include_intent", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": { "200": { "description": "Invoice status" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/explorer/invoices/{invoice}/settlement-proof": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Get settlement proof for an invoice",
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Settlement proof" } }
+      }
+    },
+    "/explorer/payment-requests/{canonical_hash}": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Look up a payment request by canonical hash",
+        "parameters": [{ "$ref": "#/components/parameters/canonical_hash" }],
+        "responses": { "200": { "description": "Payment request" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/explorer/transactions/{tx_id}": {
+      "get": {
+        "tags": ["Explorer"],
+        "summary": "Look up a Kaspa transaction",
+        "parameters": [{ "$ref": "#/components/parameters/tx_id" }],
+        "responses": { "200": { "description": "Transaction details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/arbitration/evaluators": {
+      "get": {
+        "tags": ["Arbitration"],
+        "summary": "List evaluators with valid offers",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "language", "in": "query", "schema": { "type": "string" } },
+          { "name": "max_fee_sompi", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["newest", "fee", "cases", "resolution_time", "rating"] } },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated evaluator list" } }
+      },
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Register an evaluator profile (signed raw JSON payload)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Evaluator profile created" } }
+      }
+    },
+    "/arbitration/evaluators/{evaluator_profile}": {
+      "get": {
+        "tags": ["Arbitration"],
+        "summary": "Get an evaluator profile",
+        "parameters": [{ "$ref": "#/components/parameters/evaluator_profile" }],
+        "responses": { "200": { "description": "Evaluator profile" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/arbitration/quotes": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Request an evaluator quote (signed raw JSON payload)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Quote created" } }
+      }
+    },
+    "/arbitration/engagements": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Create an evaluator engagement (signed raw JSON payload)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Engagement created" } }
+      }
+    },
+    "/arbitration/engagements/{evaluator_engagement}": {
+      "get": {
+        "tags": ["Arbitration"],
+        "summary": "Get an evaluator engagement",
+        "parameters": [{ "$ref": "#/components/parameters/evaluator_engagement" }],
+        "responses": { "200": { "description": "Engagement details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/arbitration/engagements/{evaluator_engagement}/dispute-drafts": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Draft moving escrow into the dispute covenant",
+        "parameters": [{ "$ref": "#/components/parameters/evaluator_engagement" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "properties": { "role": { "$ref": "#/components/schemas/PartyRole" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Dispute transaction draft" } }
+      }
+    },
+    "/arbitration/engagements/{evaluator_engagement}/disputes": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Submit signed transaction moving escrow into dispute covenant",
+        "parameters": [{ "$ref": "#/components/parameters/evaluator_engagement" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role", "participant_signature", "fee_signature"],
+                "properties": {
+                  "role": { "$ref": "#/components/schemas/PartyRole" },
+                  "participant_signature": { "type": "string" },
+                  "fee_signature": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Dispute submitted" } }
+      }
+    },
+    "/arbitration/cases": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Open a dispute case (signed raw JSON payload)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Dispute case created" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}": {
+      "get": {
+        "tags": ["Arbitration"],
+        "summary": "Get a dispute case",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "responses": { "200": { "description": "Dispute case details" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/messages": {
+      "get": {
+        "tags": ["Arbitration"],
+        "summary": "List encrypted messages in a dispute case",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "responses": { "200": { "description": "Ordered message list" } }
+      },
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Post an encrypted message (signed raw JSON payload)",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Message created" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/decision-commitments": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Commit the hash of an evaluator decision (signed raw JSON payload)",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "200": { "description": "Commitment recorded" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/decisions": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Reveal the evaluator decision (signed raw JSON payload)",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "200": { "description": "Decision revealed" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/settlement-drafts": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Draft settlement executing the evaluator decision",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fee_payer_address"],
+                "properties": { "fee_payer_address": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Settlement draft" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/settlements": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Settle a case using the evaluator decision",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fee_payer_address", "evaluator_signature", "fee_signature"],
+                "properties": {
+                  "fee_payer_address": { "type": "string" },
+                  "evaluator_signature": { "type": "string" },
+                  "fee_signature": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Case settled" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/mutual-settlement-drafts": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Draft a mutual split settlement for a dispute case",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["split", "fee_payer_address"],
+                "properties": {
+                  "split": { "type": "array", "maxItems": 10, "items": { "$ref": "#/components/schemas/SplitShare" } },
+                  "fee_payer_address": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Mutual settlement draft" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/mutual-settlements": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Settle a case by mutual agreement",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["split", "fee_payer_address", "signatures"],
+                "properties": {
+                  "split": { "type": "array", "maxItems": 10, "items": { "$ref": "#/components/schemas/SplitShare" } },
+                  "fee_payer_address": { "type": "string" },
+                  "signatures": { "$ref": "#/components/schemas/MutualSignatures" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Case settled" } }
+      }
+    },
+    "/arbitration/cases/{dispute_case}/feedback": {
+      "post": {
+        "tags": ["Arbitration"],
+        "summary": "Rate the evaluator after settlement (signed raw JSON payload)",
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "201": { "description": "Feedback created" } }
+      }
+    },
+    "/user": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get the authenticated merchant profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Merchant profile" }, "401": { "description": "Unauthenticated" } }
+      }
+    },
+    "/confirmation-policy": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get confirmation policy",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Confirmation policy", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfirmationPolicy" } } } } }
+      },
+      "put": {
+        "tags": ["Account"],
+        "summary": "Update confirmation policy",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfirmationPolicy" } } } },
+        "responses": { "200": { "description": "Updated policy" } }
+      }
+    },
+    "/default-store": {
+      "put": {
+        "tags": ["Account"],
+        "summary": "Set the merchant's default store",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["store"], "properties": { "store": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Updated default store" } }
+      }
+    },
+    "/currencies": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "List supported currencies",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Currencies" } }
+      }
+    },
+    "/countries": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "List supported countries",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Countries" } }
+      }
+    },
+    "/media": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Upload a media file (up to 110 MB)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "width": { "type": ["integer", "null"], "minimum": 0 },
+                  "height": { "type": ["integer", "null"], "minimum": 0 },
+                  "duration": { "type": ["number", "null"], "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Uploaded media" } }
+      }
+    },
+    "/media/{media}": {
+      "delete": {
+        "tags": ["Account"],
+        "summary": "Delete a media file",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/media" }],
+        "responses": { "204": { "description": "Deleted" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/api-keys": {
+      "get": {
+        "tags": ["API Keys"],
+        "summary": "List API keys",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Paginated API keys" } }
+      },
+      "post": {
+        "tags": ["API Keys"],
+        "summary": "Create an API key (secret shown once)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "scopes"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "scopes": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/components/schemas/ApiScope" } },
+                  "expires_at": { "type": ["string", "null"], "format": "date-time" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "API key created with plain_text secret" } }
+      }
+    },
+    "/api-keys/{api_key}": {
+      "get": {
+        "tags": ["API Keys"],
+        "summary": "Get an API key",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/api_key" }],
+        "responses": { "200": { "description": "API key" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["API Keys"],
+        "summary": "Revoke an API key",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/api_key" }],
+        "responses": { "204": { "description": "Revoked" } }
+      }
+    },
+    "/api-keys/{api_key}/rotation": {
+      "post": {
+        "tags": ["API Keys"],
+        "summary": "Rotate an API key secret",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/api_key" }],
+        "responses": { "201": { "description": "New secret issued" } }
+      }
+    },
+    "/stores": {
+      "get": {
+        "tags": ["Stores"],
+        "summary": "List merchant stores",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Stores" } }
+      },
+      "post": {
+        "tags": ["Stores"],
+        "summary": "Create a store",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "slug"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Store created" } }
+      }
+    },
+    "/stores/{store}": {
+      "get": {
+        "tags": ["Stores"],
+        "summary": "Get a store",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Store details" }, "404": { "description": "Not found" } }
+      },
+      "put": {
+        "tags": ["Stores"],
+        "summary": "Update a store",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "status": { "$ref": "#/components/schemas/StoreStatus" },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated store" } }
+      },
+      "patch": {
+        "tags": ["Stores"],
+        "summary": "Partially update a store",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "status": { "$ref": "#/components/schemas/StoreStatus" },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated store" } }
+      }
+    },
+    "/stores/{store}/overview": {
+      "get": {
+        "tags": ["Stores"],
+        "summary": "Get store dashboard overview",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Overview metrics" } }
+      }
+    },
+    "/stores/{store}/setup": {
+      "get": {
+        "tags": ["Stores"],
+        "summary": "Get store payout setup and config commitment",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Store setup" } }
+      },
+      "put": {
+        "tags": ["Stores"],
+        "summary": "Update store payout, tax, split, redirect, and webhook setup",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "main_address": { "type": "string" },
+                  "tax_enabled": { "type": "boolean" },
+                  "tax_address": { "type": ["string", "null"] },
+                  "tax_percentage": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+                  "split_enabled": { "type": "boolean" },
+                  "splits": { "type": "array", "maxItems": 5, "items": { "$ref": "#/components/schemas/Split" } },
+                  "redirect_url": { "type": ["string", "null"], "format": "uri", "maxLength": 255 },
+                  "webhook_url": { "type": ["string", "null"], "format": "uri", "maxLength": 255 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated setup" } }
+      }
+    },
+    "/stores/{store}/setup/import": {
+      "post": {
+        "tags": ["Stores"],
+        "summary": "Copy setup sections from another store owned by the same merchant",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["from"],
+                "properties": {
+                  "from": { "type": "string" },
+                  "sections": { "type": ["array", "null"], "items": { "type": "string", "enum": ["payout", "tax", "split", "redirects", "webhook"] } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Imported setup" } }
+      }
+    },
+    "/stores/{store}/regional-pricing": {
+      "get": {
+        "tags": ["Stores"],
+        "summary": "Get regional pricing policy",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Regional pricing" } }
+      },
+      "put": {
+        "tags": ["Stores"],
+        "summary": "Update regional pricing policy",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fallback_policy"],
+                "properties": {
+                  "fallback_policy": { "$ref": "#/components/schemas/FallbackPolicy" },
+                  "sellable_countries": { "type": "array", "maxItems": 250, "uniqueItems": true, "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated regional pricing" } }
+      }
+    },
+    "/stores/{store}/invoices": {
+      "get": {
+        "tags": ["Invoices"],
+        "summary": "List store invoices",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/InvoiceStatus" } },
+          { "name": "from_payment_link", "in": "query", "schema": { "type": "boolean" } },
+          { "$ref": "#/components/parameters/search" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["amount", "status", "created_at"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated invoices" } }
+      },
+      "post": {
+        "tags": ["Invoices"],
+        "summary": "Create an invoice",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                  "external_id": { "type": ["string", "null"] },
+                  "items": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/NewItem" } },
+                  "fee_delegation": { "$ref": "#/components/schemas/FeeDelegation" },
+                  "country_code": { "type": ["string", "null"], "minLength": 2, "maxLength": 2 },
+                  "metadata": { "type": ["object", "null"] },
+                  "expires_at": { "type": ["string", "null"], "format": "date-time" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Invoice created" } }
+      }
+    },
+    "/stores/{store}/invoices/{invoice}": {
+      "get": {
+        "tags": ["Invoices"],
+        "summary": "Get an invoice with payment summary",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Invoice details" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["Invoices"],
+        "summary": "Cancel an unpaid invoice",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/invoice" }],
+        "responses": { "204": { "description": "Cancelled" } }
+      }
+    },
+    "/stores/{store}/payment-links": {
+      "get": {
+        "tags": ["Payment Links"],
+        "summary": "List payment links",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/LinkStatus" } },
+          { "$ref": "#/components/parameters/search" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["amount", "title", "created_at"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated payment links" } }
+      },
+      "post": {
+        "tags": ["Payment Links"],
+        "summary": "Create a payment link",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "amount"],
+                "properties": {
+                  "title": { "type": "string", "maxLength": 255 },
+                  "amount": { "type": "integer", "minimum": 1 },
+                  "fee_delegation": { "$ref": "#/components/schemas/FeeDelegation" },
+                  "country_code": { "type": ["string", "null"], "minLength": 2, "maxLength": 2 },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Payment link created" } }
+      }
+    },
+    "/stores/{store}/payment-links/{payment_link}": {
+      "get": {
+        "tags": ["Payment Links"],
+        "summary": "Get a payment link",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/payment_link" }],
+        "responses": { "200": { "description": "Payment link" } }
+      },
+      "put": {
+        "tags": ["Payment Links"],
+        "summary": "Enable or disable a payment link",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/payment_link" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "$ref": "#/components/schemas/LinkStatus" } } } } }
+        },
+        "responses": { "200": { "description": "Updated payment link" } }
+      },
+      "patch": {
+        "tags": ["Payment Links"],
+        "summary": "Enable or disable a payment link",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/payment_link" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "$ref": "#/components/schemas/LinkStatus" } } } } }
+        },
+        "responses": { "200": { "description": "Updated payment link" } }
+      }
+    },
+    "/stores/{store}/subscription-plans": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "List subscription plans",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/PlanStatus" } },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated plans" } }
+      },
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Create a subscription plan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "amount", "interval_unit", "interval_count"],
+                "properties": {
+                  "external_id": { "type": ["string", "null"] },
+                  "name": { "type": "string", "maxLength": 255 },
+                  "description": { "type": ["string", "null"], "maxLength": 2000 },
+                  "amount": { "type": "integer", "minimum": 1 },
+                  "interval_unit": { "$ref": "#/components/schemas/IntervalUnit" },
+                  "interval_count": { "type": "integer", "minimum": 1, "maximum": 365 },
+                  "invoice_expires_in_seconds": { "type": "integer", "minimum": 60, "maximum": 900 },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Plan created" } }
+      }
+    },
+    "/stores/{store}/subscription-plans/{subscription_plan}": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "Get a subscription plan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_plan" }],
+        "responses": { "200": { "description": "Plan" } }
+      },
+      "put": {
+        "tags": ["Subscriptions"],
+        "summary": "Update a subscription plan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_plan" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "200": { "description": "Updated plan" } }
+      },
+      "patch": {
+        "tags": ["Subscriptions"],
+        "summary": "Partially update a subscription plan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_plan" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "200": { "description": "Updated plan" } }
+      },
+      "delete": {
+        "tags": ["Subscriptions"],
+        "summary": "Archive a subscription plan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_plan" }],
+        "responses": { "204": { "description": "Archived" } }
+      }
+    },
+    "/stores/{store}/subscription-customers": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "List subscription customers",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "$ref": "#/components/parameters/search" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated customers" } }
+      },
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Create a subscription customer",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewCustomer" } } } },
+        "responses": { "201": { "description": "Customer created" } }
+      }
+    },
+    "/stores/{store}/subscription-customers/{subscription_customer}": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "Get a subscription customer",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_customer" }],
+        "responses": { "200": { "description": "Customer" } }
+      },
+      "put": {
+        "tags": ["Subscriptions"],
+        "summary": "Update a subscription customer",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_customer" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewCustomer" } } } },
+        "responses": { "200": { "description": "Updated customer" } }
+      },
+      "patch": {
+        "tags": ["Subscriptions"],
+        "summary": "Partially update a subscription customer",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription_customer" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewCustomer" } } } },
+        "responses": { "200": { "description": "Updated customer" } }
+      }
+    },
+    "/stores/{store}/subscriptions": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "List subscriptions",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/SubscriptionStatus" } },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated subscriptions" } }
+      },
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Create a subscription",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["plan"],
+                "properties": {
+                  "external_id": { "type": ["string", "null"] },
+                  "plan": { "type": "string" },
+                  "customer": { "type": ["string", "null"] },
+                  "new_customer": { "$ref": "#/components/schemas/NewCustomer" },
+                  "starts_at": { "type": ["string", "null"], "format": "date-time" },
+                  "metadata": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Subscription created" } }
+      }
+    },
+    "/stores/{store}/subscriptions/{subscription}": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "Get a subscription with customer and 20 latest periods",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription" }],
+        "responses": { "200": { "description": "Subscription details" } }
+      },
+      "put": {
+        "tags": ["Subscriptions"],
+        "summary": "Pause, resume, or cancel a subscription",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "$ref": "#/components/schemas/SubscriptionStatus" } } } } }
+        },
+        "responses": { "200": { "description": "Updated subscription" } }
+      },
+      "patch": {
+        "tags": ["Subscriptions"],
+        "summary": "Pause, resume, or cancel a subscription",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "$ref": "#/components/schemas/SubscriptionStatus" } } } } }
+        },
+        "responses": { "200": { "description": "Updated subscription" } }
+      }
+    },
+    "/stores/{store}/subscriptions/{subscription}/invoices": {
+      "get": {
+        "tags": ["Subscriptions"],
+        "summary": "List invoices for a subscription",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription" }],
+        "responses": { "200": { "description": "Paginated invoices" } }
+      },
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Re-bill the latest expired period",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/subscription" }],
+        "responses": { "201": { "description": "Invoice created" } }
+      }
+    },
+    "/stores/{store}/webhook-endpoints": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "List webhook endpoints",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Webhook endpoints" } }
+      },
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Create a webhook endpoint (signing secret shown once)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["url", "events"],
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "maxLength": 2048 },
+                  "events": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/components/schemas/WebhookEventType" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Endpoint created with secret" } }
+      }
+    },
+    "/stores/{store}/webhook-endpoints/{webhook_endpoint}": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "Get a webhook endpoint",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "responses": { "200": { "description": "Webhook endpoint" } }
+      },
+      "put": {
+        "tags": ["Webhooks"],
+        "summary": "Update a webhook endpoint",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "maxLength": 2048 },
+                  "events": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/components/schemas/WebhookEventType" } },
+                  "paused": { "type": ["boolean", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated endpoint" } }
+      },
+      "patch": {
+        "tags": ["Webhooks"],
+        "summary": "Partially update a webhook endpoint",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "maxLength": 2048 },
+                  "events": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/components/schemas/WebhookEventType" } },
+                  "paused": { "type": ["boolean", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated endpoint" } }
+      },
+      "delete": {
+        "tags": ["Webhooks"],
+        "summary": "Delete a webhook endpoint",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
+    "/stores/{store}/webhook-endpoints/{webhook_endpoint}/secret": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Rotate webhook endpoint signing secret",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "responses": { "201": { "description": "New secret issued" } }
+      }
+    },
+    "/stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Send a test event to a webhook endpoint",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_endpoint" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["event_type"],
+                "properties": {
+                  "event_type": { "$ref": "#/components/schemas/WebhookEventType" },
+                  "payload": { "type": ["object", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Test event queued" } }
+      }
+    },
+    "/stores/{store}/webhook-events": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "List webhook events",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "event_type", "in": "query", "schema": { "$ref": "#/components/schemas/WebhookEventType" } },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated webhook events" } }
+      }
+    },
+    "/stores/{store}/webhook-events/{webhook_event}": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "Get a webhook event",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_event" }],
+        "responses": { "200": { "description": "Webhook event" } }
+      }
+    },
+    "/stores/{store}/webhook-events/{webhook_event}/replays": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Replay an event to all subscribed endpoints",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_event" }],
+        "responses": { "201": { "description": "Replay deliveries created" } }
+      }
+    },
+    "/stores/{store}/webhook-deliveries": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "List webhook deliveries",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/store" },
+          { "name": "webhook_event_id", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "webhook_endpoint_id", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/DeliveryStatus" } },
+          { "name": "is_replay", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "event_type", "in": "query", "schema": { "$ref": "#/components/schemas/WebhookEventType" } },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated webhook deliveries" } }
+      }
+    },
+    "/stores/{store}/webhook-deliveries/{webhook_delivery}": {
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "Get a webhook delivery",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_delivery" }],
+        "responses": { "200": { "description": "Webhook delivery" } }
+      }
+    },
+    "/stores/{store}/webhook-deliveries/{webhook_delivery}/replays": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Replay a webhook delivery",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }, { "$ref": "#/components/parameters/webhook_delivery" }],
+        "responses": { "201": { "description": "Replay delivery created" } }
+      }
+    },
+    "/admin/overview": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get admin overview metrics",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Overview" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/admin/merchants": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List merchants",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/search" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["email", "paid_volume", "created_at"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated merchants" } }
+      }
+    },
+    "/admin/merchants/{user}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get a merchant",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/user" }],
+        "responses": { "200": { "description": "Merchant details" } }
+      }
+    },
+    "/admin/stores": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List stores across merchants",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/search" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/StoreStatus" } },
+          { "name": "merchant", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["name", "paid_volume", "created_at"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated stores" } }
+      }
+    },
+    "/admin/stores/{store}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get a store with owner and volume metrics",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/store" }],
+        "responses": { "200": { "description": "Store details" } }
+      }
+    },
+    "/admin/invoices": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List invoices across stores",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/search" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/InvoiceStatus" } },
+          { "name": "store", "in": "query", "schema": { "type": "string", "description": "Store public ID." } },
+          { "name": "merchant", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["amount", "status", "created_at"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated invoices" } }
+      }
+    },
+    "/admin/invoices/{invoice}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get an invoice",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Invoice details" } }
+      }
+    },
+    "/admin/disputes": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List dispute cases",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/search" },
+          { "name": "state", "in": "query", "schema": { "$ref": "#/components/schemas/CaseState" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["due", "opened"] } },
+          { "$ref": "#/components/parameters/ascending" },
+          { "$ref": "#/components/parameters/per_page" }
+        ],
+        "responses": { "200": { "description": "Paginated dispute cases" } }
+      }
+    },
+    "/admin/disputes/{dispute_case}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get a dispute case",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/dispute_case" }],
+        "responses": { "200": { "description": "Dispute case details" } }
+      }
+    },
+    "/admin/invoices/{invoice}/release-drafts": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Draft an arbitrated release transaction",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Release draft" } }
+      }
+    },
+    "/admin/invoices/{invoice}/releases": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Submit arbiter-signed release",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArbiterSignatures" } } } },
+        "responses": { "200": { "description": "Release result" } }
+      }
+    },
+    "/admin/invoices/{invoice}/refund-drafts": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Draft an arbitrated refund transaction",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Refund draft" } }
+      }
+    },
+    "/admin/invoices/{invoice}/refunds": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Submit arbiter-signed refund",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArbiterSignatures" } } } },
+        "responses": { "200": { "description": "Refund result" } }
+      }
+    },
+    "/internal/indexer-checkpoints": {
+      "get": {
+        "tags": ["Internal"],
+        "summary": "Get chain observer checkpoints",
+        "security": [{ "internalToken": [] }],
+        "responses": { "200": { "description": "Indexer checkpoints" }, "401": { "description": "Unauthorized" } }
+      }
+    },
+    "/internal/invoices/{invoice}/release-drafts": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Draft an arbitrated release transaction",
+        "security": [{ "internalToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Release draft" } }
+      }
+    },
+    "/internal/invoices/{invoice}/releases": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Submit arbiter-signed release",
+        "security": [{ "internalToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArbiterSignatures" } } } },
+        "responses": { "200": { "description": "Release result" } }
+      }
+    },
+    "/internal/invoices/{invoice}/refund-drafts": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Draft an arbitrated refund transaction",
+        "security": [{ "internalToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "responses": { "200": { "description": "Refund draft" } }
+      }
+    },
+    "/internal/invoices/{invoice}/refunds": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Submit arbiter-signed refund",
+        "security": [{ "internalToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/invoice" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArbiterSignatures" } } } },
+        "responses": { "200": { "description": "Refund result" } }
+      }
+    }
+  }
+}
