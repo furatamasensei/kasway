@@ -17,7 +17,7 @@ pub use arbitration::{
     EvaluatorFeedback, EvaluatorProfile, EvaluatorQuote, FeeKind, PartyRole, QuoteStatus,
 };
 pub use currency::{Currency, CurrencyKind};
-pub use invoice::{FeeDelegation, Invoice, InvoiceItem, InvoiceStatus};
+pub use invoice::{FeeDelegation, Invoice, InvoiceItem, InvoiceStatus, SettlementMode};
 pub use media::{Media, MediaKind, MediaPolicy};
 pub use oauth::{OAuthAuthorizationCode, OAuthClient, OAuthClientPolicy};
 pub use payment_intent::{

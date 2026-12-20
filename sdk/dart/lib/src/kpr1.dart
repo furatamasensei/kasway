@@ -420,24 +420,38 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
   final scriptHash = template['scriptHash']?.toString() ?? '';
   final isPendingFinalize = template['kind'] == 'refund_window_covenant' &&
       template['status'] == 'pending_finalize';
+  final isDirect = template['kind'] == 'direct_split' &&
+      template['status'] == 'ready';
   if (!approvedTemplateIds.contains(templateId)) {
     return Kpr1VerificationResult.invalid(
       'unsupported_template',
       'Template "$templateId" is not approved.',
     );
   }
-  if (!isPendingFinalize && !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
+  if (!isPendingFinalize &&
+      !isDirect &&
+      !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
     return const Kpr1VerificationResult.invalid(
       'script_hash_mismatch',
       'Intent template scriptHash is missing or malformed.',
     );
   }
-  if (isPendingFinalize && scriptHash.isNotEmpty &&
+  if ((isPendingFinalize || isDirect) &&
+      scriptHash.isNotEmpty &&
       !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
     return const Kpr1VerificationResult.invalid(
       'script_hash_mismatch',
       'Intent template scriptHash is malformed.',
     );
+  }
+  if (isDirect) {
+    final settlement = intent['settlement'];
+    if (settlement is! Map || settlement['mode'] != 'direct') {
+      return const Kpr1VerificationResult.invalid(
+        'invalid_settlement_mode',
+        'Direct split intent must declare settlement.mode == "direct".',
+      );
+    }
   }
 
   final rawOutputs = intent['outputs'];
@@ -496,6 +510,26 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
         'A pending_finalize intent has no scriptHash yet; verify the /finalization receipt first.',
       );
     }
+    if (isDirect && scriptHash.isEmpty) {
+      if (observedScriptHash != null) {
+        return const Kpr1VerificationResult.invalid(
+          'script_hash_mismatch',
+          'Direct split intents do not use a covenant scriptHash.',
+        );
+      }
+      if (observedOutputs == null) {
+        return const Kpr1VerificationResult.invalid(
+          'missing_full_output_data',
+          'observedOutputs is required.',
+        );
+      }
+      return verifyKpr1Outputs(
+        expectedScriptHash: '0' * 64,
+        observedScriptHash: '0' * 64,
+        intentOutputs: intentOutputs,
+        observedOutputs: observedOutputs,
+      );
+    }
     if (observedScriptHash == null) {
       return const Kpr1VerificationResult.invalid(
         'script_hash_mismatch',
@@ -517,6 +551,18 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
   }
 
   return const Kpr1VerificationResult.valid();
+}
+
+/// Returns `true` when [intent] uses a live `direct_split` KPR-1 template
+/// that pays merchant, tax/splits, and platform fee directly in one transaction.
+bool isDirectIntent(Map<String, Object?> intent) {
+  final template = intent['template'];
+  final settlement = intent['settlement'];
+  return template is Map &&
+      template['kind'] == 'direct_split' &&
+      template['status'] == 'ready' &&
+      settlement is Map &&
+      settlement['mode'] == 'direct';
 }
 
 /// Returns `true` when [intent] uses a live `pending_finalize` refund-window

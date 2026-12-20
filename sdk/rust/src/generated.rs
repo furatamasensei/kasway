@@ -67,6 +67,15 @@ pub enum FeeDelegation {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SettlementMode {
+    #[default]
+    #[serde(rename = "escrow")]
+    Escrow,
+    #[serde(rename = "direct")]
+    Direct,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StoreStatus {
     #[default]
     #[serde(rename = "active")]

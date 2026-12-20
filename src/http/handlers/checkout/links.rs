@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::invoices::details;
 use crate::actions::invoices::{self, NewInvoice, NewItem};
-use crate::models::{LinkStatus, PaymentLink, Store};
+use crate::models::{LinkStatus, PaymentLink, SettlementMode, Store};
 
 pub async fn show(payment_link: PaymentLink) -> laravel::Result<Json<Value>> {
     let link = open(payment_link).await?;
@@ -44,6 +44,7 @@ pub async fn store(payment_link: PaymentLink) -> laravel::Result<Created<Value>>
                 image_url: None,
             }],
             fee_delegation: link.fee_delegation,
+            settlement_mode: SettlementMode::Escrow,
             country_code: link.country_code.clone(),
             metadata: Some(metadata),
             expires_at: None,
