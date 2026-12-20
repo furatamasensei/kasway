@@ -15,6 +15,7 @@ pub mod price;
 pub mod register;
 pub mod settlements;
 pub mod signing_keys;
+pub mod site;
 pub mod social;
 pub mod stores;
 pub mod tokens;

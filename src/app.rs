@@ -6,6 +6,7 @@ use serde_json::json;
 
 use crate::actions::arbitration::ArbitrationError;
 use crate::config::kasway;
+use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
 use crate::support::CheckoutError;
@@ -23,6 +24,9 @@ pub fn configure() -> ApplicationBuilder {
             routing.web(routes::web::routes).api(routes::api::routes).health("/up");
         })
         .with_middleware(|middleware, _| {
+            middleware.web(|web| {
+                web.append(laravel::inertia::middleware(HandleInertiaRequests));
+            });
             middleware.api(|api| {
                 api.append(Timeout::after(30.seconds()));
             });

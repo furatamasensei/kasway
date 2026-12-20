@@ -1,10 +1,21 @@
 use laravel::auth::Auth;
 use laravel::config::Section;
 use laravel::http::{Next, Request, Response, middleware};
+use laravel::inertia::{self, Props, props};
 
 use crate::config::kasway::Access;
 use crate::models::{Store, StorePolicy, User};
 use crate::support::canonical;
+
+pub struct HandleInertiaRequests;
+
+impl inertia::Middleware for HandleInertiaRequests {
+    async fn share(&self, _request: &Request) -> laravel::Result<Props> {
+        Ok(props! {
+            app_name => laravel::config().app.name.clone(),
+        })
+    }
+}
 
 /// Guards everything under `/stores/{store}`, so no handler there can forget to check the owner.
 #[middleware]

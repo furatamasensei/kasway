@@ -1,9 +1,38 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{docs, social};
+use crate::http::handlers::{docs, site, social};
 
 pub fn routes(route: &mut Router) {
-    route.get("/docs", docs::show);
+    route.get("/", site::home);
+    route.get("/pricing", site::pricing);
+    route.get("/developer", site::developer);
+    route.get("/community", site::community);
+    route.get("/resources", site::resources);
+    route.get("/support", site::support);
+    route.get("/terms", site::terms);
+    route.get("/privacy", site::privacy);
+    route.get("/access", site::access);
+    route.get("/maintenance", site::maintenance);
+
+    route.prefix("/products").group(|route| {
+        route.get("/", site::products_index);
+        route.get("/checkout", site::products_checkout);
+        route.get("/payment-links", site::products_payment_links);
+        route.get("/pos", site::products_pos);
+        route.get("/kpr1-wallet", site::products_kpr1_wallet);
+    });
+
+    route.get("/blog", site::blog_index);
+    route.get("/blog/{slug}", site::blog_show);
+
+    route.get("/docs", site::docs_redirect);
+    route.get("/api-reference", docs::show);
+
+    route.get("/en", site::docs_en_root);
+    route.get("/en/{*slug}", site::docs_en);
+    route.get("/id", site::docs_id_root);
+    route.get("/id/{*slug}", site::docs_id);
+
     route.get("/auth/google", social::redirect);
     route.get("/auth/google/callback", social::callback);
 

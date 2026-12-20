@@ -27,10 +27,18 @@ async fn serves_openapi_spec(app: Application) {
 }
 
 #[laravel::test(app = kasway)]
-async fn serves_scalar_docs(app: Application) {
-    app.get("/docs")
+async fn serves_scalar_docs_at_api_reference(app: Application) {
+    app.get("/api-reference")
         .await
         .assert_ok()
         .assert_see("@scalar/api-reference")
         .assert_see("/api/openapi.json");
+}
+
+#[laravel::test(app = kasway)]
+async fn redirects_docs_to_english_introduction(app: Application) {
+    app.get("/docs")
+        .await
+        .assert_redirect()
+        .assert_header("location", "/en/getting-started/introduction");
 }

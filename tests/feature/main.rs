@@ -4,6 +4,7 @@ mod arbitration;
 mod billing;
 mod checkout;
 mod docs;
+mod site;
 mod stores;
 mod support;
 mod webhooks;
