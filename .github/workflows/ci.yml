@@ -126,6 +126,11 @@ jobs:
                     tar -xzf /tmp/kasway-bundle.tar.gz -C /home/kasway/src/kasway
                     rm -f /tmp/kasway-bundle.tar.gz
                     sudo install -o root -g root -m 755 /home/kasway/src/kasway/target/release/kasway /opt/kasway/kasway
+                    for dir in public bootstrap resources content; do
+                      sudo rm -rf "/var/lib/kasway/$dir"
+                      sudo cp -a "/home/kasway/src/kasway/$dir" "/var/lib/kasway/$dir"
+                      sudo chown -R kasway:kasway "/var/lib/kasway/$dir"
+                    done
                     sudo bash -c "
                       set -euo pipefail
                       set -a
@@ -142,5 +147,6 @@ jobs:
             - name: Smoke check
               run: |
                   curl -fsS -o /dev/null https://api-sandbox.kasway.xyz/up
+                  curl -fsS -o /dev/null https://api-sandbox.kasway.xyz/sign-in
                   curl -fsS -o /dev/null https://api-sandbox.kasway.xyz/api/openapi.json
                   curl -fsS -o /dev/null https://api-sandbox.kasway.xyz/docs
