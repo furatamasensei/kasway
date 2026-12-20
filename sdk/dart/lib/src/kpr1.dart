@@ -418,16 +418,25 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
   }
   final templateId = template['id']?.toString() ?? '';
   final scriptHash = template['scriptHash']?.toString() ?? '';
+  final isPendingFinalize = template['kind'] == 'refund_window_covenant' &&
+      template['status'] == 'pending_finalize';
   if (!approvedTemplateIds.contains(templateId)) {
     return Kpr1VerificationResult.invalid(
       'unsupported_template',
       'Template "$templateId" is not approved.',
     );
   }
-  if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
+  if (!isPendingFinalize && !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
     return const Kpr1VerificationResult.invalid(
       'script_hash_mismatch',
       'Intent template scriptHash is missing or malformed.',
+    );
+  }
+  if (isPendingFinalize && scriptHash.isNotEmpty &&
+      !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(scriptHash)) {
+    return const Kpr1VerificationResult.invalid(
+      'script_hash_mismatch',
+      'Intent template scriptHash is malformed.',
     );
   }
 
@@ -481,6 +490,12 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
   }
 
   if (observedScriptHash != null || observedOutputs != null) {
+    if (isPendingFinalize && scriptHash.isEmpty) {
+      return const Kpr1VerificationResult.invalid(
+        'pending_finalize_requires_receipt',
+        'A pending_finalize intent has no scriptHash yet; verify the /finalization receipt first.',
+      );
+    }
     if (observedScriptHash == null) {
       return const Kpr1VerificationResult.invalid(
         'script_hash_mismatch',
@@ -499,6 +514,141 @@ Future<Kpr1VerificationResult> verifyKpr1Intent(
       intentOutputs: intentOutputs,
       observedOutputs: observedOutputs,
     );
+  }
+
+  return const Kpr1VerificationResult.valid();
+}
+
+/// Returns `true` when [intent] uses a live `pending_finalize` refund-window
+/// covenant template whose script hash is issued by `/finalization`.
+bool isPendingFinalizeIntent(Map<String, Object?> intent) {
+  final template = intent['template'];
+  return template is Map &&
+      template['kind'] == 'refund_window_covenant' &&
+      template['status'] == 'pending_finalize';
+}
+
+/// Verifies the signed receipt returned by `POST /api/checkout/invoices/{invoice}/finalization`.
+///
+/// Confirms Ed25519 signature integrity, escrow address, covenant state, that
+/// `refundAddress` belongs to this wallet, amount/expiry binding (when passed),
+/// and required `protocol` metadata (`escrow_v2` or `escrow_v3`).
+Future<Kpr1VerificationResult> verifyFinalizationReceipt(
+  Map<String, Object?> receipt, {
+  required String publicKeyPemOrBase64,
+  String? expectedKeyId,
+  required String expectedRefundAddress,
+  String? expectedAmountSompi,
+  int? expectedExpiryTs,
+  Set<String> approvedProtocolVersions = const {'escrow_v2', 'escrow_v3'},
+  Set<String> allowedStates = const {'awaiting_funding'},
+}) async {
+  final sigValid = await verifyIntentSignature(
+    receipt,
+    publicKeyPemOrBase64: publicKeyPemOrBase64,
+    expectedKeyId: expectedKeyId,
+  );
+  if (!sigValid) {
+    return const Kpr1VerificationResult.invalid(
+      'invalid_signature',
+      'Finalization receipt Ed25519 signature verification failed.',
+    );
+  }
+
+  final covenantAddress = receipt['covenantAddress'];
+  if (covenantAddress is! String || covenantAddress.trim().isEmpty) {
+    return const Kpr1VerificationResult.invalid(
+      'missing_covenant_address',
+      'Finalization receipt is missing covenantAddress.',
+    );
+  }
+
+  final covenantState = receipt['covenantState'];
+  if (covenantState is! String || !allowedStates.contains(covenantState)) {
+    return const Kpr1VerificationResult.invalid(
+      'invalid_covenant_state',
+      'Finalization receipt covenantState is not payable.',
+    );
+  }
+
+  final refundAddress = receipt['refundAddress'];
+  if (refundAddress is! String || refundAddress.trim() != expectedRefundAddress.trim()) {
+    return const Kpr1VerificationResult.invalid(
+      'refund_address_mismatch',
+      'Finalization receipt refundAddress does not match this wallet.',
+    );
+  }
+
+  final rawAmount = receipt['amountSompi'];
+  final amount = rawAmount is String
+      ? BigInt.tryParse(rawAmount)
+      : (rawAmount is int ? BigInt.from(rawAmount) : null);
+  if (amount == null || amount < BigInt.zero) {
+    return const Kpr1VerificationResult.invalid(
+      'amount_mismatch',
+      'Finalization receipt amountSompi is missing or invalid.',
+    );
+  }
+  if (expectedAmountSompi != null) {
+    final expected = BigInt.tryParse(expectedAmountSompi.trim());
+    if (expected == null || amount != expected) {
+      return const Kpr1VerificationResult.invalid(
+        'amount_mismatch',
+        'Finalization receipt amountSompi does not match expected amount.',
+      );
+    }
+  }
+
+  final expiryTs = receipt['expiryTs'];
+  if (expiryTs is! int || expiryTs <= 0) {
+    return const Kpr1VerificationResult.invalid(
+      'expiry_mismatch',
+      'Finalization receipt expiryTs is missing or invalid.',
+    );
+  }
+  if (expectedExpiryTs != null && expiryTs != expectedExpiryTs) {
+    return const Kpr1VerificationResult.invalid(
+      'expiry_mismatch',
+      'Finalization receipt expiryTs does not match expected expiry.',
+    );
+  }
+
+  final protocol = receipt['protocol'];
+  if (protocol is! Map) {
+    return const Kpr1VerificationResult.invalid(
+      'missing_protocol',
+      'Finalization receipt is missing protocol metadata.',
+    );
+  }
+  final version = protocol['version']?.toString() ?? '';
+  if (!approvedProtocolVersions.contains(version)) {
+    return Kpr1VerificationResult.invalid(
+      'unsupported_protocol_version',
+      'Protocol version "$version" is not approved.',
+    );
+  }
+  final redeemScript = protocol['redeemScript'];
+  if (redeemScript is! String || redeemScript.trim().isEmpty) {
+    return const Kpr1VerificationResult.invalid(
+      'missing_redeem_script',
+      'Finalization receipt protocol is missing redeemScript.',
+    );
+  }
+  if (version == 'escrow_v3') {
+    final disputeAddr = protocol['disputeCovenantAddress'];
+    final disputeScriptHash = protocol['disputeScriptHash'];
+    final disputeRedeemScript = protocol['disputeRedeemScript'];
+    if (disputeAddr is! String ||
+        disputeAddr.trim().isEmpty ||
+        disputeScriptHash is! String ||
+        !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(disputeScriptHash) ||
+        disputeRedeemScript is! String ||
+        disputeRedeemScript.trim().isEmpty) {
+      return const Kpr1VerificationResult.invalid(
+        'invalid_protocol_metadata',
+        'escrow_v3 receipt is missing required dispute covenant metadata.',
+      );
+    }
   }
 
   return const Kpr1VerificationResult.valid();
