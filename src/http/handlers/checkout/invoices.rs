@@ -2,7 +2,8 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::{intents, invoices};
-use crate::models::{Invoice, PaymentIntent, Store};
+use crate::jobs::ObservePayments;
+use crate::models::{CovenantState, IntentStatus, Invoice, PaymentIntent, Store};
 use crate::rules::KaspaAddress;
 
 #[laravel::input]
@@ -35,8 +36,22 @@ pub async fn finalize(invoice: Invoice, Valid(input): Valid<Finalization>) -> la
 
 pub async fn pay(invoice: Invoice, Valid(input): Valid<Payment>) -> laravel::Result<Json<PaymentIntent>> {
     let arrived_at = laravel::now().timestamp();
+    let intent = intents::submit(&invoice, &input.tx_id, arrived_at).await?;
 
-    Ok(Json(intents::submit(&invoice, &input.tx_id, arrived_at).await?))
+    if intent.status == IntentStatus::Submitted && intent.covenant_state == CovenantState::AwaitingFunding {
+        for delay_secs in [0_i64, 2, 4] {
+            let result = if delay_secs == 0 {
+                ObservePayments.dispatch().await
+            } else {
+                ObservePayments.dispatch().delay(delay_secs.seconds()).await
+            };
+            if let Err(error) = result {
+                laravel::report(error);
+            }
+        }
+    }
+
+    Ok(Json(intent))
 }
 
 /// An invoice as its customer sees it.
