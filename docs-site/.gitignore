@@ -1,6 +1,0 @@
-src/en/
-src/id/
-src/.vitepress/cache/
-src/.vitepress/dist/
-src/.vitepress/sidebar.generated.json
-node_modules/
