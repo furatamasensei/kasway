@@ -1,5 +1,5 @@
-node_modules/
-.nuxt/
-.output/
-content/
-.data/
+/node_modules/
+/.nuxt/
+/.output/
+/content/
+/.data/
