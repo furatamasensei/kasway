@@ -58,7 +58,10 @@ export function useKaswayApi() {
 
   const isAuthenticated = computed(() => token.value.length > 0);
   const activeStore = computed(
-    () => stores.value.find((s) => String(s.id) === activeStoreId.value) ?? stores.value[0] ?? null,
+    () =>
+      stores.value.find((s) => String(s.public_id ?? s.id) === activeStoreId.value) ??
+      stores.value[0] ??
+      null,
   );
 
   function setToken(nextToken: string) {
@@ -140,8 +143,8 @@ export function useKaswayApi() {
       currentUser.value = userRes?.user ?? userRes ?? null;
       const list = extractList(storesRes);
       stores.value = list;
-      if (list.length > 0 && !list.some((s) => String(s.id) === activeStoreId.value)) {
-        const defaultId = String(currentUser.value?.default_store_id ?? list[0].id);
+      if (list.length > 0 && !list.some((s) => String(s.public_id ?? s.id) === activeStoreId.value)) {
+        const defaultId = String(currentUser.value?.default_store_id ?? list[0].public_id ?? list[0].id);
         setActiveStoreId(defaultId);
       }
       return true;

@@ -84,8 +84,8 @@ onMounted(async () => {
           class="w-full rounded-full border border-border bg-background/80 px-4 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
           @change="onStoreChange"
         >
-          <option v-for="store in stores" :key="store.id" :value="String(store.id)">
-            {{ store.name || store.slug || store.id }}
+          <option v-for="store in stores" :key="store.public_id || store.id" :value="String(store.public_id || store.id)">
+            {{ store.name || store.slug || store.public_id || store.id }}
           </option>
         </select>
       </div>
@@ -164,8 +164,8 @@ onMounted(async () => {
             class="w-full rounded-full border border-border bg-background px-4 py-2 text-xs"
             @change="onStoreChange"
           >
-            <option v-for="store in stores" :key="store.id" :value="String(store.id)">
-              {{ store.name || store.slug || store.id }}
+            <option v-for="store in stores" :key="store.public_id || store.id" :value="String(store.public_id || store.id)">
+              {{ store.name || store.slug || store.public_id || store.id }}
             </option>
           </select>
         </div>

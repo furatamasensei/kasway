@@ -27,7 +27,7 @@ async function createStore() {
     description.value = "";
     dialogOpen.value = false;
     await loadContext(true);
-    if (created?.id) setActiveStoreId(String(created.id));
+    if (created?.public_id || created?.id) setActiveStoreId(String(created.public_id || created.id));
     message.value = "Store created.";
   } catch (err: any) {
     error.value = err?.message || "Failed to create store.";
@@ -125,17 +125,17 @@ onMounted(() => loadContext(true));
       <div class="grid gap-4 sm:grid-cols-2">
         <div
           v-for="store in stores"
-          :key="store.id"
+          :key="store.public_id || store.id"
           class="rounded-xl border p-5"
-          :class="String(store.id) === activeStoreId ? 'border-primary bg-card' : 'border-border bg-card/60'"
+          :class="String(store.public_id || store.id) === activeStoreId ? 'border-primary bg-card' : 'border-border bg-card/60'"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="font-semibold">{{ store.name }}</h3>
-              <p class="mt-1 font-mono text-xs text-muted-foreground">{{ store.id }}</p>
+              <p class="mt-1 font-mono text-xs text-muted-foreground">{{ store.public_id || store.id }}</p>
             </div>
             <span
-              v-if="String(store.id) === activeStoreId"
+              v-if="String(store.public_id || store.id) === activeStoreId"
               class="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary"
             >
               Active
@@ -146,14 +146,14 @@ onMounted(() => loadContext(true));
             <button
               type="button"
               class="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent"
-              @click="makeDefault(String(store.id))"
+              @click="makeDefault(String(store.public_id || store.id))"
             >
               Set Active / Default
             </button>
             <Link
               href="/dashboard/stores/setup"
               class="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent"
-              @click="setActiveStoreId(String(store.id))"
+              @click="setActiveStoreId(String(store.public_id || store.id))"
             >
               Configure Setup
             </Link>
