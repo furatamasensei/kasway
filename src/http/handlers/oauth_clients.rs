@@ -102,7 +102,7 @@ pub async fn update(
     user.authorize(OAuthClientPolicy::manage, &oauth_client).await?;
 
     if let Some(redirect_uris) = input.redirect_uris.present() {
-        ensure_valid_redirect_uris(&redirect_uris)?;
+        ensure_valid_redirect_uris(redirect_uris)?;
         update!(oauth_client { redirect_uris }).await?;
     }
 

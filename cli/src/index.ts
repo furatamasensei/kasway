@@ -7,11 +7,13 @@ import { formatOutput } from "./format.js";
 interface ParsedArgs {
   positionals: string[];
   flags: Record<string, string | boolean>;
+  multiFlags: Record<string, string[]>;
 }
 
 function parseArgs(argv: string[]): ParsedArgs {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
+  const multiFlags: Record<string, string[]> = {};
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -22,12 +24,16 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (arg.startsWith("--")) {
       const eq = arg.indexOf("=");
       if (eq !== -1) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
+        const key = arg.slice(2, eq);
+        const value = arg.slice(eq + 1);
+        flags[key] = value;
+        (multiFlags[key] ??= []).push(value);
       } else {
         const key = arg.slice(2);
         const next = argv[i + 1];
         if (next !== undefined && !next.startsWith("--")) {
           flags[key] = next;
+          (multiFlags[key] ??= []).push(next);
           i += 1;
         } else {
           flags[key] = true;
@@ -40,7 +46,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     }
   }
 
-  return { positionals, flags };
+  return { positionals, flags, multiFlags };
 }
 
 function parseJsonFlag(value: string | boolean | undefined, flagName: string): any {
@@ -57,6 +63,13 @@ function parseJsonFlag(value: string | boolean | undefined, flagName: string): a
 function flagString(flags: Record<string, string | boolean>, name: string): string | undefined {
   const v = flags[name];
   return typeof v === "string" ? v : undefined;
+}
+
+function flagList(multiFlags: Record<string, string[]>, name: string): string[] {
+  return (multiFlags[name] ?? [])
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
 }
 
 function printHelp(): void {
@@ -98,6 +111,11 @@ Developer:
   api-keys create --name NAME --scopes scope1,scope2
   api-keys rotate <KEY_ID>
   api-keys revoke <KEY_ID>
+  oauth-clients list
+  oauth-clients create --name NAME --redirect-uri URL [--redirect-uri URL...]
+  oauth-clients get <CLIENT_ID>
+  oauth-clients update <CLIENT_ID> [--name NAME] [--redirect-uri URL...]
+  oauth-clients revoke <CLIENT_ID>
   webhooks list|events|deliveries [--store ID]
   webhooks create --url HTTPS_URL --events ev1,ev2 [--store ID]
   webhooks rotate-secret <ENDPOINT_ID> [--store ID]
@@ -117,7 +135,7 @@ Global options:
 }
 
 async function run(): Promise<{ cmd: string; sub?: string; result: any } | null> {
-  const { positionals, flags } = parseArgs(process.argv.slice(2));
+  const { positionals, flags, multiFlags } = parseArgs(process.argv.slice(2));
   if (flags.help || positionals.length === 0) {
     printHelp();
     return null;
@@ -331,6 +349,46 @@ async function run(): Promise<{ cmd: string; sub?: string; result: any } | null>
       }
       if (sub === "revoke" && arg1) {
         return wrap(await apiRequest(`/api-keys/${arg1}`, { method: "DELETE" }));
+      }
+      break;
+    }
+
+    case "oauth-clients": {
+      if (sub === "list" || !sub) return wrap(await apiRequest("/oauth-clients"));
+      if (sub === "create") {
+        const name = flagString(flags, "name");
+        const redirect_uris = flagList(multiFlags, "redirect-uri");
+        if (!name || redirect_uris.length === 0) {
+          throw new CliError("Provide --name <name> --redirect-uri <url>.");
+        }
+        return wrap(
+          await apiRequest("/oauth-clients", {
+            method: "POST",
+            body: { name, redirect_uris },
+          }),
+        );
+      }
+      if (sub === "get" && arg1) {
+        return wrap(await apiRequest(`/oauth-clients/${arg1}`));
+      }
+      if (sub === "update" && arg1) {
+        const body: Record<string, unknown> = {};
+        const name = flagString(flags, "name");
+        const redirect_uris = flagList(multiFlags, "redirect-uri");
+        if (name) body.name = name;
+        if (redirect_uris.length > 0) body.redirect_uris = redirect_uris;
+        if (Object.keys(body).length === 0) {
+          throw new CliError("Provide --name <name> and/or --redirect-uri <url>.");
+        }
+        return wrap(
+          await apiRequest(`/oauth-clients/${arg1}`, {
+            method: "PUT",
+            body,
+          }),
+        );
+      }
+      if (sub === "revoke" && arg1) {
+        return wrap(await apiRequest(`/oauth-clients/${arg1}`, { method: "DELETE" }));
       }
       break;
     }
