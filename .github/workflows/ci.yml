@@ -160,7 +160,7 @@ jobs:
                       cd /var/lib/kasway
                       sudo -u kasway -E /opt/kasway/kasway migrate --force
                     "
-                    sudo systemctl restart kasway.service
+                    sudo systemctl restart kasway.service kasway-schedule.service kasway-worker.service
                     sleep 3
                     curl -fsS -o /dev/null http://127.0.0.1:8080/up
                   '
