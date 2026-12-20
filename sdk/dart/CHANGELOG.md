@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Merge pull request #9 from furatamasensei/fix/dart-sdk-pending-finalize
+
 ## 0.2.1
 
 - Match required KPR-1 outputs 1-to-1 in `verifyKpr1Outputs` to prevent duplicate-output bypass.
