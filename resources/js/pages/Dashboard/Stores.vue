@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { Head, Link } from "@inertiajs/vue3";
+import { PlusIcon } from "lucide-vue-next";
+import AppDialog from "@/components/AppDialog.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useKaswayApi } from "@/composables/useKaswayApi";
 
 const { stores, activeStoreId, setActiveStoreId, apiFetch, loadContext } = useKaswayApi();
+const dialogOpen = ref(false);
 const name = ref("");
 const description = ref("");
 const loading = ref(false);
@@ -22,6 +25,7 @@ async function createStore() {
     });
     name.value = "";
     description.value = "";
+    dialogOpen.value = false;
     await loadContext(true);
     if (created?.id) setActiveStoreId(String(created.id));
     message.value = "Store created.";
@@ -51,33 +55,72 @@ onMounted(() => loadContext(true));
   <Head><title>Stores | Kasway Dashboard</title></Head>
   <DashboardLayout title="Stores">
     <div class="space-y-6">
-      <div class="rounded-xl border border-border bg-card p-6">
-        <h2 class="text-base font-semibold">Create Store</h2>
-        <form class="mt-4 grid gap-4 sm:grid-cols-3" @submit.prevent="createStore">
-          <input
-            v-model="name"
-            type="text"
-            required
-            placeholder="Store name"
-            class="rounded-lg border border-border bg-background px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            v-model="description"
-            type="text"
-            placeholder="Description (optional)"
-            class="rounded-lg border border-border bg-background px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <button
-            type="submit"
-            :disabled="loading"
-            class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {{ loading ? "Creating..." : "Create Store" }}
-          </button>
-        </form>
-        <p v-if="error" class="mt-3 text-sm text-destructive">{{ error }}</p>
-        <p v-if="message" class="mt-3 text-sm text-primary">{{ message }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-muted-foreground">Manage your merchant stores and choose which one is active.</p>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          @click="dialogOpen = true"
+        >
+          <PlusIcon class="size-4" />
+          <span>Create Store</span>
+        </button>
       </div>
+
+      <p v-if="error && !dialogOpen" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="message" class="text-sm text-primary">{{ message }}</p>
+
+      <AppDialog
+        v-model:open="dialogOpen"
+        title="Create Store"
+        description="Add a new store to isolate invoices, payment links, and webhooks."
+        max-width="max-w-lg"
+      >
+        <form class="space-y-4" @submit.prevent="createStore">
+          <div>
+            <label for="store-name" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Store name
+            </label>
+            <input
+              id="store-name"
+              v-model="name"
+              type="text"
+              required
+              placeholder="Acme Shop"
+              class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="store-desc" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Description (optional)
+            </label>
+            <input
+              id="store-desc"
+              v-model="description"
+              type="text"
+              placeholder="Online storefront"
+              class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+          </div>
+          <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              class="rounded-full border border-border px-4 py-2 text-sm hover:bg-accent"
+              @click="dialogOpen = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="loading"
+              class="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {{ loading ? "Creating..." : "Create Store" }}
+            </button>
+          </div>
+        </form>
+      </AppDialog>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div

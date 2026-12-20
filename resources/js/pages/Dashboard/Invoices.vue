@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { Head } from "@inertiajs/vue3";
+import { PlusIcon } from "lucide-vue-next";
+import AppDialog from "@/components/AppDialog.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useKaswayApi } from "@/composables/useKaswayApi";
 
 const { activeStoreId, apiFetch, extractList } = useKaswayApi();
 const invoices = ref<Array<Record<string, any>>>([]);
+const dialogOpen = ref(false);
 const loading = ref(false);
 const creating = ref(false);
 const statusFilter = ref("");
@@ -55,6 +58,7 @@ async function createInvoice() {
     itemName.value = "";
     itemQty.value = 1;
     externalId.value = "";
+    dialogOpen.value = false;
     message.value = "Invoice created.";
     await loadInvoices();
   } catch (err: any) {
@@ -84,49 +88,101 @@ watch([activeStoreId, statusFilter], loadInvoices, { immediate: true });
   <Head><title>Invoices | Kasway Dashboard</title></Head>
   <DashboardLayout title="Invoices">
     <div class="space-y-6">
-      <div class="rounded-xl border border-border bg-card p-6">
-        <h2 class="text-base font-semibold">Create Invoice</h2>
-        <form class="mt-4 grid gap-3 sm:grid-cols-5" @submit.prevent="createInvoice">
-          <input
-            v-model="itemName"
-            type="text"
-            required
-            placeholder="Item name"
-            class="rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2"
-          />
-          <input
-            v-model.number="itemQty"
-            type="number"
-            min="1"
-            required
-            placeholder="Qty"
-            class="rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            v-model.number="itemUnitAmount"
-            type="number"
-            min="0"
-            required
-            placeholder="Unit sompi"
-            class="rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <button
-            type="submit"
-            :disabled="creating || !activeStoreId"
-            class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {{ creating ? "Creating..." : "Create" }}
-          </button>
-          <input
-            v-model="externalId"
-            type="text"
-            placeholder="External ID (optional)"
-            class="rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2"
-          />
-        </form>
-        <p v-if="error" class="mt-3 text-sm text-destructive">{{ error }}</p>
-        <p v-if="message" class="mt-3 text-sm text-primary">{{ message }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-muted-foreground">Issue and manage single-use KPR-1 invoices for the active store.</p>
+        <button
+          type="button"
+          :disabled="!activeStoreId"
+          class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+          @click="dialogOpen = true"
+        >
+          <PlusIcon class="size-4" />
+          <span>Create Invoice</span>
+        </button>
       </div>
+
+      <p v-if="error && !dialogOpen" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="message" class="text-sm text-primary">{{ message }}</p>
+
+      <AppDialog
+        v-model:open="dialogOpen"
+        title="Create Invoice"
+        description="A signed payment intent will be generated for the line item."
+        max-width="max-w-lg"
+      >
+        <form class="space-y-4" @submit.prevent="createInvoice">
+          <div>
+            <label for="inv-item-name" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Item name
+            </label>
+            <input
+              id="inv-item-name"
+              v-model="itemName"
+              type="text"
+              required
+              placeholder="Pro Plan"
+              class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="inv-qty" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+                Quantity
+              </label>
+              <input
+                id="inv-qty"
+                v-model.number="itemQty"
+                type="number"
+                min="1"
+                required
+                class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="inv-unit" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+                Unit amount (sompi)
+              </label>
+              <input
+                id="inv-unit"
+                v-model.number="itemUnitAmount"
+                type="number"
+                min="0"
+                required
+                class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="inv-ext" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              External ID (optional)
+            </label>
+            <input
+              id="inv-ext"
+              v-model="externalId"
+              type="text"
+              placeholder="order_12345"
+              class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+            />
+          </div>
+          <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              class="rounded-full border border-border px-4 py-2 text-sm hover:bg-accent"
+              @click="dialogOpen = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="creating || !activeStoreId"
+              class="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {{ creating ? "Creating..." : "Create Invoice" }}
+            </button>
+          </div>
+        </form>
+      </AppDialog>
 
       <div class="rounded-xl border border-border bg-card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { Head } from "@inertiajs/vue3";
+import { PlusIcon } from "lucide-vue-next";
+import AppDialog from "@/components/AppDialog.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useKaswayApi } from "@/composables/useKaswayApi";
 
 const { apiFetch, extractList } = useKaswayApi();
 const keys = ref<Array<Record<string, any>>>([]);
+const dialogOpen = ref(false);
 const loading = ref(false);
 const creating = ref(false);
 const error = ref("");
@@ -121,6 +124,7 @@ async function createKey() {
     });
     revealedSecret.value = res?.plain_text || "";
     name.value = "";
+    dialogOpen.value = false;
     message.value = "API key created. Copy the secret now — it will not be shown again.";
     await loadKeys();
   } catch (err: any) {
@@ -185,53 +189,87 @@ onMounted(loadKeys);
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card p-6 space-y-4">
-        <h2 class="text-base font-semibold">Create API Key</h2>
-        <form class="space-y-4" @submit.prevent="createKey">
-          <div class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-muted-foreground">Create scoped API keys for server integrations and AI agents.</p>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          @click="dialogOpen = true"
+        >
+          <PlusIcon class="size-4" />
+          <span>Create API Key</span>
+        </button>
+      </div>
+
+      <p v-if="error && !dialogOpen" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="message" class="text-sm text-primary">{{ message }}</p>
+
+      <AppDialog
+        v-model:open="dialogOpen"
+        title="Create API Key"
+        description="Name your key and choose the minimum scopes required for this integration."
+        max-width="max-w-3xl"
+      >
+        <form class="space-y-5" @submit.prevent="createKey">
+          <div>
+            <label for="api-key-name" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Key name
+            </label>
             <input
+              id="api-key-name"
               v-model="name"
               type="text"
               required
-              placeholder="Key name (e.g. Production Server)"
-              class="min-w-64 flex-1 rounded-lg border border-border bg-background px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
+              placeholder="Production Server"
+              class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
             />
+          </div>
+          <div class="space-y-2">
+            <span class="block text-xs uppercase tracking-widest text-muted-foreground">Scopes</span>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label
+                v-for="scope in allScopes"
+                :key="scope.value"
+                class="flex cursor-pointer items-start gap-3 border px-3.5 py-3 transition-colors"
+                :class="
+                  selectedScopes.includes(scope.value)
+                    ? 'border-primary/60 bg-primary/10'
+                    : 'border-border bg-background/60 hover:bg-accent/40'
+                "
+              >
+                <input
+                  v-model="selectedScopes"
+                  type="checkbox"
+                  :value="scope.value"
+                  class="mt-0.5 accent-primary shrink-0"
+                />
+                <span class="min-w-0 flex-1 space-y-0.5">
+                  <span class="block text-sm font-medium text-foreground">{{ scope.title }}</span>
+                  <span class="block text-xs text-muted-foreground leading-relaxed">{{ scope.subtitle }}</span>
+                  <span class="block font-mono text-[11px] text-muted-foreground/75 pt-0.5">{{ scope.value }}</span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+          <div class="flex justify-end gap-2 pt-2 border-t border-border">
+            <button
+              type="button"
+              class="rounded-full border border-border px-4 py-2 text-sm hover:bg-accent"
+              @click="dialogOpen = false"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               :disabled="creating"
-              class="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              class="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               {{ creating ? "Creating..." : "Create Key" }}
             </button>
           </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label
-              v-for="scope in allScopes"
-              :key="scope.value"
-              class="flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors"
-              :class="
-                selectedScopes.includes(scope.value)
-                  ? 'border-primary/60 bg-primary/10'
-                  : 'border-border bg-background/60 hover:bg-accent/40'
-              "
-            >
-              <input
-                v-model="selectedScopes"
-                type="checkbox"
-                :value="scope.value"
-                class="mt-0.5 accent-primary shrink-0"
-              />
-              <span class="min-w-0 flex-1 space-y-0.5">
-                <span class="block text-sm font-medium text-foreground">{{ scope.title }}</span>
-                <span class="block text-xs text-muted-foreground leading-relaxed">{{ scope.subtitle }}</span>
-                <span class="block font-mono text-[11px] text-muted-foreground/75 pt-0.5">{{ scope.value }}</span>
-              </span>
-            </label>
-          </div>
         </form>
-        <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
-        <p v-if="message" class="text-sm text-primary">{{ message }}</p>
-      </div>
+      </AppDialog>
 
       <div class="rounded-xl border border-border bg-card overflow-hidden">
         <div class="border-b border-border px-6 py-4">
