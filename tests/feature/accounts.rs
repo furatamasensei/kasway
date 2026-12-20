@@ -124,3 +124,60 @@ async fn merchants_choose_how_many_confirmations_they_wait_for(app: Application)
 
     Ok(())
 }
+
+#[laravel::test(app = kasway)]
+async fn api_keys_authenticate_via_bearer_and_api_key_headers(app: Application) -> laravel::Result<()> {
+    let (store, token) = support::store().await?;
+    let invoices_url = format!("/api/stores/{}/invoices", store.public_id);
+
+    let created = app
+        .post("/api/api-keys")
+        .token(&token)
+        .json(json!({ "name": "Server", "scopes": ["commerce:invoices:read"] }))
+        .await;
+    created.assert_created();
+    let key_id = created.json()["id"].as_u64().unwrap();
+    let secret = created.json()["plain_text"].as_str().unwrap().to_owned();
+
+    // Authorization: Bearer ksw_*
+    app.get(&invoices_url).token(&secret).await.assert_ok();
+
+    // X-API-Key: ksw_*
+    app.get(&invoices_url).header("X-API-Key", &secret).await.assert_ok();
+
+    // X-Kasway-Api-Key: ksw_*
+    app.get(&invoices_url)
+        .header("X-Kasway-Api-Key", &secret)
+        .await
+        .assert_ok();
+
+    // Unknown ksw_* fails closed
+    app.get(&invoices_url)
+        .token("ksw_nonexistent_invalid_secret")
+        .await
+        .assert_status(401);
+
+    // last_used_at is recorded after use
+    app.get(format!("/api/api-keys/{key_id}"))
+        .token(&token)
+        .await
+        .assert_ok()
+        .assert_json_path_where("last_used_at", |at: Option<String>| at.is_some());
+
+    // Revoking immediately rejects all headers
+    app.delete(format!("/api/api-keys/{key_id}"))
+        .token(&token)
+        .await
+        .assert_no_content();
+    app.get(&invoices_url).token(&secret).await.assert_status(401);
+    app.get(&invoices_url)
+        .header("X-API-Key", &secret)
+        .await
+        .assert_status(401);
+    app.get(&invoices_url)
+        .header("X-Kasway-Api-Key", &secret)
+        .await
+        .assert_status(401);
+
+    Ok(())
+}

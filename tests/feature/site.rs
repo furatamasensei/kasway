@@ -56,3 +56,25 @@ async fn renders_bilingual_docs_and_returns_404_for_missing_slug(app: Applicatio
 
     app.get("/en/does-not-exist/page").await.assert_not_found();
 }
+
+#[laravel::test(app = kasway)]
+async fn renders_auth_and_merchant_dashboard_pages_with_inertia(app: Application) {
+    let cases = [
+        ("/sign-in", "Auth/SignIn"),
+        ("/register", "Auth/Register"),
+        ("/dashboard", "Dashboard/Index"),
+        ("/dashboard/stores", "Dashboard/Stores"),
+        ("/dashboard/stores/setup", "Dashboard/StoreSetup"),
+        ("/dashboard/invoices", "Dashboard/Invoices"),
+        ("/dashboard/payment-links", "Dashboard/PaymentLinks"),
+        ("/dashboard/subscriptions", "Dashboard/Subscriptions"),
+        ("/dashboard/api-keys", "Dashboard/ApiKeys"),
+        ("/dashboard/webhooks", "Dashboard/Webhooks"),
+        ("/dashboard/regional-pricing", "Dashboard/RegionalPricing"),
+        ("/dashboard/settings", "Dashboard/Settings"),
+    ];
+
+    for (path, component) in cases {
+        app.get(path).await.assert_ok().assert_inertia().component(component);
+    }
+}

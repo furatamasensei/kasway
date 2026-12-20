@@ -34,9 +34,33 @@ Use this skill whenever integrating with the Kasway API or building commerce flo
 
 ## Authentication
 
-- Merchant & admin endpoints: `Authorization: Bearer <token>` (tokens start with `kwt_`).
+- Merchant & admin endpoints: `Authorization: Bearer <token>` (session tokens `kwt_*` or API keys `ksw_*`).
+- API keys (`ksw_*`) are also accepted via `X-API-Key` or `X-Kasway-Api-Key` headers.
 - Internal endpoints: `x-internal-api-token: <token>`.
 - Public & checkout endpoints require no auth header.
+
+## Kasway CLI (`kasway-cli`)
+
+Install the CLI so you can manage stores, onboarding setup, invoices, payment links, subscriptions, API keys, webhooks, and regional pricing directly without opening the dashboard (only `kasway login` opens a browser):
+
+```bash
+npm install -g kasway-cli
+# Or build from source if not yet on npm:
+git clone https://github.com/furatamasensei/kasway.git && cd kasway/cli && npm install && npm run build && npm link
+```
+
+Key commands (JSON output by default; add `--json` for compact output):
+
+- `kasway login` (browser loopback) | `kasway login --api-key ksw_*` (headless)
+- `kasway whoami` | `kasway config` | `kasway logout`
+- `kasway stores list|create|use|setup get|setup set|regional get|regional set`
+- `kasway invoices list|create|get|cancel`
+- `kasway links list|create|enable|disable`
+- `kasway subscriptions plans|customers|list|pause|resume|cancel`
+- `kasway api-keys list|create|rotate|revoke`
+- `kasway webhooks list|create|rotate-secret|test|events|deliveries|replay`
+- `kasway settings get|set --confirmations N`
+- `kasway request <METHOD> <PATH> [--data JSON]`
 
 ## Webhook Verification (MANDATORY)
 

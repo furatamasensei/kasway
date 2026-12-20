@@ -13,6 +13,21 @@ pub fn routes(route: &mut Router) {
     route.get("/privacy", site::privacy);
     route.get("/access", site::access);
     route.get("/maintenance", site::maintenance);
+    route.get("/sign-in", site::sign_in);
+    route.get("/register", site::register);
+
+    route.prefix("/dashboard").group(|route| {
+        route.get("/", site::dashboard_index);
+        route.get("/stores", site::dashboard_stores);
+        route.get("/stores/setup", site::dashboard_store_setup);
+        route.get("/invoices", site::dashboard_invoices);
+        route.get("/payment-links", site::dashboard_payment_links);
+        route.get("/subscriptions", site::dashboard_subscriptions);
+        route.get("/api-keys", site::dashboard_api_keys);
+        route.get("/webhooks", site::dashboard_webhooks);
+        route.get("/regional-pricing", site::dashboard_regional_pricing);
+        route.get("/settings", site::dashboard_settings);
+    });
 
     route.prefix("/products").group(|route| {
         route.get("/", site::products_index);

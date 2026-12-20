@@ -1,0 +1,25 @@
+{
+  "name": "kasway-cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for Kasway merchants and AI coding agents.",
+  "type": "module",
+  "bin": {
+    "kasway": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.2"
+  },
+  "license": "MIT"
+}
