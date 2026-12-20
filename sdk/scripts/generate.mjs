@@ -13,6 +13,44 @@ const paramDefs = components.parameters ?? {};
 
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head", "options"]);
 
+const tagDescriptions = new Map(
+  (spec.tags ?? []).map((t) => [t.name, t.description ?? ""]),
+);
+
+function authLabel(security) {
+  if (!Array.isArray(security) || security.length === 0) return "Public (no auth required)";
+  const schemes = new Set();
+  for (const req of security) {
+    for (const k of Object.keys(req ?? {})) schemes.add(k);
+  }
+  if (schemes.has("bearerAuth")) return "Requires bearer token (`Authorization: Bearer <token>`)";
+  if (schemes.has("internalToken")) return "Requires internal token (`x-internal-api-token`)";
+  return `Auth: ${[...schemes].join(", ")}`;
+}
+
+function responsesSummary(responses) {
+  if (!responses || typeof responses !== "object") return "";
+  return Object.entries(responses)
+    .map(([code, r]) => (r?.description ? `${code}: ${r.description}` : code))
+    .join("; ");
+}
+
+function docLines(op) {
+  const lines = [
+    `${op.summary}.`,
+    `Endpoint: \`${op.method} ${op.path}\` | ${authLabel(op.security)}.`,
+  ];
+  const resp = responsesSummary(op.responses);
+  if (resp) lines.push(`Responses: ${resp}.`);
+  const tagDesc = tagDescriptions.get(op.tag);
+  if (tagDesc) lines.push(`Use for: ${tagDesc}.`);
+  return lines;
+}
+
+function sanitizeDoc(text) {
+  return String(text ?? "").replace(/\s+/g, " ").replace(/\*\//g, "* /").trim();
+}
+
 function resolveRef(obj) {
   if (!obj || typeof obj !== "object" || !obj.$ref) return obj;
   const parts = obj.$ref.replace(/^#\//, "").split("/");
@@ -111,6 +149,9 @@ function collectOperations() {
         method: method.toUpperCase(),
         path: routePath,
         summary: op.summary ?? `${method.toUpperCase()} ${routePath}`,
+        description: op.description ?? "",
+        security: op.security ?? [],
+        responses: op.responses ?? {},
         stem,
         pathParams,
         queryParams,
@@ -211,6 +252,9 @@ function generateTS(data) {
   for (const [name, raw] of Object.entries(schemas)) {
     const tName = toPascal(name);
     const t = schemaType(raw);
+    if (raw.description) {
+      lines.push(`/** ${sanitizeDoc(raw.description)} */`);
+    }
     if (t.kind === "enum") {
       lines.push(`export type ${tName} = ${t.values.map((v) => JSON.stringify(v)).join(" | ")};`);
       lines.push("");
@@ -218,6 +262,9 @@ function generateTS(data) {
       lines.push(`export interface ${tName} {`);
       for (const [prop, propSchema] of Object.entries(t.properties)) {
         const opt = t.required.has(prop) ? "" : "?";
+        if (propSchema?.description) {
+          lines.push(`  /** ${sanitizeDoc(propSchema.description)} */`);
+        }
         lines.push(`  ${JSON.stringify(prop)}${opt}: ${tsType(propSchema)};`);
       }
       lines.push("}");
@@ -233,6 +280,8 @@ function generateTS(data) {
 
   lines.push("export interface KaswayEndpoints {");
   for (const tag of data.tags) {
+    const desc = tagDescriptions.get(tag);
+    if (desc) lines.push(`  /** ${sanitizeDoc(desc)}. */`);
     lines.push(`  ${toCamel(tag)}: ${toPascal(tag)}Api;`);
   }
   lines.push("}");
@@ -240,6 +289,8 @@ function generateTS(data) {
 
   for (const tag of data.tags) {
     const iface = `${toPascal(tag)}Api`;
+    const desc = tagDescriptions.get(tag);
+    if (desc) lines.push(`/** ${sanitizeDoc(desc)}. */`);
     lines.push(`export interface ${iface} {`);
     for (const op of data.byTag.get(tag)) {
       const mName = safeIdent(toCamel(op.stem), TS_RESERVED);
@@ -250,7 +301,9 @@ function generateTS(data) {
       if (op.hasBody) args.push("body?: unknown");
       if (op.queryParams.length > 0) args.push("query?: QueryParams");
       args.push("options?: RequestOptions");
-      lines.push(`  /** ${op.summary.replace(/\*\//g, "* /")} (${op.method} ${op.path}) */`);
+      lines.push("  /**");
+      for (const dl of docLines(op)) lines.push(`   * ${sanitizeDoc(dl)}`);
+      lines.push("   */");
       lines.push(`  ${mName}<T = unknown>(${args.join(", ")}): Promise<T>;`);
     }
     lines.push("}");
@@ -334,6 +387,9 @@ function generateGo(data) {
   for (const [name, raw] of Object.entries(schemas)) {
     const tName = toPascal(name);
     const t = schemaType(raw);
+    if (raw.description) {
+      lines.push(`// ${tName}: ${sanitizeDoc(raw.description)}`);
+    }
     if (t.kind === "enum") {
       lines.push(`type ${tName} string`);
       lines.push("");
@@ -347,6 +403,9 @@ function generateGo(data) {
       lines.push(`type ${tName} struct {`);
       for (const [prop, propSchema] of Object.entries(t.properties)) {
         const omit = t.required.has(prop) ? "" : ",omitempty";
+        if (propSchema?.description) {
+          lines.push(`\t// ${sanitizeDoc(propSchema.description)}`);
+        }
         lines.push(`\t${toPascal(prop)} ${goType(propSchema)} \`json:"${prop}${omit}"\``);
       }
       lines.push("}");
@@ -359,7 +418,8 @@ function generateGo(data) {
 
   for (const tag of data.tags) {
     const svc = `${toPascal(tag)}Service`;
-    lines.push(`// ${svc} exposes ${tag} endpoints.`);
+    const tagDesc = tagDescriptions.get(tag);
+    lines.push(`// ${svc} exposes ${tag} endpoints${tagDesc ? `: ${sanitizeDoc(tagDesc)}.` : "."}`);
     lines.push(`type ${svc} struct{ client *Client }`);
     lines.push("");
     for (const op of data.byTag.get(tag)) {
@@ -388,7 +448,9 @@ function generateGo(data) {
 
       const bodyArg = op.hasBody ? "body" : "nil";
       const queryArg = op.queryParams.length > 0 ? "query" : "nil";
-      lines.push(`// ${mName} calls ${op.method} ${op.path}.`);
+      const dl = docLines(op);
+      lines.push(`// ${mName} — ${sanitizeDoc(dl[0])}`);
+      for (const extra of dl.slice(1)) lines.push(`// ${sanitizeDoc(extra)}`);
       lines.push(`func (s *${svc}) ${mName}(${args.join(", ")}) (any, error) {`);
       lines.push(`\tvar out any`);
       lines.push(`\terr := s.client.Do(ctx, ${JSON.stringify(op.method)}, ${pathExpr}, ${queryArg}, ${bodyArg}, &out)`);
@@ -440,6 +502,9 @@ function generateDart(data) {
   for (const [name, raw] of Object.entries(schemas)) {
     const tName = toPascal(name);
     const t = schemaType(raw);
+    if (raw.description) {
+      lines.push(`/// ${sanitizeDoc(raw.description)}`);
+    }
     if (t.kind === "enum") {
       lines.push(`enum ${tName} {`);
       for (let i = 0; i < t.values.length; i++) {
@@ -465,6 +530,9 @@ function generateDart(data) {
       for (const [prop, propSchema] of fields) {
         const dt = dartType(propSchema);
         const nullMark = t.required.has(prop) || dt === "dynamic" || dt.endsWith("?") ? "" : "?";
+        if (propSchema?.description) {
+          lines.push(`  /// ${sanitizeDoc(propSchema.description)}`);
+        }
         lines.push(`  final ${dt}${nullMark} ${safeIdent(toCamel(prop), DART_RESERVED)};`);
       }
       lines.push("");
@@ -488,6 +556,8 @@ function generateDart(data) {
 
   for (const tag of data.tags) {
     const cls = `${toPascal(tag)}Api`;
+    const tagDesc = tagDescriptions.get(tag);
+    if (tagDesc) lines.push(`/// ${sanitizeDoc(tagDesc)}.`);
     lines.push(`class ${cls} {`);
     lines.push(`  const ${cls}(this._client);`);
     lines.push("  final KaswayClient _client;");
@@ -511,7 +581,7 @@ function generateDart(data) {
       const reqNamed = [];
       if (op.hasBody) reqNamed.push("body: body");
       if (op.queryParams.length > 0) reqNamed.push("query: query");
-      lines.push(`  /// ${op.method} ${op.path}`);
+      for (const dl of docLines(op)) lines.push(`  /// ${sanitizeDoc(dl)}`);
       lines.push(`  Future<dynamic> ${mName}(${allArgs.join(", ")}) =>`);
       lines.push(`      _client.request('${op.method}', ${pathExpr}${reqNamed.length ? ", " + reqNamed.join(", ") : ""});`);
       lines.push("");
@@ -557,6 +627,9 @@ function generateRust(data) {
   for (const [name, raw] of Object.entries(schemas)) {
     const tName = toPascal(name);
     const t = schemaType(raw);
+    if (raw.description) {
+      lines.push(`/// ${sanitizeDoc(raw.description)}`);
+    }
     if (t.kind === "enum") {
       lines.push("#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]");
       lines.push(`pub enum ${tName} {`);
@@ -576,6 +649,9 @@ function generateRust(data) {
         const isOpt = !t.required.has(prop);
         const fieldType = isOpt && !rt.startsWith("Option<") ? `Option<${rt}>` : rt;
         const fieldName = rustIdent(prop);
+        if (propSchema?.description) {
+          lines.push(`    /// ${sanitizeDoc(propSchema.description)}`);
+        }
         if (isOpt) lines.push('    #[serde(skip_serializing_if = "Option::is_none")]');
         lines.push(`    #[serde(rename = ${JSON.stringify(prop)})]`);
         lines.push(`    pub ${fieldName}: ${fieldType},`);
@@ -592,6 +668,8 @@ function generateRust(data) {
   for (const tag of data.tags) {
     const fnName = rustIdent(tag);
     const structName = `${toPascal(tag)}Api`;
+    const tagDesc = tagDescriptions.get(tag);
+    if (tagDesc) lines.push(`    /// ${sanitizeDoc(tagDesc)}.`);
     lines.push(`    pub fn ${fnName}(&self) -> ${structName}<'_> {`);
     lines.push(`        ${structName} { client: self }`);
     lines.push("    }");
@@ -602,6 +680,8 @@ function generateRust(data) {
 
   for (const tag of data.tags) {
     const structName = `${toPascal(tag)}Api`;
+    const tagDesc = tagDescriptions.get(tag);
+    if (tagDesc) lines.push(`/// ${sanitizeDoc(tagDesc)}.`);
     lines.push(`pub struct ${structName}<'a> {`);
     lines.push("    client: &'a KaswayClient,");
     lines.push("}");
@@ -627,7 +707,7 @@ function generateRust(data) {
 
       const bodyArg = op.hasBody ? "body" : "None";
       const queryArg = op.queryParams.length > 0 ? "query" : "None";
-      lines.push(`    /// ${op.method} ${op.path}`);
+      for (const dl of docLines(op)) lines.push(`    /// ${sanitizeDoc(dl)}`);
       lines.push(`    pub async fn ${mName}(${args.join(", ")}) -> Result<Value, KaswayError> {`);
       lines.push(`        self.client.request(${JSON.stringify(op.method)}, ${pathExpr}, ${queryArg}, ${bodyArg}).await`);
       lines.push("    }");

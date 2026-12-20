@@ -310,6 +310,7 @@ class ArbiterSignatures {
   });
 
   final List<ArbiterSignature>? signatures;
+  /// Customer signature for the network fee (only refunds need it).
   final String? feeSignature;
 
   Map<String, dynamic> toJson() => {
@@ -318,609 +319,1016 @@ class ArbiterSignatures {
       };
 }
 
+/// Merchant API key management and rotation.
 class ApiKeysApi {
   const ApiKeysApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /api-keys/{api_key}
+  /// Revoke an API key.
+  /// Endpoint: `DELETE /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Revoked.
+  /// Use for: Merchant API key management and rotation.
   Future<dynamic> deleteApiKeysByApiKey(String apiKey) =>
       _client.request('DELETE', '/api-keys/${Uri.encodeComponent(apiKey)}');
 
-  /// GET /api-keys
+  /// List API keys.
+  /// Endpoint: `GET /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated API keys.
+  /// Use for: Merchant API key management and rotation.
   Future<dynamic> getApiKeys() =>
       _client.request('GET', '/api-keys');
 
-  /// GET /api-keys/{api_key}
+  /// Get an API key.
+  /// Endpoint: `GET /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: API key; 404: Not found.
+  /// Use for: Merchant API key management and rotation.
   Future<dynamic> getApiKeysByApiKey(String apiKey) =>
       _client.request('GET', '/api-keys/${Uri.encodeComponent(apiKey)}');
 
-  /// POST /api-keys
+  /// Create an API key (secret shown once).
+  /// Endpoint: `POST /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: API key created with plain_text secret.
+  /// Use for: Merchant API key management and rotation.
   Future<dynamic> postApiKeys({Object? body}) =>
       _client.request('POST', '/api-keys', body: body);
 
-  /// POST /api-keys/{api_key}/rotation
+  /// Rotate an API key secret.
+  /// Endpoint: `POST /api-keys/{api_key}/rotation` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: New secret issued.
+  /// Use for: Merchant API key management and rotation.
   Future<dynamic> postApiKeysByApiKeyRotation(String apiKey) =>
       _client.request('POST', '/api-keys/${Uri.encodeComponent(apiKey)}/rotation');
 
 }
 
+/// Authenticated merchant profile, preferences, and media.
 class AccountApi {
   const AccountApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /media/{media}
+  /// Delete a media file.
+  /// Endpoint: `DELETE /media/{media}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Deleted; 404: Not found.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> deleteMediaByMedia(String media) =>
       _client.request('DELETE', '/media/${Uri.encodeComponent(media)}');
 
-  /// GET /confirmation-policy
+  /// Get confirmation policy.
+  /// Endpoint: `GET /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Confirmation policy.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> getConfirmationPolicy() =>
       _client.request('GET', '/confirmation-policy');
 
-  /// GET /countries
+  /// List supported countries.
+  /// Endpoint: `GET /countries` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Countries.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> getCountries() =>
       _client.request('GET', '/countries');
 
-  /// GET /currencies
+  /// List supported currencies.
+  /// Endpoint: `GET /currencies` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Currencies.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> getCurrencies() =>
       _client.request('GET', '/currencies');
 
-  /// GET /user
+  /// Get the authenticated merchant profile.
+  /// Endpoint: `GET /user` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Merchant profile; 401: Unauthenticated.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> getUser() =>
       _client.request('GET', '/user');
 
-  /// POST /media
+  /// Upload a media file (up to 110 MB).
+  /// Endpoint: `POST /media` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Uploaded media.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> postMedia({Object? body}) =>
       _client.request('POST', '/media', body: body);
 
-  /// PUT /confirmation-policy
+  /// Update confirmation policy.
+  /// Endpoint: `PUT /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated policy.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> putConfirmationPolicy({Object? body}) =>
       _client.request('PUT', '/confirmation-policy', body: body);
 
-  /// PUT /default-store
+  /// Set the merchant's default store.
+  /// Endpoint: `PUT /default-store` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated default store.
+  /// Use for: Authenticated merchant profile, preferences, and media.
   Future<dynamic> putDefaultStore({Object? body}) =>
       _client.request('PUT', '/default-store', body: body);
 
 }
 
+/// Operator read views and arbitrated settlements.
 class AdminApi {
   const AdminApi(this._client);
   final KaswayClient _client;
 
-  /// GET /admin/disputes
+  /// List dispute cases.
+  /// Endpoint: `GET /admin/disputes` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated dispute cases.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminDisputes({Map<String, dynamic>? query}) =>
       _client.request('GET', '/admin/disputes', query: query);
 
-  /// GET /admin/disputes/{dispute_case}
+  /// Get a dispute case.
+  /// Endpoint: `GET /admin/disputes/{dispute_case}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Dispute case details.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminDisputesByDisputeCase(String disputeCase) =>
       _client.request('GET', '/admin/disputes/${Uri.encodeComponent(disputeCase)}');
 
-  /// GET /admin/invoices
+  /// List invoices across stores.
+  /// Endpoint: `GET /admin/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated invoices.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminInvoices({Map<String, dynamic>? query}) =>
       _client.request('GET', '/admin/invoices', query: query);
 
-  /// GET /admin/invoices/{invoice}
+  /// Get an invoice.
+  /// Endpoint: `GET /admin/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Invoice details.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminInvoicesByInvoice(String invoice) =>
       _client.request('GET', '/admin/invoices/${Uri.encodeComponent(invoice)}');
 
-  /// GET /admin/merchants
+  /// List merchants.
+  /// Endpoint: `GET /admin/merchants` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated merchants.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminMerchants({Map<String, dynamic>? query}) =>
       _client.request('GET', '/admin/merchants', query: query);
 
-  /// GET /admin/merchants/{user}
+  /// Get a merchant.
+  /// Endpoint: `GET /admin/merchants/{user}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Merchant details.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminMerchantsByUser(String user) =>
       _client.request('GET', '/admin/merchants/${Uri.encodeComponent(user)}');
 
-  /// GET /admin/overview
+  /// Get admin overview metrics.
+  /// Endpoint: `GET /admin/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Overview; 403: Forbidden.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminOverview() =>
       _client.request('GET', '/admin/overview');
 
-  /// GET /admin/stores
+  /// List stores across merchants.
+  /// Endpoint: `GET /admin/stores` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated stores.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminStores({Map<String, dynamic>? query}) =>
       _client.request('GET', '/admin/stores', query: query);
 
-  /// GET /admin/stores/{store}
+  /// Get a store with owner and volume metrics.
+  /// Endpoint: `GET /admin/stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Store details.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> getAdminStoresByStore(String store) =>
       _client.request('GET', '/admin/stores/${Uri.encodeComponent(store)}');
 
-  /// POST /admin/invoices/{invoice}/refund-drafts
+  /// Draft an arbitrated refund transaction.
+  /// Endpoint: `POST /admin/invoices/{invoice}/refund-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Refund draft.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> postAdminInvoicesByInvoiceRefundDrafts(String invoice) =>
       _client.request('POST', '/admin/invoices/${Uri.encodeComponent(invoice)}/refund-drafts');
 
-  /// POST /admin/invoices/{invoice}/refunds
+  /// Submit arbiter-signed refund.
+  /// Endpoint: `POST /admin/invoices/{invoice}/refunds` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Refund result.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> postAdminInvoicesByInvoiceRefunds(String invoice, {Object? body}) =>
       _client.request('POST', '/admin/invoices/${Uri.encodeComponent(invoice)}/refunds', body: body);
 
-  /// POST /admin/invoices/{invoice}/release-drafts
+  /// Draft an arbitrated release transaction.
+  /// Endpoint: `POST /admin/invoices/{invoice}/release-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Release draft.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> postAdminInvoicesByInvoiceReleaseDrafts(String invoice) =>
       _client.request('POST', '/admin/invoices/${Uri.encodeComponent(invoice)}/release-drafts');
 
-  /// POST /admin/invoices/{invoice}/releases
+  /// Submit arbiter-signed release.
+  /// Endpoint: `POST /admin/invoices/{invoice}/releases` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Release result.
+  /// Use for: Operator read views and arbitrated settlements.
   Future<dynamic> postAdminInvoicesByInvoiceReleases(String invoice, {Object? body}) =>
       _client.request('POST', '/admin/invoices/${Uri.encodeComponent(invoice)}/releases', body: body);
 
 }
 
+/// Decentralized evaluator marketplace, engagements, cases, and settlements.
 class ArbitrationApi {
   const ArbitrationApi(this._client);
   final KaswayClient _client;
 
-  /// GET /arbitration/cases/{dispute_case}
+  /// Get a dispute case.
+  /// Endpoint: `GET /arbitration/cases/{dispute_case}` | Public (no auth required).
+  /// Responses: 200: Dispute case details; 404: Not found.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> getArbitrationCasesByDisputeCase(String disputeCase) =>
       _client.request('GET', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}');
 
-  /// GET /arbitration/cases/{dispute_case}/messages
+  /// List encrypted messages in a dispute case.
+  /// Endpoint: `GET /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+  /// Responses: 200: Ordered message list.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> getArbitrationCasesByDisputeCaseMessages(String disputeCase) =>
       _client.request('GET', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/messages');
 
-  /// GET /arbitration/engagements/{evaluator_engagement}
+  /// Get an evaluator engagement.
+  /// Endpoint: `GET /arbitration/engagements/{evaluator_engagement}` | Public (no auth required).
+  /// Responses: 200: Engagement details; 404: Not found.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> getArbitrationEngagementsByEvaluatorEngagement(String evaluatorEngagement) =>
       _client.request('GET', '/arbitration/engagements/${Uri.encodeComponent(evaluatorEngagement)}');
 
-  /// GET /arbitration/evaluators
+  /// List evaluators with valid offers.
+  /// Endpoint: `GET /arbitration/evaluators` | Public (no auth required).
+  /// Responses: 200: Paginated evaluator list.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> getArbitrationEvaluators({Map<String, dynamic>? query}) =>
       _client.request('GET', '/arbitration/evaluators', query: query);
 
-  /// GET /arbitration/evaluators/{evaluator_profile}
+  /// Get an evaluator profile.
+  /// Endpoint: `GET /arbitration/evaluators/{evaluator_profile}` | Public (no auth required).
+  /// Responses: 200: Evaluator profile; 404: Not found.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> getArbitrationEvaluatorsByEvaluatorProfile(String evaluatorProfile) =>
       _client.request('GET', '/arbitration/evaluators/${Uri.encodeComponent(evaluatorProfile)}');
 
-  /// POST /arbitration/cases
+  /// Open a dispute case (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/cases` | Public (no auth required).
+  /// Responses: 201: Dispute case created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCases({Object? body}) =>
       _client.request('POST', '/arbitration/cases', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/decision-commitments
+  /// Commit the hash of an evaluator decision (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/decision-commitments` | Public (no auth required).
+  /// Responses: 200: Commitment recorded.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseDecisionCommitments(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/decision-commitments', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/decisions
+  /// Reveal the evaluator decision (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/decisions` | Public (no auth required).
+  /// Responses: 200: Decision revealed.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseDecisions(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/decisions', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/feedback
+  /// Rate the evaluator after settlement (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/feedback` | Public (no auth required).
+  /// Responses: 201: Feedback created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseFeedback(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/feedback', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/messages
+  /// Post an encrypted message (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+  /// Responses: 201: Message created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseMessages(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/messages', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts
+  /// Draft a mutual split settlement for a dispute case.
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts` | Public (no auth required).
+  /// Responses: 200: Mutual settlement draft.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseMutualSettlementDrafts(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/mutual-settlement-drafts', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/mutual-settlements
+  /// Settle a case by mutual agreement.
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlements` | Public (no auth required).
+  /// Responses: 200: Case settled.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseMutualSettlements(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/mutual-settlements', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/settlement-drafts
+  /// Draft settlement executing the evaluator decision.
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/settlement-drafts` | Public (no auth required).
+  /// Responses: 200: Settlement draft.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseSettlementDrafts(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/settlement-drafts', body: body);
 
-  /// POST /arbitration/cases/{dispute_case}/settlements
+  /// Settle a case using the evaluator decision.
+  /// Endpoint: `POST /arbitration/cases/{dispute_case}/settlements` | Public (no auth required).
+  /// Responses: 200: Case settled.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationCasesByDisputeCaseSettlements(String disputeCase, {Object? body}) =>
       _client.request('POST', '/arbitration/cases/${Uri.encodeComponent(disputeCase)}/settlements', body: body);
 
-  /// POST /arbitration/engagements
+  /// Create an evaluator engagement (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/engagements` | Public (no auth required).
+  /// Responses: 201: Engagement created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationEngagements({Object? body}) =>
       _client.request('POST', '/arbitration/engagements', body: body);
 
-  /// POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts
+  /// Draft moving escrow into the dispute covenant.
+  /// Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts` | Public (no auth required).
+  /// Responses: 200: Dispute transaction draft.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationEngagementsByEvaluatorEngagementDisputeDrafts(String evaluatorEngagement, {Object? body}) =>
       _client.request('POST', '/arbitration/engagements/${Uri.encodeComponent(evaluatorEngagement)}/dispute-drafts', body: body);
 
-  /// POST /arbitration/engagements/{evaluator_engagement}/disputes
+  /// Submit signed transaction moving escrow into dispute covenant.
+  /// Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/disputes` | Public (no auth required).
+  /// Responses: 200: Dispute submitted.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationEngagementsByEvaluatorEngagementDisputes(String evaluatorEngagement, {Object? body}) =>
       _client.request('POST', '/arbitration/engagements/${Uri.encodeComponent(evaluatorEngagement)}/disputes', body: body);
 
-  /// POST /arbitration/evaluators
+  /// Register an evaluator profile (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/evaluators` | Public (no auth required).
+  /// Responses: 201: Evaluator profile created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationEvaluators({Object? body}) =>
       _client.request('POST', '/arbitration/evaluators', body: body);
 
-  /// POST /arbitration/quotes
+  /// Request an evaluator quote (signed raw JSON payload).
+  /// Endpoint: `POST /arbitration/quotes` | Public (no auth required).
+  /// Responses: 201: Quote created.
+  /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
   Future<dynamic> postArbitrationQuotes({Object? body}) =>
       _client.request('POST', '/arbitration/quotes', body: body);
 
 }
 
+/// Merchant registration, sign-in, and sign-out.
 class AuthApi {
   const AuthApi(this._client);
   final KaswayClient _client;
 
-  /// POST /login
+  /// Sign in and issue a bearer token.
+  /// Endpoint: `POST /login` | Public (no auth required).
+  /// Responses: 200: Issued bearer token and account summary; 422: Invalid credentials or validation error.
+  /// Use for: Merchant registration, sign-in, and sign-out.
   Future<dynamic> postLogin({Object? body}) =>
       _client.request('POST', '/login', body: body);
 
-  /// POST /logout
+  /// Revoke the current bearer token.
+  /// Endpoint: `POST /logout` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Signed out; 401: Unauthenticated.
+  /// Use for: Merchant registration, sign-in, and sign-out.
   Future<dynamic> postLogout() =>
       _client.request('POST', '/logout');
 
-  /// POST /register
+  /// Register a merchant account.
+  /// Endpoint: `POST /register` | Public (no auth required).
+  /// Responses: 201: Merchant created; 422: Validation error.
+  /// Use for: Merchant registration, sign-in, and sign-out.
   Future<dynamic> postRegister({Object? body}) =>
       _client.request('POST', '/register', body: body);
 
 }
 
+/// Customer-facing invoice, escrow, payment link, and subscription endpoints.
 class CheckoutApi {
   const CheckoutApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /checkout/subscriptions/{subscription}
+  /// Cancel a subscription to stop future invoices.
+  /// Endpoint: `DELETE /checkout/subscriptions/{subscription}` | Public (no auth required).
+  /// Responses: 204: Cancelled.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> deleteCheckoutSubscriptionsBySubscription(String subscription) =>
       _client.request('DELETE', '/checkout/subscriptions/${Uri.encodeComponent(subscription)}');
 
-  /// GET /checkout/invoices/{invoice}
+  /// Get customer-facing invoice details.
+  /// Endpoint: `GET /checkout/invoices/{invoice}` | Public (no auth required).
+  /// Responses: 200: Invoice details; 404: Not found.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> getCheckoutInvoicesByInvoice(String invoice) =>
       _client.request('GET', '/checkout/invoices/${Uri.encodeComponent(invoice)}');
 
-  /// GET /checkout/invoices/{invoice}/intent
+  /// Get signed KPR-1 payment intent terms.
+  /// Endpoint: `GET /checkout/invoices/{invoice}/intent` | Public (no auth required).
+  /// Responses: 200: Signed payment intent; 404: Not found.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> getCheckoutInvoicesByInvoiceIntent(String invoice) =>
       _client.request('GET', '/checkout/invoices/${Uri.encodeComponent(invoice)}/intent');
 
-  /// GET /checkout/links/{payment_link}
+  /// Get payment link details.
+  /// Endpoint: `GET /checkout/links/{payment_link}` | Public (no auth required).
+  /// Responses: 200: Payment link details; 404: Not found.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> getCheckoutLinksByPaymentLink(String paymentLink) =>
       _client.request('GET', '/checkout/links/${Uri.encodeComponent(paymentLink)}');
 
-  /// GET /checkout/subscriptions/{subscription}
+  /// Get subscription details for the customer wallet.
+  /// Endpoint: `GET /checkout/subscriptions/{subscription}` | Public (no auth required).
+  /// Responses: 200: Subscription details; 404: Not found.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> getCheckoutSubscriptionsBySubscription(String subscription) =>
       _client.request('GET', '/checkout/subscriptions/${Uri.encodeComponent(subscription)}');
 
-  /// GET /checkout/subscriptions/{subscription}/intent
+  /// Get signed intent terms of the latest subscription invoice.
+  /// Endpoint: `GET /checkout/subscriptions/{subscription}/intent` | Public (no auth required).
+  /// Responses: 200: Signed payment intent.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> getCheckoutSubscriptionsBySubscriptionIntent(String subscription) =>
       _client.request('GET', '/checkout/subscriptions/${Uri.encodeComponent(subscription)}/intent');
 
-  /// POST /checkout/invoices/{invoice}/finalization
+  /// Finalize an invoice with the customer refund address.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/finalization` | Public (no auth required).
+  /// Responses: 200: Finalized intent; 422: Validation error.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceFinalization(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/finalization', body: body);
 
-  /// POST /checkout/invoices/{invoice}/payments
+  /// Submit a payment transaction ID for observation.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/payments` | Public (no auth required).
+  /// Responses: 200: Payment intent record; 422: Validation error.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoicePayments(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/payments', body: body);
 
-  /// POST /checkout/invoices/{invoice}/refund-drafts
+  /// Draft an escrow refund transaction.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/refund-drafts` | Public (no auth required).
+  /// Responses: 200: Refund draft.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceRefundDrafts(String invoice) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/refund-drafts');
 
-  /// POST /checkout/invoices/{invoice}/refunds
+  /// Submit a signed escrow refund.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/refunds` | Public (no auth required).
+  /// Responses: 200: Refund result.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceRefunds(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/refunds', body: body);
 
-  /// POST /checkout/invoices/{invoice}/release-drafts
+  /// Draft an escrow release transaction.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/release-drafts` | Public (no auth required).
+  /// Responses: 200: Release draft.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceReleaseDrafts(String invoice) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/release-drafts');
 
-  /// POST /checkout/invoices/{invoice}/releases
+  /// Submit a signed escrow release.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/releases` | Public (no auth required).
+  /// Responses: 200: Release result.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceReleases(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/releases', body: body);
 
-  /// POST /checkout/invoices/{invoice}/settlement-drafts
+  /// Draft a mutual settlement transaction.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/settlement-drafts` | Public (no auth required).
+  /// Responses: 200: Settlement draft.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceSettlementDrafts(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/settlement-drafts', body: body);
 
-  /// POST /checkout/invoices/{invoice}/settlements
+  /// Submit a signed mutual settlement.
+  /// Endpoint: `POST /checkout/invoices/{invoice}/settlements` | Public (no auth required).
+  /// Responses: 200: Settlement result.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutInvoicesByInvoiceSettlements(String invoice, {Object? body}) =>
       _client.request('POST', '/checkout/invoices/${Uri.encodeComponent(invoice)}/settlements', body: body);
 
-  /// POST /checkout/links/{payment_link}/invoices
+  /// Create a fresh invoice from a payment link.
+  /// Endpoint: `POST /checkout/links/{payment_link}/invoices` | Public (no auth required).
+  /// Responses: 201: Invoice created.
+  /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
   Future<dynamic> postCheckoutLinksByPaymentLinkInvoices(String paymentLink) =>
       _client.request('POST', '/checkout/links/${Uri.encodeComponent(paymentLink)}/invoices');
 
 }
 
+/// Public verification and settlement proof endpoints.
 class ExplorerApi {
   const ExplorerApi(this._client);
   final KaswayClient _client;
 
-  /// GET /explorer/intents/{payment_intent}
+  /// Inspect a payment intent.
+  /// Endpoint: `GET /explorer/intents/{payment_intent}` | Public (no auth required).
+  /// Responses: 200: Intent status; 404: Not found.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerIntentsByPaymentIntent(String paymentIntent, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/explorer/intents/${Uri.encodeComponent(paymentIntent)}', query: query);
 
-  /// GET /explorer/intents/{payment_intent}/settlement-proof
+  /// Get settlement proof for a payment intent.
+  /// Endpoint: `GET /explorer/intents/{payment_intent}/settlement-proof` | Public (no auth required).
+  /// Responses: 200: Settlement proof.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerIntentsByPaymentIntentSettlementProof(String paymentIntent) =>
       _client.request('GET', '/explorer/intents/${Uri.encodeComponent(paymentIntent)}/settlement-proof');
 
-  /// GET /explorer/invoices/{invoice}
+  /// Inspect an invoice payment status.
+  /// Endpoint: `GET /explorer/invoices/{invoice}` | Public (no auth required).
+  /// Responses: 200: Invoice status; 404: Not found.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerInvoicesByInvoice(String invoice, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/explorer/invoices/${Uri.encodeComponent(invoice)}', query: query);
 
-  /// GET /explorer/invoices/{invoice}/settlement-proof
+  /// Get settlement proof for an invoice.
+  /// Endpoint: `GET /explorer/invoices/{invoice}/settlement-proof` | Public (no auth required).
+  /// Responses: 200: Settlement proof.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerInvoicesByInvoiceSettlementProof(String invoice) =>
       _client.request('GET', '/explorer/invoices/${Uri.encodeComponent(invoice)}/settlement-proof');
 
-  /// GET /explorer/payment-requests/{canonical_hash}
+  /// Look up a payment request by canonical hash.
+  /// Endpoint: `GET /explorer/payment-requests/{canonical_hash}` | Public (no auth required).
+  /// Responses: 200: Payment request; 404: Not found.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerPaymentRequestsByCanonicalHash(String canonicalHash) =>
       _client.request('GET', '/explorer/payment-requests/${Uri.encodeComponent(canonicalHash)}');
 
-  /// GET /explorer/transactions/{tx_id}
+  /// Look up a Kaspa transaction.
+  /// Endpoint: `GET /explorer/transactions/{tx_id}` | Public (no auth required).
+  /// Responses: 200: Transaction details; 404: Not found.
+  /// Use for: Public verification and settlement proof endpoints.
   Future<dynamic> getExplorerTransactionsByTxId(String txId) =>
       _client.request('GET', '/explorer/transactions/${Uri.encodeComponent(txId)}');
 
 }
 
+/// Internal service endpoints protected by shared token.
 class InternalApi {
   const InternalApi(this._client);
   final KaswayClient _client;
 
-  /// GET /internal/indexer-checkpoints
+  /// Get chain observer checkpoints.
+  /// Endpoint: `GET /internal/indexer-checkpoints` | Requires internal token (`x-internal-api-token`).
+  /// Responses: 200: Indexer checkpoints; 401: Unauthorized.
+  /// Use for: Internal service endpoints protected by shared token.
   Future<dynamic> getInternalIndexerCheckpoints() =>
       _client.request('GET', '/internal/indexer-checkpoints');
 
-  /// POST /internal/invoices/{invoice}/refund-drafts
+  /// Draft an arbitrated refund transaction.
+  /// Endpoint: `POST /internal/invoices/{invoice}/refund-drafts` | Requires internal token (`x-internal-api-token`).
+  /// Responses: 200: Refund draft.
+  /// Use for: Internal service endpoints protected by shared token.
   Future<dynamic> postInternalInvoicesByInvoiceRefundDrafts(String invoice) =>
       _client.request('POST', '/internal/invoices/${Uri.encodeComponent(invoice)}/refund-drafts');
 
-  /// POST /internal/invoices/{invoice}/refunds
+  /// Submit arbiter-signed refund.
+  /// Endpoint: `POST /internal/invoices/{invoice}/refunds` | Requires internal token (`x-internal-api-token`).
+  /// Responses: 200: Refund result.
+  /// Use for: Internal service endpoints protected by shared token.
   Future<dynamic> postInternalInvoicesByInvoiceRefunds(String invoice, {Object? body}) =>
       _client.request('POST', '/internal/invoices/${Uri.encodeComponent(invoice)}/refunds', body: body);
 
-  /// POST /internal/invoices/{invoice}/release-drafts
+  /// Draft an arbitrated release transaction.
+  /// Endpoint: `POST /internal/invoices/{invoice}/release-drafts` | Requires internal token (`x-internal-api-token`).
+  /// Responses: 200: Release draft.
+  /// Use for: Internal service endpoints protected by shared token.
   Future<dynamic> postInternalInvoicesByInvoiceReleaseDrafts(String invoice) =>
       _client.request('POST', '/internal/invoices/${Uri.encodeComponent(invoice)}/release-drafts');
 
-  /// POST /internal/invoices/{invoice}/releases
+  /// Submit arbiter-signed release.
+  /// Endpoint: `POST /internal/invoices/{invoice}/releases` | Requires internal token (`x-internal-api-token`).
+  /// Responses: 200: Release result.
+  /// Use for: Internal service endpoints protected by shared token.
   Future<dynamic> postInternalInvoicesByInvoiceReleases(String invoice, {Object? body}) =>
       _client.request('POST', '/internal/invoices/${Uri.encodeComponent(invoice)}/releases', body: body);
 
 }
 
+/// Store invoice management.
 class InvoicesApi {
   const InvoicesApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /stores/{store}/invoices/{invoice}
+  /// Cancel an unpaid invoice.
+  /// Endpoint: `DELETE /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Cancelled.
+  /// Use for: Store invoice management.
   Future<dynamic> deleteStoresByStoreInvoicesByInvoice(String store, String invoice) =>
       _client.request('DELETE', '/stores/${Uri.encodeComponent(store)}/invoices/${Uri.encodeComponent(invoice)}');
 
-  /// GET /stores/{store}/invoices
+  /// List store invoices.
+  /// Endpoint: `GET /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated invoices.
+  /// Use for: Store invoice management.
   Future<dynamic> getStoresByStoreInvoices(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/invoices', query: query);
 
-  /// GET /stores/{store}/invoices/{invoice}
+  /// Get an invoice with payment summary.
+  /// Endpoint: `GET /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Invoice details; 404: Not found.
+  /// Use for: Store invoice management.
   Future<dynamic> getStoresByStoreInvoicesByInvoice(String store, String invoice) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/invoices/${Uri.encodeComponent(invoice)}');
 
-  /// POST /stores/{store}/invoices
+  /// Create an invoice.
+  /// Endpoint: `POST /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Invoice created.
+  /// Use for: Store invoice management.
   Future<dynamic> postStoresByStoreInvoices(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/invoices', body: body);
 
 }
 
+/// Reusable checkout links.
 class PaymentLinksApi {
   const PaymentLinksApi(this._client);
   final KaswayClient _client;
 
-  /// GET /stores/{store}/payment-links
+  /// List payment links.
+  /// Endpoint: `GET /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated payment links.
+  /// Use for: Reusable checkout links.
   Future<dynamic> getStoresByStorePaymentLinks(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/payment-links', query: query);
 
-  /// GET /stores/{store}/payment-links/{payment_link}
+  /// Get a payment link.
+  /// Endpoint: `GET /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Payment link.
+  /// Use for: Reusable checkout links.
   Future<dynamic> getStoresByStorePaymentLinksByPaymentLink(String store, String paymentLink) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/payment-links/${Uri.encodeComponent(paymentLink)}');
 
-  /// PATCH /stores/{store}/payment-links/{payment_link}
+  /// Enable or disable a payment link.
+  /// Endpoint: `PATCH /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated payment link.
+  /// Use for: Reusable checkout links.
   Future<dynamic> patchStoresByStorePaymentLinksByPaymentLink(String store, String paymentLink, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}/payment-links/${Uri.encodeComponent(paymentLink)}', body: body);
 
-  /// POST /stores/{store}/payment-links
+  /// Create a payment link.
+  /// Endpoint: `POST /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Payment link created.
+  /// Use for: Reusable checkout links.
   Future<dynamic> postStoresByStorePaymentLinks(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/payment-links', body: body);
 
-  /// PUT /stores/{store}/payment-links/{payment_link}
+  /// Enable or disable a payment link.
+  /// Endpoint: `PUT /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated payment link.
+  /// Use for: Reusable checkout links.
   Future<dynamic> putStoresByStorePaymentLinksByPaymentLink(String store, String paymentLink, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/payment-links/${Uri.encodeComponent(paymentLink)}', body: body);
 
 }
 
+/// Networks, live pricing, signing keys, and OpenAPI spec.
 class PublicApi {
   const PublicApi(this._client);
   final KaswayClient _client;
 
-  /// GET /networks
+  /// List supported Kaspa networks.
+  /// Endpoint: `GET /networks` | Public (no auth required).
+  /// Responses: 200: Supported networks.
+  /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
   Future<dynamic> getNetworks() =>
       _client.request('GET', '/networks');
 
-  /// GET /networks/{network}
+  /// Get a single network.
+  /// Endpoint: `GET /networks/{network}` | Public (no auth required).
+  /// Responses: 200: Network details; 404: Not found.
+  /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
   Future<dynamic> getNetworksByNetwork(String network) =>
       _client.request('GET', '/networks/${Uri.encodeComponent(network)}');
 
-  /// GET /openapi.json
+  /// OpenAPI 3.1 specification.
+  /// Endpoint: `GET /openapi.json` | Public (no auth required).
+  /// Responses: 200: OpenAPI document.
+  /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
   Future<dynamic> getOpenapiJson() =>
       _client.request('GET', '/openapi.json');
 
-  /// GET /price
+  /// Current KAS price (refreshed once a minute).
+  /// Endpoint: `GET /price` | Public (no auth required).
+  /// Responses: 200: Current price data.
+  /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
   Future<dynamic> getPrice() =>
       _client.request('GET', '/price');
 
-  /// GET /signing-keys
+  /// Public keys that sign KPR-1 payment intents.
+  /// Endpoint: `GET /signing-keys` | Public (no auth required).
+  /// Responses: 200: Signing public keys.
+  /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
   Future<dynamic> getSigningKeys() =>
       _client.request('GET', '/signing-keys');
 
 }
 
+/// Store management, overview, setup, and regional pricing.
 class StoresApi {
   const StoresApi(this._client);
   final KaswayClient _client;
 
-  /// GET /stores
+  /// List merchant stores.
+  /// Endpoint: `GET /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Stores.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> getStores() =>
       _client.request('GET', '/stores');
 
-  /// GET /stores/{store}
+  /// Get a store.
+  /// Endpoint: `GET /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Store details; 404: Not found.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> getStoresByStore(String store) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}');
 
-  /// GET /stores/{store}/overview
+  /// Get store dashboard overview.
+  /// Endpoint: `GET /stores/{store}/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Overview metrics.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> getStoresByStoreOverview(String store) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/overview');
 
-  /// GET /stores/{store}/regional-pricing
+  /// Get regional pricing policy.
+  /// Endpoint: `GET /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Regional pricing.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> getStoresByStoreRegionalPricing(String store) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/regional-pricing');
 
-  /// GET /stores/{store}/setup
+  /// Get store payout setup and config commitment.
+  /// Endpoint: `GET /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Store setup.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> getStoresByStoreSetup(String store) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/setup');
 
-  /// PATCH /stores/{store}
+  /// Partially update a store.
+  /// Endpoint: `PATCH /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated store.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> patchStoresByStore(String store, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}', body: body);
 
-  /// POST /stores
+  /// Create a store.
+  /// Endpoint: `POST /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Store created.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> postStores({Object? body}) =>
       _client.request('POST', '/stores', body: body);
 
-  /// POST /stores/{store}/setup/import
+  /// Copy setup sections from another store owned by the same merchant.
+  /// Endpoint: `POST /stores/{store}/setup/import` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Imported setup.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> postStoresByStoreSetupImport(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/setup/import', body: body);
 
-  /// PUT /stores/{store}
+  /// Update a store.
+  /// Endpoint: `PUT /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated store.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> putStoresByStore(String store, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}', body: body);
 
-  /// PUT /stores/{store}/regional-pricing
+  /// Update regional pricing policy.
+  /// Endpoint: `PUT /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated regional pricing.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> putStoresByStoreRegionalPricing(String store, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/regional-pricing', body: body);
 
-  /// PUT /stores/{store}/setup
+  /// Update store payout, tax, split, redirect, and webhook setup.
+  /// Endpoint: `PUT /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated setup.
+  /// Use for: Store management, overview, setup, and regional pricing.
   Future<dynamic> putStoresByStoreSetup(String store, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/setup', body: body);
 
 }
 
+/// Plans, customers, subscriptions, and recurring invoices.
 class SubscriptionsApi {
   const SubscriptionsApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /stores/{store}/subscription-plans/{subscription_plan}
+  /// Archive a subscription plan.
+  /// Endpoint: `DELETE /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Archived.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> deleteStoresByStoreSubscriptionPlansBySubscriptionPlan(String store, String subscriptionPlan) =>
       _client.request('DELETE', '/stores/${Uri.encodeComponent(store)}/subscription-plans/${Uri.encodeComponent(subscriptionPlan)}');
 
-  /// GET /stores/{store}/subscription-customers
+  /// List subscription customers.
+  /// Endpoint: `GET /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated customers.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionCustomers(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscription-customers', query: query);
 
-  /// GET /stores/{store}/subscription-customers/{subscription_customer}
+  /// Get a subscription customer.
+  /// Endpoint: `GET /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Customer.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionCustomersBySubscriptionCustomer(String store, String subscriptionCustomer) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscription-customers/${Uri.encodeComponent(subscriptionCustomer)}');
 
-  /// GET /stores/{store}/subscription-plans
+  /// List subscription plans.
+  /// Endpoint: `GET /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated plans.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionPlans(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscription-plans', query: query);
 
-  /// GET /stores/{store}/subscription-plans/{subscription_plan}
+  /// Get a subscription plan.
+  /// Endpoint: `GET /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Plan.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionPlansBySubscriptionPlan(String store, String subscriptionPlan) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscription-plans/${Uri.encodeComponent(subscriptionPlan)}');
 
-  /// GET /stores/{store}/subscriptions
+  /// List subscriptions.
+  /// Endpoint: `GET /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated subscriptions.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptions(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscriptions', query: query);
 
-  /// GET /stores/{store}/subscriptions/{subscription}
+  /// Get a subscription with customer and 20 latest periods.
+  /// Endpoint: `GET /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Subscription details.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionsBySubscription(String store, String subscription) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscriptions/${Uri.encodeComponent(subscription)}');
 
-  /// GET /stores/{store}/subscriptions/{subscription}/invoices
+  /// List invoices for a subscription.
+  /// Endpoint: `GET /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated invoices.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> getStoresByStoreSubscriptionsBySubscriptionInvoices(String store, String subscription) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/subscriptions/${Uri.encodeComponent(subscription)}/invoices');
 
-  /// PATCH /stores/{store}/subscription-customers/{subscription_customer}
+  /// Partially update a subscription customer.
+  /// Endpoint: `PATCH /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated customer.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> patchStoresByStoreSubscriptionCustomersBySubscriptionCustomer(String store, String subscriptionCustomer, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}/subscription-customers/${Uri.encodeComponent(subscriptionCustomer)}', body: body);
 
-  /// PATCH /stores/{store}/subscription-plans/{subscription_plan}
+  /// Partially update a subscription plan.
+  /// Endpoint: `PATCH /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated plan.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> patchStoresByStoreSubscriptionPlansBySubscriptionPlan(String store, String subscriptionPlan, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}/subscription-plans/${Uri.encodeComponent(subscriptionPlan)}', body: body);
 
-  /// PATCH /stores/{store}/subscriptions/{subscription}
+  /// Pause, resume, or cancel a subscription.
+  /// Endpoint: `PATCH /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated subscription.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> patchStoresByStoreSubscriptionsBySubscription(String store, String subscription, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}/subscriptions/${Uri.encodeComponent(subscription)}', body: body);
 
-  /// POST /stores/{store}/subscription-customers
+  /// Create a subscription customer.
+  /// Endpoint: `POST /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Customer created.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> postStoresByStoreSubscriptionCustomers(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/subscription-customers', body: body);
 
-  /// POST /stores/{store}/subscription-plans
+  /// Create a subscription plan.
+  /// Endpoint: `POST /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Plan created.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> postStoresByStoreSubscriptionPlans(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/subscription-plans', body: body);
 
-  /// POST /stores/{store}/subscriptions
+  /// Create a subscription.
+  /// Endpoint: `POST /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Subscription created.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> postStoresByStoreSubscriptions(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/subscriptions', body: body);
 
-  /// POST /stores/{store}/subscriptions/{subscription}/invoices
+  /// Re-bill the latest expired period.
+  /// Endpoint: `POST /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Invoice created.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> postStoresByStoreSubscriptionsBySubscriptionInvoices(String store, String subscription) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/subscriptions/${Uri.encodeComponent(subscription)}/invoices');
 
-  /// PUT /stores/{store}/subscription-customers/{subscription_customer}
+  /// Update a subscription customer.
+  /// Endpoint: `PUT /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated customer.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> putStoresByStoreSubscriptionCustomersBySubscriptionCustomer(String store, String subscriptionCustomer, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/subscription-customers/${Uri.encodeComponent(subscriptionCustomer)}', body: body);
 
-  /// PUT /stores/{store}/subscription-plans/{subscription_plan}
+  /// Update a subscription plan.
+  /// Endpoint: `PUT /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated plan.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> putStoresByStoreSubscriptionPlansBySubscriptionPlan(String store, String subscriptionPlan, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/subscription-plans/${Uri.encodeComponent(subscriptionPlan)}', body: body);
 
-  /// PUT /stores/{store}/subscriptions/{subscription}
+  /// Pause, resume, or cancel a subscription.
+  /// Endpoint: `PUT /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated subscription.
+  /// Use for: Plans, customers, subscriptions, and recurring invoices.
   Future<dynamic> putStoresByStoreSubscriptionsBySubscription(String store, String subscription, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/subscriptions/${Uri.encodeComponent(subscription)}', body: body);
 
 }
 
+/// Webhook endpoints, events, deliveries, and replays.
 class WebhooksApi {
   const WebhooksApi(this._client);
   final KaswayClient _client;
 
-  /// DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}
+  /// Delete a webhook endpoint.
+  /// Endpoint: `DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 204: Deleted.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> deleteStoresByStoreWebhookEndpointsByWebhookEndpoint(String store, String webhookEndpoint) =>
       _client.request('DELETE', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}');
 
-  /// GET /stores/{store}/webhook-deliveries
+  /// List webhook deliveries.
+  /// Endpoint: `GET /stores/{store}/webhook-deliveries` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated webhook deliveries.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookDeliveries(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-deliveries', query: query);
 
-  /// GET /stores/{store}/webhook-deliveries/{webhook_delivery}
+  /// Get a webhook delivery.
+  /// Endpoint: `GET /stores/{store}/webhook-deliveries/{webhook_delivery}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Webhook delivery.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookDeliveriesByWebhookDelivery(String store, String webhookDelivery) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-deliveries/${Uri.encodeComponent(webhookDelivery)}');
 
-  /// GET /stores/{store}/webhook-endpoints
+  /// List webhook endpoints.
+  /// Endpoint: `GET /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Webhook endpoints.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookEndpoints(String store) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints');
 
-  /// GET /stores/{store}/webhook-endpoints/{webhook_endpoint}
+  /// Get a webhook endpoint.
+  /// Endpoint: `GET /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Webhook endpoint.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookEndpointsByWebhookEndpoint(String store, String webhookEndpoint) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}');
 
-  /// GET /stores/{store}/webhook-events
+  /// List webhook events.
+  /// Endpoint: `GET /stores/{store}/webhook-events` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Paginated webhook events.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookEvents(String store, {Map<String, dynamic>? query}) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-events', query: query);
 
-  /// GET /stores/{store}/webhook-events/{webhook_event}
+  /// Get a webhook event.
+  /// Endpoint: `GET /stores/{store}/webhook-events/{webhook_event}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Webhook event.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> getStoresByStoreWebhookEventsByWebhookEvent(String store, String webhookEvent) =>
       _client.request('GET', '/stores/${Uri.encodeComponent(store)}/webhook-events/${Uri.encodeComponent(webhookEvent)}');
 
-  /// PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}
+  /// Partially update a webhook endpoint.
+  /// Endpoint: `PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated endpoint.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> patchStoresByStoreWebhookEndpointsByWebhookEndpoint(String store, String webhookEndpoint, {Object? body}) =>
       _client.request('PATCH', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}', body: body);
 
-  /// POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays
+  /// Replay a webhook delivery.
+  /// Endpoint: `POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Replay delivery created.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> postStoresByStoreWebhookDeliveriesByWebhookDeliveryReplays(String store, String webhookDelivery) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/webhook-deliveries/${Uri.encodeComponent(webhookDelivery)}/replays');
 
-  /// POST /stores/{store}/webhook-endpoints
+  /// Create a webhook endpoint (signing secret shown once).
+  /// Endpoint: `POST /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Endpoint created with secret.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> postStoresByStoreWebhookEndpoints(String store, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints', body: body);
 
-  /// POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret
+  /// Rotate webhook endpoint signing secret.
+  /// Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: New secret issued.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> postStoresByStoreWebhookEndpointsByWebhookEndpointSecret(String store, String webhookEndpoint) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}/secret');
 
-  /// POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events
+  /// Send a test event to a webhook endpoint.
+  /// Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Test event queued.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> postStoresByStoreWebhookEndpointsByWebhookEndpointTestEvents(String store, String webhookEndpoint, {Object? body}) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}/test-events', body: body);
 
-  /// POST /stores/{store}/webhook-events/{webhook_event}/replays
+  /// Replay an event to all subscribed endpoints.
+  /// Endpoint: `POST /stores/{store}/webhook-events/{webhook_event}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 201: Replay deliveries created.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> postStoresByStoreWebhookEventsByWebhookEventReplays(String store, String webhookEvent) =>
       _client.request('POST', '/stores/${Uri.encodeComponent(store)}/webhook-events/${Uri.encodeComponent(webhookEvent)}/replays');
 
-  /// PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}
+  /// Update a webhook endpoint.
+  /// Endpoint: `PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+  /// Responses: 200: Updated endpoint.
+  /// Use for: Webhook endpoints, events, deliveries, and replays.
   Future<dynamic> putStoresByStoreWebhookEndpointsByWebhookEndpoint(String store, String webhookEndpoint, {Object? body}) =>
       _client.request('PUT', '/stores/${Uri.encodeComponent(store)}/webhook-endpoints/${Uri.encodeComponent(webhookEndpoint)}', body: body);
 

@@ -287,817 +287,1239 @@ pub struct ArbiterSignatures {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "signatures")]
     pub signatures: Option<Vec<ArbiterSignature>>,
+    /// Customer signature for the network fee (only refunds need it).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "fee_signature")]
     pub fee_signature: Option<String>,
 }
 
 impl KaswayClient {
+    /// Merchant API key management and rotation.
     pub fn api_keys(&self) -> ApiKeysApi<'_> {
         ApiKeysApi { client: self }
     }
 
+    /// Authenticated merchant profile, preferences, and media.
     pub fn account(&self) -> AccountApi<'_> {
         AccountApi { client: self }
     }
 
+    /// Operator read views and arbitrated settlements.
     pub fn admin(&self) -> AdminApi<'_> {
         AdminApi { client: self }
     }
 
+    /// Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub fn arbitration(&self) -> ArbitrationApi<'_> {
         ArbitrationApi { client: self }
     }
 
+    /// Merchant registration, sign-in, and sign-out.
     pub fn auth(&self) -> AuthApi<'_> {
         AuthApi { client: self }
     }
 
+    /// Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub fn checkout(&self) -> CheckoutApi<'_> {
         CheckoutApi { client: self }
     }
 
+    /// Public verification and settlement proof endpoints.
     pub fn explorer(&self) -> ExplorerApi<'_> {
         ExplorerApi { client: self }
     }
 
+    /// Internal service endpoints protected by shared token.
     pub fn internal(&self) -> InternalApi<'_> {
         InternalApi { client: self }
     }
 
+    /// Store invoice management.
     pub fn invoices(&self) -> InvoicesApi<'_> {
         InvoicesApi { client: self }
     }
 
+    /// Reusable checkout links.
     pub fn payment_links(&self) -> PaymentLinksApi<'_> {
         PaymentLinksApi { client: self }
     }
 
+    /// Networks, live pricing, signing keys, and OpenAPI spec.
     pub fn public(&self) -> PublicApi<'_> {
         PublicApi { client: self }
     }
 
+    /// Store management, overview, setup, and regional pricing.
     pub fn stores(&self) -> StoresApi<'_> {
         StoresApi { client: self }
     }
 
+    /// Plans, customers, subscriptions, and recurring invoices.
     pub fn subscriptions(&self) -> SubscriptionsApi<'_> {
         SubscriptionsApi { client: self }
     }
 
+    /// Webhook endpoints, events, deliveries, and replays.
     pub fn webhooks(&self) -> WebhooksApi<'_> {
         WebhooksApi { client: self }
     }
 
 }
 
+/// Merchant API key management and rotation.
 pub struct ApiKeysApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> ApiKeysApi<'a> {
-    /// DELETE /api-keys/{api_key}
+    /// Revoke an API key.
+    /// Endpoint: `DELETE /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Revoked.
+    /// Use for: Merchant API key management and rotation.
     pub async fn delete_api_keys_by_api_key(&self, api_key: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/api-keys/{}", encode_path_segment(api_key)), None, None).await
     }
 
-    /// GET /api-keys
+    /// List API keys.
+    /// Endpoint: `GET /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated API keys.
+    /// Use for: Merchant API key management and rotation.
     pub async fn get_api_keys(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/api-keys", None, None).await
     }
 
-    /// GET /api-keys/{api_key}
+    /// Get an API key.
+    /// Endpoint: `GET /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: API key; 404: Not found.
+    /// Use for: Merchant API key management and rotation.
     pub async fn get_api_keys_by_api_key(&self, api_key: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/api-keys/{}", encode_path_segment(api_key)), None, None).await
     }
 
-    /// POST /api-keys
+    /// Create an API key (secret shown once).
+    /// Endpoint: `POST /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: API key created with plain_text secret.
+    /// Use for: Merchant API key management and rotation.
     pub async fn post_api_keys(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/api-keys", None, body).await
     }
 
-    /// POST /api-keys/{api_key}/rotation
+    /// Rotate an API key secret.
+    /// Endpoint: `POST /api-keys/{api_key}/rotation` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: New secret issued.
+    /// Use for: Merchant API key management and rotation.
     pub async fn post_api_keys_by_api_key_rotation(&self, api_key: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/api-keys/{}/rotation", encode_path_segment(api_key)), None, None).await
     }
 
 }
 
+/// Authenticated merchant profile, preferences, and media.
 pub struct AccountApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> AccountApi<'a> {
-    /// DELETE /media/{media}
+    /// Delete a media file.
+    /// Endpoint: `DELETE /media/{media}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Deleted; 404: Not found.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn delete_media_by_media(&self, media: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/media/{}", encode_path_segment(media)), None, None).await
     }
 
-    /// GET /confirmation-policy
+    /// Get confirmation policy.
+    /// Endpoint: `GET /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Confirmation policy.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn get_confirmation_policy(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/confirmation-policy", None, None).await
     }
 
-    /// GET /countries
+    /// List supported countries.
+    /// Endpoint: `GET /countries` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Countries.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn get_countries(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/countries", None, None).await
     }
 
-    /// GET /currencies
+    /// List supported currencies.
+    /// Endpoint: `GET /currencies` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Currencies.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn get_currencies(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/currencies", None, None).await
     }
 
-    /// GET /user
+    /// Get the authenticated merchant profile.
+    /// Endpoint: `GET /user` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Merchant profile; 401: Unauthenticated.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn get_user(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/user", None, None).await
     }
 
-    /// POST /media
+    /// Upload a media file (up to 110 MB).
+    /// Endpoint: `POST /media` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Uploaded media.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn post_media(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/media", None, body).await
     }
 
-    /// PUT /confirmation-policy
+    /// Update confirmation policy.
+    /// Endpoint: `PUT /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated policy.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn put_confirmation_policy(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", "/confirmation-policy", None, body).await
     }
 
-    /// PUT /default-store
+    /// Set the merchant's default store.
+    /// Endpoint: `PUT /default-store` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated default store.
+    /// Use for: Authenticated merchant profile, preferences, and media.
     pub async fn put_default_store(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", "/default-store", None, body).await
     }
 
 }
 
+/// Operator read views and arbitrated settlements.
 pub struct AdminApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> AdminApi<'a> {
-    /// GET /admin/disputes
+    /// List dispute cases.
+    /// Endpoint: `GET /admin/disputes` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated dispute cases.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_disputes(&self, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", "/admin/disputes", query, None).await
     }
 
-    /// GET /admin/disputes/{dispute_case}
+    /// Get a dispute case.
+    /// Endpoint: `GET /admin/disputes/{dispute_case}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Dispute case details.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_disputes_by_dispute_case(&self, dispute_case: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/admin/disputes/{}", encode_path_segment(dispute_case)), None, None).await
     }
 
-    /// GET /admin/invoices
+    /// List invoices across stores.
+    /// Endpoint: `GET /admin/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated invoices.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_invoices(&self, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", "/admin/invoices", query, None).await
     }
 
-    /// GET /admin/invoices/{invoice}
+    /// Get an invoice.
+    /// Endpoint: `GET /admin/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Invoice details.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_invoices_by_invoice(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/admin/invoices/{}", encode_path_segment(invoice)), None, None).await
     }
 
-    /// GET /admin/merchants
+    /// List merchants.
+    /// Endpoint: `GET /admin/merchants` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated merchants.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_merchants(&self, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", "/admin/merchants", query, None).await
     }
 
-    /// GET /admin/merchants/{user}
+    /// Get a merchant.
+    /// Endpoint: `GET /admin/merchants/{user}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Merchant details.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_merchants_by_user(&self, user: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/admin/merchants/{}", encode_path_segment(user)), None, None).await
     }
 
-    /// GET /admin/overview
+    /// Get admin overview metrics.
+    /// Endpoint: `GET /admin/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Overview; 403: Forbidden.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_overview(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/admin/overview", None, None).await
     }
 
-    /// GET /admin/stores
+    /// List stores across merchants.
+    /// Endpoint: `GET /admin/stores` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated stores.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_stores(&self, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", "/admin/stores", query, None).await
     }
 
-    /// GET /admin/stores/{store}
+    /// Get a store with owner and volume metrics.
+    /// Endpoint: `GET /admin/stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Store details.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn get_admin_stores_by_store(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/admin/stores/{}", encode_path_segment(store)), None, None).await
     }
 
-    /// POST /admin/invoices/{invoice}/refund-drafts
+    /// Draft an arbitrated refund transaction.
+    /// Endpoint: `POST /admin/invoices/{invoice}/refund-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Refund draft.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn post_admin_invoices_by_invoice_refund_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/admin/invoices/{}/refund-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /admin/invoices/{invoice}/refunds
+    /// Submit arbiter-signed refund.
+    /// Endpoint: `POST /admin/invoices/{invoice}/refunds` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Refund result.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn post_admin_invoices_by_invoice_refunds(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/admin/invoices/{}/refunds", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /admin/invoices/{invoice}/release-drafts
+    /// Draft an arbitrated release transaction.
+    /// Endpoint: `POST /admin/invoices/{invoice}/release-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Release draft.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn post_admin_invoices_by_invoice_release_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/admin/invoices/{}/release-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /admin/invoices/{invoice}/releases
+    /// Submit arbiter-signed release.
+    /// Endpoint: `POST /admin/invoices/{invoice}/releases` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Release result.
+    /// Use for: Operator read views and arbitrated settlements.
     pub async fn post_admin_invoices_by_invoice_releases(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/admin/invoices/{}/releases", encode_path_segment(invoice)), None, body).await
     }
 
 }
 
+/// Decentralized evaluator marketplace, engagements, cases, and settlements.
 pub struct ArbitrationApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> ArbitrationApi<'a> {
-    /// GET /arbitration/cases/{dispute_case}
+    /// Get a dispute case.
+    /// Endpoint: `GET /arbitration/cases/{dispute_case}` | Public (no auth required).
+    /// Responses: 200: Dispute case details; 404: Not found.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn get_arbitration_cases_by_dispute_case(&self, dispute_case: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/arbitration/cases/{}", encode_path_segment(dispute_case)), None, None).await
     }
 
-    /// GET /arbitration/cases/{dispute_case}/messages
+    /// List encrypted messages in a dispute case.
+    /// Endpoint: `GET /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+    /// Responses: 200: Ordered message list.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn get_arbitration_cases_by_dispute_case_messages(&self, dispute_case: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/arbitration/cases/{}/messages", encode_path_segment(dispute_case)), None, None).await
     }
 
-    /// GET /arbitration/engagements/{evaluator_engagement}
+    /// Get an evaluator engagement.
+    /// Endpoint: `GET /arbitration/engagements/{evaluator_engagement}` | Public (no auth required).
+    /// Responses: 200: Engagement details; 404: Not found.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn get_arbitration_engagements_by_evaluator_engagement(&self, evaluator_engagement: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/arbitration/engagements/{}", encode_path_segment(evaluator_engagement)), None, None).await
     }
 
-    /// GET /arbitration/evaluators
+    /// List evaluators with valid offers.
+    /// Endpoint: `GET /arbitration/evaluators` | Public (no auth required).
+    /// Responses: 200: Paginated evaluator list.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn get_arbitration_evaluators(&self, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", "/arbitration/evaluators", query, None).await
     }
 
-    /// GET /arbitration/evaluators/{evaluator_profile}
+    /// Get an evaluator profile.
+    /// Endpoint: `GET /arbitration/evaluators/{evaluator_profile}` | Public (no auth required).
+    /// Responses: 200: Evaluator profile; 404: Not found.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn get_arbitration_evaluators_by_evaluator_profile(&self, evaluator_profile: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/arbitration/evaluators/{}", encode_path_segment(evaluator_profile)), None, None).await
     }
 
-    /// POST /arbitration/cases
+    /// Open a dispute case (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/cases` | Public (no auth required).
+    /// Responses: 201: Dispute case created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/arbitration/cases", None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/decision-commitments
+    /// Commit the hash of an evaluator decision (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/decision-commitments` | Public (no auth required).
+    /// Responses: 200: Commitment recorded.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_decision_commitments(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/decision-commitments", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/decisions
+    /// Reveal the evaluator decision (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/decisions` | Public (no auth required).
+    /// Responses: 200: Decision revealed.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_decisions(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/decisions", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/feedback
+    /// Rate the evaluator after settlement (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/feedback` | Public (no auth required).
+    /// Responses: 201: Feedback created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_feedback(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/feedback", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/messages
+    /// Post an encrypted message (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+    /// Responses: 201: Message created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_messages(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/messages", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts
+    /// Draft a mutual split settlement for a dispute case.
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts` | Public (no auth required).
+    /// Responses: 200: Mutual settlement draft.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_mutual_settlement_drafts(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/mutual-settlement-drafts", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/mutual-settlements
+    /// Settle a case by mutual agreement.
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlements` | Public (no auth required).
+    /// Responses: 200: Case settled.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_mutual_settlements(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/mutual-settlements", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/settlement-drafts
+    /// Draft settlement executing the evaluator decision.
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/settlement-drafts` | Public (no auth required).
+    /// Responses: 200: Settlement draft.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_settlement_drafts(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/settlement-drafts", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/cases/{dispute_case}/settlements
+    /// Settle a case using the evaluator decision.
+    /// Endpoint: `POST /arbitration/cases/{dispute_case}/settlements` | Public (no auth required).
+    /// Responses: 200: Case settled.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_cases_by_dispute_case_settlements(&self, dispute_case: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/cases/{}/settlements", encode_path_segment(dispute_case)), None, body).await
     }
 
-    /// POST /arbitration/engagements
+    /// Create an evaluator engagement (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/engagements` | Public (no auth required).
+    /// Responses: 201: Engagement created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_engagements(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/arbitration/engagements", None, body).await
     }
 
-    /// POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts
+    /// Draft moving escrow into the dispute covenant.
+    /// Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts` | Public (no auth required).
+    /// Responses: 200: Dispute transaction draft.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_engagements_by_evaluator_engagement_dispute_drafts(&self, evaluator_engagement: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/engagements/{}/dispute-drafts", encode_path_segment(evaluator_engagement)), None, body).await
     }
 
-    /// POST /arbitration/engagements/{evaluator_engagement}/disputes
+    /// Submit signed transaction moving escrow into dispute covenant.
+    /// Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/disputes` | Public (no auth required).
+    /// Responses: 200: Dispute submitted.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_engagements_by_evaluator_engagement_disputes(&self, evaluator_engagement: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/arbitration/engagements/{}/disputes", encode_path_segment(evaluator_engagement)), None, body).await
     }
 
-    /// POST /arbitration/evaluators
+    /// Register an evaluator profile (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/evaluators` | Public (no auth required).
+    /// Responses: 201: Evaluator profile created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_evaluators(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/arbitration/evaluators", None, body).await
     }
 
-    /// POST /arbitration/quotes
+    /// Request an evaluator quote (signed raw JSON payload).
+    /// Endpoint: `POST /arbitration/quotes` | Public (no auth required).
+    /// Responses: 201: Quote created.
+    /// Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
     pub async fn post_arbitration_quotes(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/arbitration/quotes", None, body).await
     }
 
 }
 
+/// Merchant registration, sign-in, and sign-out.
 pub struct AuthApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> AuthApi<'a> {
-    /// POST /login
+    /// Sign in and issue a bearer token.
+    /// Endpoint: `POST /login` | Public (no auth required).
+    /// Responses: 200: Issued bearer token and account summary; 422: Invalid credentials or validation error.
+    /// Use for: Merchant registration, sign-in, and sign-out.
     pub async fn post_login(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/login", None, body).await
     }
 
-    /// POST /logout
+    /// Revoke the current bearer token.
+    /// Endpoint: `POST /logout` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Signed out; 401: Unauthenticated.
+    /// Use for: Merchant registration, sign-in, and sign-out.
     pub async fn post_logout(&self) -> Result<Value, KaswayError> {
         self.client.request("POST", "/logout", None, None).await
     }
 
-    /// POST /register
+    /// Register a merchant account.
+    /// Endpoint: `POST /register` | Public (no auth required).
+    /// Responses: 201: Merchant created; 422: Validation error.
+    /// Use for: Merchant registration, sign-in, and sign-out.
     pub async fn post_register(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/register", None, body).await
     }
 
 }
 
+/// Customer-facing invoice, escrow, payment link, and subscription endpoints.
 pub struct CheckoutApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> CheckoutApi<'a> {
-    /// DELETE /checkout/subscriptions/{subscription}
+    /// Cancel a subscription to stop future invoices.
+    /// Endpoint: `DELETE /checkout/subscriptions/{subscription}` | Public (no auth required).
+    /// Responses: 204: Cancelled.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn delete_checkout_subscriptions_by_subscription(&self, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/checkout/subscriptions/{}", encode_path_segment(subscription)), None, None).await
     }
 
-    /// GET /checkout/invoices/{invoice}
+    /// Get customer-facing invoice details.
+    /// Endpoint: `GET /checkout/invoices/{invoice}` | Public (no auth required).
+    /// Responses: 200: Invoice details; 404: Not found.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn get_checkout_invoices_by_invoice(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/checkout/invoices/{}", encode_path_segment(invoice)), None, None).await
     }
 
-    /// GET /checkout/invoices/{invoice}/intent
+    /// Get signed KPR-1 payment intent terms.
+    /// Endpoint: `GET /checkout/invoices/{invoice}/intent` | Public (no auth required).
+    /// Responses: 200: Signed payment intent; 404: Not found.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn get_checkout_invoices_by_invoice_intent(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/checkout/invoices/{}/intent", encode_path_segment(invoice)), None, None).await
     }
 
-    /// GET /checkout/links/{payment_link}
+    /// Get payment link details.
+    /// Endpoint: `GET /checkout/links/{payment_link}` | Public (no auth required).
+    /// Responses: 200: Payment link details; 404: Not found.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn get_checkout_links_by_payment_link(&self, payment_link: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/checkout/links/{}", encode_path_segment(payment_link)), None, None).await
     }
 
-    /// GET /checkout/subscriptions/{subscription}
+    /// Get subscription details for the customer wallet.
+    /// Endpoint: `GET /checkout/subscriptions/{subscription}` | Public (no auth required).
+    /// Responses: 200: Subscription details; 404: Not found.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn get_checkout_subscriptions_by_subscription(&self, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/checkout/subscriptions/{}", encode_path_segment(subscription)), None, None).await
     }
 
-    /// GET /checkout/subscriptions/{subscription}/intent
+    /// Get signed intent terms of the latest subscription invoice.
+    /// Endpoint: `GET /checkout/subscriptions/{subscription}/intent` | Public (no auth required).
+    /// Responses: 200: Signed payment intent.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn get_checkout_subscriptions_by_subscription_intent(&self, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/checkout/subscriptions/{}/intent", encode_path_segment(subscription)), None, None).await
     }
 
-    /// POST /checkout/invoices/{invoice}/finalization
+    /// Finalize an invoice with the customer refund address.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/finalization` | Public (no auth required).
+    /// Responses: 200: Finalized intent; 422: Validation error.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_finalization(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/finalization", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/invoices/{invoice}/payments
+    /// Submit a payment transaction ID for observation.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/payments` | Public (no auth required).
+    /// Responses: 200: Payment intent record; 422: Validation error.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_payments(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/payments", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/invoices/{invoice}/refund-drafts
+    /// Draft an escrow refund transaction.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/refund-drafts` | Public (no auth required).
+    /// Responses: 200: Refund draft.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_refund_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/refund-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /checkout/invoices/{invoice}/refunds
+    /// Submit a signed escrow refund.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/refunds` | Public (no auth required).
+    /// Responses: 200: Refund result.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_refunds(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/refunds", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/invoices/{invoice}/release-drafts
+    /// Draft an escrow release transaction.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/release-drafts` | Public (no auth required).
+    /// Responses: 200: Release draft.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_release_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/release-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /checkout/invoices/{invoice}/releases
+    /// Submit a signed escrow release.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/releases` | Public (no auth required).
+    /// Responses: 200: Release result.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_releases(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/releases", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/invoices/{invoice}/settlement-drafts
+    /// Draft a mutual settlement transaction.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/settlement-drafts` | Public (no auth required).
+    /// Responses: 200: Settlement draft.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_settlement_drafts(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/settlement-drafts", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/invoices/{invoice}/settlements
+    /// Submit a signed mutual settlement.
+    /// Endpoint: `POST /checkout/invoices/{invoice}/settlements` | Public (no auth required).
+    /// Responses: 200: Settlement result.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_invoices_by_invoice_settlements(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/invoices/{}/settlements", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /checkout/links/{payment_link}/invoices
+    /// Create a fresh invoice from a payment link.
+    /// Endpoint: `POST /checkout/links/{payment_link}/invoices` | Public (no auth required).
+    /// Responses: 201: Invoice created.
+    /// Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
     pub async fn post_checkout_links_by_payment_link_invoices(&self, payment_link: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/checkout/links/{}/invoices", encode_path_segment(payment_link)), None, None).await
     }
 
 }
 
+/// Public verification and settlement proof endpoints.
 pub struct ExplorerApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> ExplorerApi<'a> {
-    /// GET /explorer/intents/{payment_intent}
+    /// Inspect a payment intent.
+    /// Endpoint: `GET /explorer/intents/{payment_intent}` | Public (no auth required).
+    /// Responses: 200: Intent status; 404: Not found.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_intents_by_payment_intent(&self, payment_intent: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/intents/{}", encode_path_segment(payment_intent)), query, None).await
     }
 
-    /// GET /explorer/intents/{payment_intent}/settlement-proof
+    /// Get settlement proof for a payment intent.
+    /// Endpoint: `GET /explorer/intents/{payment_intent}/settlement-proof` | Public (no auth required).
+    /// Responses: 200: Settlement proof.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_intents_by_payment_intent_settlement_proof(&self, payment_intent: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/intents/{}/settlement-proof", encode_path_segment(payment_intent)), None, None).await
     }
 
-    /// GET /explorer/invoices/{invoice}
+    /// Inspect an invoice payment status.
+    /// Endpoint: `GET /explorer/invoices/{invoice}` | Public (no auth required).
+    /// Responses: 200: Invoice status; 404: Not found.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_invoices_by_invoice(&self, invoice: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/invoices/{}", encode_path_segment(invoice)), query, None).await
     }
 
-    /// GET /explorer/invoices/{invoice}/settlement-proof
+    /// Get settlement proof for an invoice.
+    /// Endpoint: `GET /explorer/invoices/{invoice}/settlement-proof` | Public (no auth required).
+    /// Responses: 200: Settlement proof.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_invoices_by_invoice_settlement_proof(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/invoices/{}/settlement-proof", encode_path_segment(invoice)), None, None).await
     }
 
-    /// GET /explorer/payment-requests/{canonical_hash}
+    /// Look up a payment request by canonical hash.
+    /// Endpoint: `GET /explorer/payment-requests/{canonical_hash}` | Public (no auth required).
+    /// Responses: 200: Payment request; 404: Not found.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_payment_requests_by_canonical_hash(&self, canonical_hash: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/payment-requests/{}", encode_path_segment(canonical_hash)), None, None).await
     }
 
-    /// GET /explorer/transactions/{tx_id}
+    /// Look up a Kaspa transaction.
+    /// Endpoint: `GET /explorer/transactions/{tx_id}` | Public (no auth required).
+    /// Responses: 200: Transaction details; 404: Not found.
+    /// Use for: Public verification and settlement proof endpoints.
     pub async fn get_explorer_transactions_by_tx_id(&self, tx_id: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/explorer/transactions/{}", encode_path_segment(tx_id)), None, None).await
     }
 
 }
 
+/// Internal service endpoints protected by shared token.
 pub struct InternalApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> InternalApi<'a> {
-    /// GET /internal/indexer-checkpoints
+    /// Get chain observer checkpoints.
+    /// Endpoint: `GET /internal/indexer-checkpoints` | Requires internal token (`x-internal-api-token`).
+    /// Responses: 200: Indexer checkpoints; 401: Unauthorized.
+    /// Use for: Internal service endpoints protected by shared token.
     pub async fn get_internal_indexer_checkpoints(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/internal/indexer-checkpoints", None, None).await
     }
 
-    /// POST /internal/invoices/{invoice}/refund-drafts
+    /// Draft an arbitrated refund transaction.
+    /// Endpoint: `POST /internal/invoices/{invoice}/refund-drafts` | Requires internal token (`x-internal-api-token`).
+    /// Responses: 200: Refund draft.
+    /// Use for: Internal service endpoints protected by shared token.
     pub async fn post_internal_invoices_by_invoice_refund_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/internal/invoices/{}/refund-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /internal/invoices/{invoice}/refunds
+    /// Submit arbiter-signed refund.
+    /// Endpoint: `POST /internal/invoices/{invoice}/refunds` | Requires internal token (`x-internal-api-token`).
+    /// Responses: 200: Refund result.
+    /// Use for: Internal service endpoints protected by shared token.
     pub async fn post_internal_invoices_by_invoice_refunds(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/internal/invoices/{}/refunds", encode_path_segment(invoice)), None, body).await
     }
 
-    /// POST /internal/invoices/{invoice}/release-drafts
+    /// Draft an arbitrated release transaction.
+    /// Endpoint: `POST /internal/invoices/{invoice}/release-drafts` | Requires internal token (`x-internal-api-token`).
+    /// Responses: 200: Release draft.
+    /// Use for: Internal service endpoints protected by shared token.
     pub async fn post_internal_invoices_by_invoice_release_drafts(&self, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/internal/invoices/{}/release-drafts", encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /internal/invoices/{invoice}/releases
+    /// Submit arbiter-signed release.
+    /// Endpoint: `POST /internal/invoices/{invoice}/releases` | Requires internal token (`x-internal-api-token`).
+    /// Responses: 200: Release result.
+    /// Use for: Internal service endpoints protected by shared token.
     pub async fn post_internal_invoices_by_invoice_releases(&self, invoice: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/internal/invoices/{}/releases", encode_path_segment(invoice)), None, body).await
     }
 
 }
 
+/// Store invoice management.
 pub struct InvoicesApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> InvoicesApi<'a> {
-    /// DELETE /stores/{store}/invoices/{invoice}
+    /// Cancel an unpaid invoice.
+    /// Endpoint: `DELETE /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Cancelled.
+    /// Use for: Store invoice management.
     pub async fn delete_stores_by_store_invoices_by_invoice(&self, store: &str, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/stores/{}/invoices/{}", encode_path_segment(store), encode_path_segment(invoice)), None, None).await
     }
 
-    /// GET /stores/{store}/invoices
+    /// List store invoices.
+    /// Endpoint: `GET /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated invoices.
+    /// Use for: Store invoice management.
     pub async fn get_stores_by_store_invoices(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/invoices", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/invoices/{invoice}
+    /// Get an invoice with payment summary.
+    /// Endpoint: `GET /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Invoice details; 404: Not found.
+    /// Use for: Store invoice management.
     pub async fn get_stores_by_store_invoices_by_invoice(&self, store: &str, invoice: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/invoices/{}", encode_path_segment(store), encode_path_segment(invoice)), None, None).await
     }
 
-    /// POST /stores/{store}/invoices
+    /// Create an invoice.
+    /// Endpoint: `POST /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Invoice created.
+    /// Use for: Store invoice management.
     pub async fn post_stores_by_store_invoices(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/invoices", encode_path_segment(store)), None, body).await
     }
 
 }
 
+/// Reusable checkout links.
 pub struct PaymentLinksApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> PaymentLinksApi<'a> {
-    /// GET /stores/{store}/payment-links
+    /// List payment links.
+    /// Endpoint: `GET /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated payment links.
+    /// Use for: Reusable checkout links.
     pub async fn get_stores_by_store_payment_links(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/payment-links", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/payment-links/{payment_link}
+    /// Get a payment link.
+    /// Endpoint: `GET /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Payment link.
+    /// Use for: Reusable checkout links.
     pub async fn get_stores_by_store_payment_links_by_payment_link(&self, store: &str, payment_link: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/payment-links/{}", encode_path_segment(store), encode_path_segment(payment_link)), None, None).await
     }
 
-    /// PATCH /stores/{store}/payment-links/{payment_link}
+    /// Enable or disable a payment link.
+    /// Endpoint: `PATCH /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated payment link.
+    /// Use for: Reusable checkout links.
     pub async fn patch_stores_by_store_payment_links_by_payment_link(&self, store: &str, payment_link: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}/payment-links/{}", encode_path_segment(store), encode_path_segment(payment_link)), None, body).await
     }
 
-    /// POST /stores/{store}/payment-links
+    /// Create a payment link.
+    /// Endpoint: `POST /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Payment link created.
+    /// Use for: Reusable checkout links.
     pub async fn post_stores_by_store_payment_links(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/payment-links", encode_path_segment(store)), None, body).await
     }
 
-    /// PUT /stores/{store}/payment-links/{payment_link}
+    /// Enable or disable a payment link.
+    /// Endpoint: `PUT /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated payment link.
+    /// Use for: Reusable checkout links.
     pub async fn put_stores_by_store_payment_links_by_payment_link(&self, store: &str, payment_link: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/payment-links/{}", encode_path_segment(store), encode_path_segment(payment_link)), None, body).await
     }
 
 }
 
+/// Networks, live pricing, signing keys, and OpenAPI spec.
 pub struct PublicApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> PublicApi<'a> {
-    /// GET /networks
+    /// List supported Kaspa networks.
+    /// Endpoint: `GET /networks` | Public (no auth required).
+    /// Responses: 200: Supported networks.
+    /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
     pub async fn get_networks(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/networks", None, None).await
     }
 
-    /// GET /networks/{network}
+    /// Get a single network.
+    /// Endpoint: `GET /networks/{network}` | Public (no auth required).
+    /// Responses: 200: Network details; 404: Not found.
+    /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
     pub async fn get_networks_by_network(&self, network: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/networks/{}", encode_path_segment(network)), None, None).await
     }
 
-    /// GET /openapi.json
+    /// OpenAPI 3.1 specification.
+    /// Endpoint: `GET /openapi.json` | Public (no auth required).
+    /// Responses: 200: OpenAPI document.
+    /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
     pub async fn get_openapi_json(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/openapi.json", None, None).await
     }
 
-    /// GET /price
+    /// Current KAS price (refreshed once a minute).
+    /// Endpoint: `GET /price` | Public (no auth required).
+    /// Responses: 200: Current price data.
+    /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
     pub async fn get_price(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/price", None, None).await
     }
 
-    /// GET /signing-keys
+    /// Public keys that sign KPR-1 payment intents.
+    /// Endpoint: `GET /signing-keys` | Public (no auth required).
+    /// Responses: 200: Signing public keys.
+    /// Use for: Networks, live pricing, signing keys, and OpenAPI spec.
     pub async fn get_signing_keys(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/signing-keys", None, None).await
     }
 
 }
 
+/// Store management, overview, setup, and regional pricing.
 pub struct StoresApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> StoresApi<'a> {
-    /// GET /stores
+    /// List merchant stores.
+    /// Endpoint: `GET /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Stores.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn get_stores(&self) -> Result<Value, KaswayError> {
         self.client.request("GET", "/stores", None, None).await
     }
 
-    /// GET /stores/{store}
+    /// Get a store.
+    /// Endpoint: `GET /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Store details; 404: Not found.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn get_stores_by_store(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}", encode_path_segment(store)), None, None).await
     }
 
-    /// GET /stores/{store}/overview
+    /// Get store dashboard overview.
+    /// Endpoint: `GET /stores/{store}/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Overview metrics.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn get_stores_by_store_overview(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/overview", encode_path_segment(store)), None, None).await
     }
 
-    /// GET /stores/{store}/regional-pricing
+    /// Get regional pricing policy.
+    /// Endpoint: `GET /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Regional pricing.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn get_stores_by_store_regional_pricing(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/regional-pricing", encode_path_segment(store)), None, None).await
     }
 
-    /// GET /stores/{store}/setup
+    /// Get store payout setup and config commitment.
+    /// Endpoint: `GET /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Store setup.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn get_stores_by_store_setup(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/setup", encode_path_segment(store)), None, None).await
     }
 
-    /// PATCH /stores/{store}
+    /// Partially update a store.
+    /// Endpoint: `PATCH /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated store.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn patch_stores_by_store(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}", encode_path_segment(store)), None, body).await
     }
 
-    /// POST /stores
+    /// Create a store.
+    /// Endpoint: `POST /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Store created.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn post_stores(&self, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", "/stores", None, body).await
     }
 
-    /// POST /stores/{store}/setup/import
+    /// Copy setup sections from another store owned by the same merchant.
+    /// Endpoint: `POST /stores/{store}/setup/import` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Imported setup.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn post_stores_by_store_setup_import(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/setup/import", encode_path_segment(store)), None, body).await
     }
 
-    /// PUT /stores/{store}
+    /// Update a store.
+    /// Endpoint: `PUT /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated store.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn put_stores_by_store(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}", encode_path_segment(store)), None, body).await
     }
 
-    /// PUT /stores/{store}/regional-pricing
+    /// Update regional pricing policy.
+    /// Endpoint: `PUT /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated regional pricing.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn put_stores_by_store_regional_pricing(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/regional-pricing", encode_path_segment(store)), None, body).await
     }
 
-    /// PUT /stores/{store}/setup
+    /// Update store payout, tax, split, redirect, and webhook setup.
+    /// Endpoint: `PUT /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated setup.
+    /// Use for: Store management, overview, setup, and regional pricing.
     pub async fn put_stores_by_store_setup(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/setup", encode_path_segment(store)), None, body).await
     }
 
 }
 
+/// Plans, customers, subscriptions, and recurring invoices.
 pub struct SubscriptionsApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> SubscriptionsApi<'a> {
-    /// DELETE /stores/{store}/subscription-plans/{subscription_plan}
+    /// Archive a subscription plan.
+    /// Endpoint: `DELETE /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Archived.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn delete_stores_by_store_subscription_plans_by_subscription_plan(&self, store: &str, subscription_plan: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/stores/{}/subscription-plans/{}", encode_path_segment(store), encode_path_segment(subscription_plan)), None, None).await
     }
 
-    /// GET /stores/{store}/subscription-customers
+    /// List subscription customers.
+    /// Endpoint: `GET /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated customers.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscription_customers(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscription-customers", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/subscription-customers/{subscription_customer}
+    /// Get a subscription customer.
+    /// Endpoint: `GET /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Customer.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscription_customers_by_subscription_customer(&self, store: &str, subscription_customer: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscription-customers/{}", encode_path_segment(store), encode_path_segment(subscription_customer)), None, None).await
     }
 
-    /// GET /stores/{store}/subscription-plans
+    /// List subscription plans.
+    /// Endpoint: `GET /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated plans.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscription_plans(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscription-plans", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/subscription-plans/{subscription_plan}
+    /// Get a subscription plan.
+    /// Endpoint: `GET /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Plan.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscription_plans_by_subscription_plan(&self, store: &str, subscription_plan: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscription-plans/{}", encode_path_segment(store), encode_path_segment(subscription_plan)), None, None).await
     }
 
-    /// GET /stores/{store}/subscriptions
+    /// List subscriptions.
+    /// Endpoint: `GET /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated subscriptions.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscriptions(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscriptions", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/subscriptions/{subscription}
+    /// Get a subscription with customer and 20 latest periods.
+    /// Endpoint: `GET /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Subscription details.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscriptions_by_subscription(&self, store: &str, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscriptions/{}", encode_path_segment(store), encode_path_segment(subscription)), None, None).await
     }
 
-    /// GET /stores/{store}/subscriptions/{subscription}/invoices
+    /// List invoices for a subscription.
+    /// Endpoint: `GET /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated invoices.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn get_stores_by_store_subscriptions_by_subscription_invoices(&self, store: &str, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/subscriptions/{}/invoices", encode_path_segment(store), encode_path_segment(subscription)), None, None).await
     }
 
-    /// PATCH /stores/{store}/subscription-customers/{subscription_customer}
+    /// Partially update a subscription customer.
+    /// Endpoint: `PATCH /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated customer.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn patch_stores_by_store_subscription_customers_by_subscription_customer(&self, store: &str, subscription_customer: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}/subscription-customers/{}", encode_path_segment(store), encode_path_segment(subscription_customer)), None, body).await
     }
 
-    /// PATCH /stores/{store}/subscription-plans/{subscription_plan}
+    /// Partially update a subscription plan.
+    /// Endpoint: `PATCH /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated plan.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn patch_stores_by_store_subscription_plans_by_subscription_plan(&self, store: &str, subscription_plan: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}/subscription-plans/{}", encode_path_segment(store), encode_path_segment(subscription_plan)), None, body).await
     }
 
-    /// PATCH /stores/{store}/subscriptions/{subscription}
+    /// Pause, resume, or cancel a subscription.
+    /// Endpoint: `PATCH /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated subscription.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn patch_stores_by_store_subscriptions_by_subscription(&self, store: &str, subscription: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}/subscriptions/{}", encode_path_segment(store), encode_path_segment(subscription)), None, body).await
     }
 
-    /// POST /stores/{store}/subscription-customers
+    /// Create a subscription customer.
+    /// Endpoint: `POST /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Customer created.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn post_stores_by_store_subscription_customers(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/subscription-customers", encode_path_segment(store)), None, body).await
     }
 
-    /// POST /stores/{store}/subscription-plans
+    /// Create a subscription plan.
+    /// Endpoint: `POST /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Plan created.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn post_stores_by_store_subscription_plans(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/subscription-plans", encode_path_segment(store)), None, body).await
     }
 
-    /// POST /stores/{store}/subscriptions
+    /// Create a subscription.
+    /// Endpoint: `POST /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Subscription created.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn post_stores_by_store_subscriptions(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/subscriptions", encode_path_segment(store)), None, body).await
     }
 
-    /// POST /stores/{store}/subscriptions/{subscription}/invoices
+    /// Re-bill the latest expired period.
+    /// Endpoint: `POST /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Invoice created.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn post_stores_by_store_subscriptions_by_subscription_invoices(&self, store: &str, subscription: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/subscriptions/{}/invoices", encode_path_segment(store), encode_path_segment(subscription)), None, None).await
     }
 
-    /// PUT /stores/{store}/subscription-customers/{subscription_customer}
+    /// Update a subscription customer.
+    /// Endpoint: `PUT /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated customer.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn put_stores_by_store_subscription_customers_by_subscription_customer(&self, store: &str, subscription_customer: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/subscription-customers/{}", encode_path_segment(store), encode_path_segment(subscription_customer)), None, body).await
     }
 
-    /// PUT /stores/{store}/subscription-plans/{subscription_plan}
+    /// Update a subscription plan.
+    /// Endpoint: `PUT /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated plan.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn put_stores_by_store_subscription_plans_by_subscription_plan(&self, store: &str, subscription_plan: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/subscription-plans/{}", encode_path_segment(store), encode_path_segment(subscription_plan)), None, body).await
     }
 
-    /// PUT /stores/{store}/subscriptions/{subscription}
+    /// Pause, resume, or cancel a subscription.
+    /// Endpoint: `PUT /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated subscription.
+    /// Use for: Plans, customers, subscriptions, and recurring invoices.
     pub async fn put_stores_by_store_subscriptions_by_subscription(&self, store: &str, subscription: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/subscriptions/{}", encode_path_segment(store), encode_path_segment(subscription)), None, body).await
     }
 
 }
 
+/// Webhook endpoints, events, deliveries, and replays.
 pub struct WebhooksApi<'a> {
     client: &'a KaswayClient,
 }
 
 impl<'a> WebhooksApi<'a> {
-    /// DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}
+    /// Delete a webhook endpoint.
+    /// Endpoint: `DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 204: Deleted.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn delete_stores_by_store_webhook_endpoints_by_webhook_endpoint(&self, store: &str, webhook_endpoint: &str) -> Result<Value, KaswayError> {
         self.client.request("DELETE", &format!("/stores/{}/webhook-endpoints/{}", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, None).await
     }
 
-    /// GET /stores/{store}/webhook-deliveries
+    /// List webhook deliveries.
+    /// Endpoint: `GET /stores/{store}/webhook-deliveries` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated webhook deliveries.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_deliveries(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-deliveries", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/webhook-deliveries/{webhook_delivery}
+    /// Get a webhook delivery.
+    /// Endpoint: `GET /stores/{store}/webhook-deliveries/{webhook_delivery}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Webhook delivery.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_deliveries_by_webhook_delivery(&self, store: &str, webhook_delivery: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-deliveries/{}", encode_path_segment(store), encode_path_segment(webhook_delivery)), None, None).await
     }
 
-    /// GET /stores/{store}/webhook-endpoints
+    /// List webhook endpoints.
+    /// Endpoint: `GET /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Webhook endpoints.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_endpoints(&self, store: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-endpoints", encode_path_segment(store)), None, None).await
     }
 
-    /// GET /stores/{store}/webhook-endpoints/{webhook_endpoint}
+    /// Get a webhook endpoint.
+    /// Endpoint: `GET /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Webhook endpoint.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_endpoints_by_webhook_endpoint(&self, store: &str, webhook_endpoint: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-endpoints/{}", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, None).await
     }
 
-    /// GET /stores/{store}/webhook-events
+    /// List webhook events.
+    /// Endpoint: `GET /stores/{store}/webhook-events` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Paginated webhook events.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_events(&self, store: &str, query: Option<&[(&str, &str)]>) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-events", encode_path_segment(store)), query, None).await
     }
 
-    /// GET /stores/{store}/webhook-events/{webhook_event}
+    /// Get a webhook event.
+    /// Endpoint: `GET /stores/{store}/webhook-events/{webhook_event}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Webhook event.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn get_stores_by_store_webhook_events_by_webhook_event(&self, store: &str, webhook_event: &str) -> Result<Value, KaswayError> {
         self.client.request("GET", &format!("/stores/{}/webhook-events/{}", encode_path_segment(store), encode_path_segment(webhook_event)), None, None).await
     }
 
-    /// PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}
+    /// Partially update a webhook endpoint.
+    /// Endpoint: `PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated endpoint.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn patch_stores_by_store_webhook_endpoints_by_webhook_endpoint(&self, store: &str, webhook_endpoint: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PATCH", &format!("/stores/{}/webhook-endpoints/{}", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, body).await
     }
 
-    /// POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays
+    /// Replay a webhook delivery.
+    /// Endpoint: `POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Replay delivery created.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn post_stores_by_store_webhook_deliveries_by_webhook_delivery_replays(&self, store: &str, webhook_delivery: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/webhook-deliveries/{}/replays", encode_path_segment(store), encode_path_segment(webhook_delivery)), None, None).await
     }
 
-    /// POST /stores/{store}/webhook-endpoints
+    /// Create a webhook endpoint (signing secret shown once).
+    /// Endpoint: `POST /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Endpoint created with secret.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn post_stores_by_store_webhook_endpoints(&self, store: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/webhook-endpoints", encode_path_segment(store)), None, body).await
     }
 
-    /// POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret
+    /// Rotate webhook endpoint signing secret.
+    /// Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: New secret issued.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn post_stores_by_store_webhook_endpoints_by_webhook_endpoint_secret(&self, store: &str, webhook_endpoint: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/webhook-endpoints/{}/secret", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, None).await
     }
 
-    /// POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events
+    /// Send a test event to a webhook endpoint.
+    /// Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Test event queued.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn post_stores_by_store_webhook_endpoints_by_webhook_endpoint_test_events(&self, store: &str, webhook_endpoint: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/webhook-endpoints/{}/test-events", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, body).await
     }
 
-    /// POST /stores/{store}/webhook-events/{webhook_event}/replays
+    /// Replay an event to all subscribed endpoints.
+    /// Endpoint: `POST /stores/{store}/webhook-events/{webhook_event}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 201: Replay deliveries created.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn post_stores_by_store_webhook_events_by_webhook_event_replays(&self, store: &str, webhook_event: &str) -> Result<Value, KaswayError> {
         self.client.request("POST", &format!("/stores/{}/webhook-events/{}/replays", encode_path_segment(store), encode_path_segment(webhook_event)), None, None).await
     }
 
-    /// PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}
+    /// Update a webhook endpoint.
+    /// Endpoint: `PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+    /// Responses: 200: Updated endpoint.
+    /// Use for: Webhook endpoints, events, deliveries, and replays.
     pub async fn put_stores_by_store_webhook_endpoints_by_webhook_endpoint(&self, store: &str, webhook_endpoint: &str, body: Option<&Value>) -> Result<Value, KaswayError> {
         self.client.request("PUT", &format!("/stores/{}/webhook-endpoints/{}", encode_path_segment(store), encode_path_segment(webhook_endpoint)), None, body).await
     }

@@ -89,327 +89,1011 @@ export interface NewCustomer {
 
 export interface ArbiterSignatures {
   "signatures"?: ArbiterSignature[];
+  /** Customer signature for the network fee (only refunds need it). */
   "fee_signature"?: string | null;
 }
 
 export interface KaswayEndpoints {
+  /** Merchant API key management and rotation. */
   apiKeys: ApiKeysApi;
+  /** Authenticated merchant profile, preferences, and media. */
   account: AccountApi;
+  /** Operator read views and arbitrated settlements. */
   admin: AdminApi;
+  /** Decentralized evaluator marketplace, engagements, cases, and settlements. */
   arbitration: ArbitrationApi;
+  /** Merchant registration, sign-in, and sign-out. */
   auth: AuthApi;
+  /** Customer-facing invoice, escrow, payment link, and subscription endpoints. */
   checkout: CheckoutApi;
+  /** Public verification and settlement proof endpoints. */
   explorer: ExplorerApi;
+  /** Internal service endpoints protected by shared token. */
   internal: InternalApi;
+  /** Store invoice management. */
   invoices: InvoicesApi;
+  /** Reusable checkout links. */
   paymentLinks: PaymentLinksApi;
+  /** Networks, live pricing, signing keys, and OpenAPI spec. */
   public: PublicApi;
+  /** Store management, overview, setup, and regional pricing. */
   stores: StoresApi;
+  /** Plans, customers, subscriptions, and recurring invoices. */
   subscriptions: SubscriptionsApi;
+  /** Webhook endpoints, events, deliveries, and replays. */
   webhooks: WebhooksApi;
 }
 
+/** Merchant API key management and rotation. */
 export interface ApiKeysApi {
-  /** Revoke an API key (DELETE /api-keys/{api_key}) */
+  /**
+   * Revoke an API key.
+   * Endpoint: `DELETE /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Revoked.
+   * Use for: Merchant API key management and rotation.
+   */
   deleteApiKeysByApiKey<T = unknown>(apiKey: string, options?: RequestOptions): Promise<T>;
-  /** List API keys (GET /api-keys) */
+  /**
+   * List API keys.
+   * Endpoint: `GET /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated API keys.
+   * Use for: Merchant API key management and rotation.
+   */
   getApiKeys<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Get an API key (GET /api-keys/{api_key}) */
+  /**
+   * Get an API key.
+   * Endpoint: `GET /api-keys/{api_key}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: API key; 404: Not found.
+   * Use for: Merchant API key management and rotation.
+   */
   getApiKeysByApiKey<T = unknown>(apiKey: string, options?: RequestOptions): Promise<T>;
-  /** Create an API key (secret shown once) (POST /api-keys) */
+  /**
+   * Create an API key (secret shown once).
+   * Endpoint: `POST /api-keys` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: API key created with plain_text secret.
+   * Use for: Merchant API key management and rotation.
+   */
   postApiKeys<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Rotate an API key secret (POST /api-keys/{api_key}/rotation) */
+  /**
+   * Rotate an API key secret.
+   * Endpoint: `POST /api-keys/{api_key}/rotation` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: New secret issued.
+   * Use for: Merchant API key management and rotation.
+   */
   postApiKeysByApiKeyRotation<T = unknown>(apiKey: string, options?: RequestOptions): Promise<T>;
 }
 
+/** Authenticated merchant profile, preferences, and media. */
 export interface AccountApi {
-  /** Delete a media file (DELETE /media/{media}) */
+  /**
+   * Delete a media file.
+   * Endpoint: `DELETE /media/{media}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Deleted; 404: Not found.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   deleteMediaByMedia<T = unknown>(media: string, options?: RequestOptions): Promise<T>;
-  /** Get confirmation policy (GET /confirmation-policy) */
+  /**
+   * Get confirmation policy.
+   * Endpoint: `GET /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Confirmation policy.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   getConfirmationPolicy<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** List supported countries (GET /countries) */
+  /**
+   * List supported countries.
+   * Endpoint: `GET /countries` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Countries.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   getCountries<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** List supported currencies (GET /currencies) */
+  /**
+   * List supported currencies.
+   * Endpoint: `GET /currencies` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Currencies.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   getCurrencies<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Get the authenticated merchant profile (GET /user) */
+  /**
+   * Get the authenticated merchant profile.
+   * Endpoint: `GET /user` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Merchant profile; 401: Unauthenticated.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   getUser<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Upload a media file (up to 110 MB) (POST /media) */
+  /**
+   * Upload a media file (up to 110 MB).
+   * Endpoint: `POST /media` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Uploaded media.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   postMedia<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Update confirmation policy (PUT /confirmation-policy) */
+  /**
+   * Update confirmation policy.
+   * Endpoint: `PUT /confirmation-policy` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated policy.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   putConfirmationPolicy<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Set the merchant's default store (PUT /default-store) */
+  /**
+   * Set the merchant's default store.
+   * Endpoint: `PUT /default-store` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated default store.
+   * Use for: Authenticated merchant profile, preferences, and media.
+   */
   putDefaultStore<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Operator read views and arbitrated settlements. */
 export interface AdminApi {
-  /** List dispute cases (GET /admin/disputes) */
+  /**
+   * List dispute cases.
+   * Endpoint: `GET /admin/disputes` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated dispute cases.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminDisputes<T = unknown>(query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a dispute case (GET /admin/disputes/{dispute_case}) */
+  /**
+   * Get a dispute case.
+   * Endpoint: `GET /admin/disputes/{dispute_case}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Dispute case details.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminDisputesByDisputeCase<T = unknown>(disputeCase: string, options?: RequestOptions): Promise<T>;
-  /** List invoices across stores (GET /admin/invoices) */
+  /**
+   * List invoices across stores.
+   * Endpoint: `GET /admin/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated invoices.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminInvoices<T = unknown>(query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get an invoice (GET /admin/invoices/{invoice}) */
+  /**
+   * Get an invoice.
+   * Endpoint: `GET /admin/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Invoice details.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminInvoicesByInvoice<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** List merchants (GET /admin/merchants) */
+  /**
+   * List merchants.
+   * Endpoint: `GET /admin/merchants` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated merchants.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminMerchants<T = unknown>(query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a merchant (GET /admin/merchants/{user}) */
+  /**
+   * Get a merchant.
+   * Endpoint: `GET /admin/merchants/{user}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Merchant details.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminMerchantsByUser<T = unknown>(user: string, options?: RequestOptions): Promise<T>;
-  /** Get admin overview metrics (GET /admin/overview) */
+  /**
+   * Get admin overview metrics.
+   * Endpoint: `GET /admin/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Overview; 403: Forbidden.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminOverview<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** List stores across merchants (GET /admin/stores) */
+  /**
+   * List stores across merchants.
+   * Endpoint: `GET /admin/stores` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated stores.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminStores<T = unknown>(query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a store with owner and volume metrics (GET /admin/stores/{store}) */
+  /**
+   * Get a store with owner and volume metrics.
+   * Endpoint: `GET /admin/stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Store details.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   getAdminStoresByStore<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Draft an arbitrated refund transaction (POST /admin/invoices/{invoice}/refund-drafts) */
+  /**
+   * Draft an arbitrated refund transaction.
+   * Endpoint: `POST /admin/invoices/{invoice}/refund-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Refund draft.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   postAdminInvoicesByInvoiceRefundDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit arbiter-signed refund (POST /admin/invoices/{invoice}/refunds) */
+  /**
+   * Submit arbiter-signed refund.
+   * Endpoint: `POST /admin/invoices/{invoice}/refunds` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Refund result.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   postAdminInvoicesByInvoiceRefunds<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft an arbitrated release transaction (POST /admin/invoices/{invoice}/release-drafts) */
+  /**
+   * Draft an arbitrated release transaction.
+   * Endpoint: `POST /admin/invoices/{invoice}/release-drafts` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Release draft.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   postAdminInvoicesByInvoiceReleaseDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit arbiter-signed release (POST /admin/invoices/{invoice}/releases) */
+  /**
+   * Submit arbiter-signed release.
+   * Endpoint: `POST /admin/invoices/{invoice}/releases` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Release result.
+   * Use for: Operator read views and arbitrated settlements.
+   */
   postAdminInvoicesByInvoiceReleases<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Decentralized evaluator marketplace, engagements, cases, and settlements. */
 export interface ArbitrationApi {
-  /** Get a dispute case (GET /arbitration/cases/{dispute_case}) */
+  /**
+   * Get a dispute case.
+   * Endpoint: `GET /arbitration/cases/{dispute_case}` | Public (no auth required).
+   * Responses: 200: Dispute case details; 404: Not found.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   getArbitrationCasesByDisputeCase<T = unknown>(disputeCase: string, options?: RequestOptions): Promise<T>;
-  /** List encrypted messages in a dispute case (GET /arbitration/cases/{dispute_case}/messages) */
+  /**
+   * List encrypted messages in a dispute case.
+   * Endpoint: `GET /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+   * Responses: 200: Ordered message list.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   getArbitrationCasesByDisputeCaseMessages<T = unknown>(disputeCase: string, options?: RequestOptions): Promise<T>;
-  /** Get an evaluator engagement (GET /arbitration/engagements/{evaluator_engagement}) */
+  /**
+   * Get an evaluator engagement.
+   * Endpoint: `GET /arbitration/engagements/{evaluator_engagement}` | Public (no auth required).
+   * Responses: 200: Engagement details; 404: Not found.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   getArbitrationEngagementsByEvaluatorEngagement<T = unknown>(evaluatorEngagement: string, options?: RequestOptions): Promise<T>;
-  /** List evaluators with valid offers (GET /arbitration/evaluators) */
+  /**
+   * List evaluators with valid offers.
+   * Endpoint: `GET /arbitration/evaluators` | Public (no auth required).
+   * Responses: 200: Paginated evaluator list.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   getArbitrationEvaluators<T = unknown>(query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get an evaluator profile (GET /arbitration/evaluators/{evaluator_profile}) */
+  /**
+   * Get an evaluator profile.
+   * Endpoint: `GET /arbitration/evaluators/{evaluator_profile}` | Public (no auth required).
+   * Responses: 200: Evaluator profile; 404: Not found.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   getArbitrationEvaluatorsByEvaluatorProfile<T = unknown>(evaluatorProfile: string, options?: RequestOptions): Promise<T>;
-  /** Open a dispute case (signed raw JSON payload) (POST /arbitration/cases) */
+  /**
+   * Open a dispute case (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/cases` | Public (no auth required).
+   * Responses: 201: Dispute case created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCases<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Commit the hash of an evaluator decision (signed raw JSON payload) (POST /arbitration/cases/{dispute_case}/decision-commitments) */
+  /**
+   * Commit the hash of an evaluator decision (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/decision-commitments` | Public (no auth required).
+   * Responses: 200: Commitment recorded.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseDecisionCommitments<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Reveal the evaluator decision (signed raw JSON payload) (POST /arbitration/cases/{dispute_case}/decisions) */
+  /**
+   * Reveal the evaluator decision (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/decisions` | Public (no auth required).
+   * Responses: 200: Decision revealed.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseDecisions<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Rate the evaluator after settlement (signed raw JSON payload) (POST /arbitration/cases/{dispute_case}/feedback) */
+  /**
+   * Rate the evaluator after settlement (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/feedback` | Public (no auth required).
+   * Responses: 201: Feedback created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseFeedback<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Post an encrypted message (signed raw JSON payload) (POST /arbitration/cases/{dispute_case}/messages) */
+  /**
+   * Post an encrypted message (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/messages` | Public (no auth required).
+   * Responses: 201: Message created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseMessages<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft a mutual split settlement for a dispute case (POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts) */
+  /**
+   * Draft a mutual split settlement for a dispute case.
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlement-drafts` | Public (no auth required).
+   * Responses: 200: Mutual settlement draft.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseMutualSettlementDrafts<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Settle a case by mutual agreement (POST /arbitration/cases/{dispute_case}/mutual-settlements) */
+  /**
+   * Settle a case by mutual agreement.
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/mutual-settlements` | Public (no auth required).
+   * Responses: 200: Case settled.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseMutualSettlements<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft settlement executing the evaluator decision (POST /arbitration/cases/{dispute_case}/settlement-drafts) */
+  /**
+   * Draft settlement executing the evaluator decision.
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/settlement-drafts` | Public (no auth required).
+   * Responses: 200: Settlement draft.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseSettlementDrafts<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Settle a case using the evaluator decision (POST /arbitration/cases/{dispute_case}/settlements) */
+  /**
+   * Settle a case using the evaluator decision.
+   * Endpoint: `POST /arbitration/cases/{dispute_case}/settlements` | Public (no auth required).
+   * Responses: 200: Case settled.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationCasesByDisputeCaseSettlements<T = unknown>(disputeCase: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create an evaluator engagement (signed raw JSON payload) (POST /arbitration/engagements) */
+  /**
+   * Create an evaluator engagement (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/engagements` | Public (no auth required).
+   * Responses: 201: Engagement created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationEngagements<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft moving escrow into the dispute covenant (POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts) */
+  /**
+   * Draft moving escrow into the dispute covenant.
+   * Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/dispute-drafts` | Public (no auth required).
+   * Responses: 200: Dispute transaction draft.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationEngagementsByEvaluatorEngagementDisputeDrafts<T = unknown>(evaluatorEngagement: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Submit signed transaction moving escrow into dispute covenant (POST /arbitration/engagements/{evaluator_engagement}/disputes) */
+  /**
+   * Submit signed transaction moving escrow into dispute covenant.
+   * Endpoint: `POST /arbitration/engagements/{evaluator_engagement}/disputes` | Public (no auth required).
+   * Responses: 200: Dispute submitted.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationEngagementsByEvaluatorEngagementDisputes<T = unknown>(evaluatorEngagement: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Register an evaluator profile (signed raw JSON payload) (POST /arbitration/evaluators) */
+  /**
+   * Register an evaluator profile (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/evaluators` | Public (no auth required).
+   * Responses: 201: Evaluator profile created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationEvaluators<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Request an evaluator quote (signed raw JSON payload) (POST /arbitration/quotes) */
+  /**
+   * Request an evaluator quote (signed raw JSON payload).
+   * Endpoint: `POST /arbitration/quotes` | Public (no auth required).
+   * Responses: 201: Quote created.
+   * Use for: Decentralized evaluator marketplace, engagements, cases, and settlements.
+   */
   postArbitrationQuotes<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Merchant registration, sign-in, and sign-out. */
 export interface AuthApi {
-  /** Sign in and issue a bearer token (POST /login) */
+  /**
+   * Sign in and issue a bearer token.
+   * Endpoint: `POST /login` | Public (no auth required).
+   * Responses: 200: Issued bearer token and account summary; 422: Invalid credentials or validation error.
+   * Use for: Merchant registration, sign-in, and sign-out.
+   */
   postLogin<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Revoke the current bearer token (POST /logout) */
+  /**
+   * Revoke the current bearer token.
+   * Endpoint: `POST /logout` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Signed out; 401: Unauthenticated.
+   * Use for: Merchant registration, sign-in, and sign-out.
+   */
   postLogout<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Register a merchant account (POST /register) */
+  /**
+   * Register a merchant account.
+   * Endpoint: `POST /register` | Public (no auth required).
+   * Responses: 201: Merchant created; 422: Validation error.
+   * Use for: Merchant registration, sign-in, and sign-out.
+   */
   postRegister<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Customer-facing invoice, escrow, payment link, and subscription endpoints. */
 export interface CheckoutApi {
-  /** Cancel a subscription to stop future invoices (DELETE /checkout/subscriptions/{subscription}) */
+  /**
+   * Cancel a subscription to stop future invoices.
+   * Endpoint: `DELETE /checkout/subscriptions/{subscription}` | Public (no auth required).
+   * Responses: 204: Cancelled.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   deleteCheckoutSubscriptionsBySubscription<T = unknown>(subscription: string, options?: RequestOptions): Promise<T>;
-  /** Get customer-facing invoice details (GET /checkout/invoices/{invoice}) */
+  /**
+   * Get customer-facing invoice details.
+   * Endpoint: `GET /checkout/invoices/{invoice}` | Public (no auth required).
+   * Responses: 200: Invoice details; 404: Not found.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   getCheckoutInvoicesByInvoice<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Get signed KPR-1 payment intent terms (GET /checkout/invoices/{invoice}/intent) */
+  /**
+   * Get signed KPR-1 payment intent terms.
+   * Endpoint: `GET /checkout/invoices/{invoice}/intent` | Public (no auth required).
+   * Responses: 200: Signed payment intent; 404: Not found.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   getCheckoutInvoicesByInvoiceIntent<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Get payment link details (GET /checkout/links/{payment_link}) */
+  /**
+   * Get payment link details.
+   * Endpoint: `GET /checkout/links/{payment_link}` | Public (no auth required).
+   * Responses: 200: Payment link details; 404: Not found.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   getCheckoutLinksByPaymentLink<T = unknown>(paymentLink: string, options?: RequestOptions): Promise<T>;
-  /** Get subscription details for the customer wallet (GET /checkout/subscriptions/{subscription}) */
+  /**
+   * Get subscription details for the customer wallet.
+   * Endpoint: `GET /checkout/subscriptions/{subscription}` | Public (no auth required).
+   * Responses: 200: Subscription details; 404: Not found.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   getCheckoutSubscriptionsBySubscription<T = unknown>(subscription: string, options?: RequestOptions): Promise<T>;
-  /** Get signed intent terms of the latest subscription invoice (GET /checkout/subscriptions/{subscription}/intent) */
+  /**
+   * Get signed intent terms of the latest subscription invoice.
+   * Endpoint: `GET /checkout/subscriptions/{subscription}/intent` | Public (no auth required).
+   * Responses: 200: Signed payment intent.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   getCheckoutSubscriptionsBySubscriptionIntent<T = unknown>(subscription: string, options?: RequestOptions): Promise<T>;
-  /** Finalize an invoice with the customer refund address (POST /checkout/invoices/{invoice}/finalization) */
+  /**
+   * Finalize an invoice with the customer refund address.
+   * Endpoint: `POST /checkout/invoices/{invoice}/finalization` | Public (no auth required).
+   * Responses: 200: Finalized intent; 422: Validation error.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceFinalization<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Submit a payment transaction ID for observation (POST /checkout/invoices/{invoice}/payments) */
+  /**
+   * Submit a payment transaction ID for observation.
+   * Endpoint: `POST /checkout/invoices/{invoice}/payments` | Public (no auth required).
+   * Responses: 200: Payment intent record; 422: Validation error.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoicePayments<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft an escrow refund transaction (POST /checkout/invoices/{invoice}/refund-drafts) */
+  /**
+   * Draft an escrow refund transaction.
+   * Endpoint: `POST /checkout/invoices/{invoice}/refund-drafts` | Public (no auth required).
+   * Responses: 200: Refund draft.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceRefundDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit a signed escrow refund (POST /checkout/invoices/{invoice}/refunds) */
+  /**
+   * Submit a signed escrow refund.
+   * Endpoint: `POST /checkout/invoices/{invoice}/refunds` | Public (no auth required).
+   * Responses: 200: Refund result.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceRefunds<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft an escrow release transaction (POST /checkout/invoices/{invoice}/release-drafts) */
+  /**
+   * Draft an escrow release transaction.
+   * Endpoint: `POST /checkout/invoices/{invoice}/release-drafts` | Public (no auth required).
+   * Responses: 200: Release draft.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceReleaseDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit a signed escrow release (POST /checkout/invoices/{invoice}/releases) */
+  /**
+   * Submit a signed escrow release.
+   * Endpoint: `POST /checkout/invoices/{invoice}/releases` | Public (no auth required).
+   * Responses: 200: Release result.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceReleases<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft a mutual settlement transaction (POST /checkout/invoices/{invoice}/settlement-drafts) */
+  /**
+   * Draft a mutual settlement transaction.
+   * Endpoint: `POST /checkout/invoices/{invoice}/settlement-drafts` | Public (no auth required).
+   * Responses: 200: Settlement draft.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceSettlementDrafts<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Submit a signed mutual settlement (POST /checkout/invoices/{invoice}/settlements) */
+  /**
+   * Submit a signed mutual settlement.
+   * Endpoint: `POST /checkout/invoices/{invoice}/settlements` | Public (no auth required).
+   * Responses: 200: Settlement result.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutInvoicesByInvoiceSettlements<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a fresh invoice from a payment link (POST /checkout/links/{payment_link}/invoices) */
+  /**
+   * Create a fresh invoice from a payment link.
+   * Endpoint: `POST /checkout/links/{payment_link}/invoices` | Public (no auth required).
+   * Responses: 201: Invoice created.
+   * Use for: Customer-facing invoice, escrow, payment link, and subscription endpoints.
+   */
   postCheckoutLinksByPaymentLinkInvoices<T = unknown>(paymentLink: string, options?: RequestOptions): Promise<T>;
 }
 
+/** Public verification and settlement proof endpoints. */
 export interface ExplorerApi {
-  /** Inspect a payment intent (GET /explorer/intents/{payment_intent}) */
+  /**
+   * Inspect a payment intent.
+   * Endpoint: `GET /explorer/intents/{payment_intent}` | Public (no auth required).
+   * Responses: 200: Intent status; 404: Not found.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerIntentsByPaymentIntent<T = unknown>(paymentIntent: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get settlement proof for a payment intent (GET /explorer/intents/{payment_intent}/settlement-proof) */
+  /**
+   * Get settlement proof for a payment intent.
+   * Endpoint: `GET /explorer/intents/{payment_intent}/settlement-proof` | Public (no auth required).
+   * Responses: 200: Settlement proof.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerIntentsByPaymentIntentSettlementProof<T = unknown>(paymentIntent: string, options?: RequestOptions): Promise<T>;
-  /** Inspect an invoice payment status (GET /explorer/invoices/{invoice}) */
+  /**
+   * Inspect an invoice payment status.
+   * Endpoint: `GET /explorer/invoices/{invoice}` | Public (no auth required).
+   * Responses: 200: Invoice status; 404: Not found.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerInvoicesByInvoice<T = unknown>(invoice: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get settlement proof for an invoice (GET /explorer/invoices/{invoice}/settlement-proof) */
+  /**
+   * Get settlement proof for an invoice.
+   * Endpoint: `GET /explorer/invoices/{invoice}/settlement-proof` | Public (no auth required).
+   * Responses: 200: Settlement proof.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerInvoicesByInvoiceSettlementProof<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Look up a payment request by canonical hash (GET /explorer/payment-requests/{canonical_hash}) */
+  /**
+   * Look up a payment request by canonical hash.
+   * Endpoint: `GET /explorer/payment-requests/{canonical_hash}` | Public (no auth required).
+   * Responses: 200: Payment request; 404: Not found.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerPaymentRequestsByCanonicalHash<T = unknown>(canonicalHash: string, options?: RequestOptions): Promise<T>;
-  /** Look up a Kaspa transaction (GET /explorer/transactions/{tx_id}) */
+  /**
+   * Look up a Kaspa transaction.
+   * Endpoint: `GET /explorer/transactions/{tx_id}` | Public (no auth required).
+   * Responses: 200: Transaction details; 404: Not found.
+   * Use for: Public verification and settlement proof endpoints.
+   */
   getExplorerTransactionsByTxId<T = unknown>(txId: string, options?: RequestOptions): Promise<T>;
 }
 
+/** Internal service endpoints protected by shared token. */
 export interface InternalApi {
-  /** Get chain observer checkpoints (GET /internal/indexer-checkpoints) */
+  /**
+   * Get chain observer checkpoints.
+   * Endpoint: `GET /internal/indexer-checkpoints` | Requires internal token (`x-internal-api-token`).
+   * Responses: 200: Indexer checkpoints; 401: Unauthorized.
+   * Use for: Internal service endpoints protected by shared token.
+   */
   getInternalIndexerCheckpoints<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Draft an arbitrated refund transaction (POST /internal/invoices/{invoice}/refund-drafts) */
+  /**
+   * Draft an arbitrated refund transaction.
+   * Endpoint: `POST /internal/invoices/{invoice}/refund-drafts` | Requires internal token (`x-internal-api-token`).
+   * Responses: 200: Refund draft.
+   * Use for: Internal service endpoints protected by shared token.
+   */
   postInternalInvoicesByInvoiceRefundDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit arbiter-signed refund (POST /internal/invoices/{invoice}/refunds) */
+  /**
+   * Submit arbiter-signed refund.
+   * Endpoint: `POST /internal/invoices/{invoice}/refunds` | Requires internal token (`x-internal-api-token`).
+   * Responses: 200: Refund result.
+   * Use for: Internal service endpoints protected by shared token.
+   */
   postInternalInvoicesByInvoiceRefunds<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Draft an arbitrated release transaction (POST /internal/invoices/{invoice}/release-drafts) */
+  /**
+   * Draft an arbitrated release transaction.
+   * Endpoint: `POST /internal/invoices/{invoice}/release-drafts` | Requires internal token (`x-internal-api-token`).
+   * Responses: 200: Release draft.
+   * Use for: Internal service endpoints protected by shared token.
+   */
   postInternalInvoicesByInvoiceReleaseDrafts<T = unknown>(invoice: string, options?: RequestOptions): Promise<T>;
-  /** Submit arbiter-signed release (POST /internal/invoices/{invoice}/releases) */
+  /**
+   * Submit arbiter-signed release.
+   * Endpoint: `POST /internal/invoices/{invoice}/releases` | Requires internal token (`x-internal-api-token`).
+   * Responses: 200: Release result.
+   * Use for: Internal service endpoints protected by shared token.
+   */
   postInternalInvoicesByInvoiceReleases<T = unknown>(invoice: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Store invoice management. */
 export interface InvoicesApi {
-  /** Cancel an unpaid invoice (DELETE /stores/{store}/invoices/{invoice}) */
+  /**
+   * Cancel an unpaid invoice.
+   * Endpoint: `DELETE /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Cancelled.
+   * Use for: Store invoice management.
+   */
   deleteStoresByStoreInvoicesByInvoice<T = unknown>(store: string, invoice: string, options?: RequestOptions): Promise<T>;
-  /** List store invoices (GET /stores/{store}/invoices) */
+  /**
+   * List store invoices.
+   * Endpoint: `GET /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated invoices.
+   * Use for: Store invoice management.
+   */
   getStoresByStoreInvoices<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get an invoice with payment summary (GET /stores/{store}/invoices/{invoice}) */
+  /**
+   * Get an invoice with payment summary.
+   * Endpoint: `GET /stores/{store}/invoices/{invoice}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Invoice details; 404: Not found.
+   * Use for: Store invoice management.
+   */
   getStoresByStoreInvoicesByInvoice<T = unknown>(store: string, invoice: string, options?: RequestOptions): Promise<T>;
-  /** Create an invoice (POST /stores/{store}/invoices) */
+  /**
+   * Create an invoice.
+   * Endpoint: `POST /stores/{store}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Invoice created.
+   * Use for: Store invoice management.
+   */
   postStoresByStoreInvoices<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Reusable checkout links. */
 export interface PaymentLinksApi {
-  /** List payment links (GET /stores/{store}/payment-links) */
+  /**
+   * List payment links.
+   * Endpoint: `GET /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated payment links.
+   * Use for: Reusable checkout links.
+   */
   getStoresByStorePaymentLinks<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a payment link (GET /stores/{store}/payment-links/{payment_link}) */
+  /**
+   * Get a payment link.
+   * Endpoint: `GET /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Payment link.
+   * Use for: Reusable checkout links.
+   */
   getStoresByStorePaymentLinksByPaymentLink<T = unknown>(store: string, paymentLink: string, options?: RequestOptions): Promise<T>;
-  /** Enable or disable a payment link (PATCH /stores/{store}/payment-links/{payment_link}) */
+  /**
+   * Enable or disable a payment link.
+   * Endpoint: `PATCH /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated payment link.
+   * Use for: Reusable checkout links.
+   */
   patchStoresByStorePaymentLinksByPaymentLink<T = unknown>(store: string, paymentLink: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a payment link (POST /stores/{store}/payment-links) */
+  /**
+   * Create a payment link.
+   * Endpoint: `POST /stores/{store}/payment-links` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Payment link created.
+   * Use for: Reusable checkout links.
+   */
   postStoresByStorePaymentLinks<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Enable or disable a payment link (PUT /stores/{store}/payment-links/{payment_link}) */
+  /**
+   * Enable or disable a payment link.
+   * Endpoint: `PUT /stores/{store}/payment-links/{payment_link}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated payment link.
+   * Use for: Reusable checkout links.
+   */
   putStoresByStorePaymentLinksByPaymentLink<T = unknown>(store: string, paymentLink: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Networks, live pricing, signing keys, and OpenAPI spec. */
 export interface PublicApi {
-  /** List supported Kaspa networks (GET /networks) */
+  /**
+   * List supported Kaspa networks.
+   * Endpoint: `GET /networks` | Public (no auth required).
+   * Responses: 200: Supported networks.
+   * Use for: Networks, live pricing, signing keys, and OpenAPI spec.
+   */
   getNetworks<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Get a single network (GET /networks/{network}) */
+  /**
+   * Get a single network.
+   * Endpoint: `GET /networks/{network}` | Public (no auth required).
+   * Responses: 200: Network details; 404: Not found.
+   * Use for: Networks, live pricing, signing keys, and OpenAPI spec.
+   */
   getNetworksByNetwork<T = unknown>(network: string, options?: RequestOptions): Promise<T>;
-  /** OpenAPI 3.1 specification (GET /openapi.json) */
+  /**
+   * OpenAPI 3.1 specification.
+   * Endpoint: `GET /openapi.json` | Public (no auth required).
+   * Responses: 200: OpenAPI document.
+   * Use for: Networks, live pricing, signing keys, and OpenAPI spec.
+   */
   getOpenapiJson<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Current KAS price (refreshed once a minute) (GET /price) */
+  /**
+   * Current KAS price (refreshed once a minute).
+   * Endpoint: `GET /price` | Public (no auth required).
+   * Responses: 200: Current price data.
+   * Use for: Networks, live pricing, signing keys, and OpenAPI spec.
+   */
   getPrice<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Public keys that sign KPR-1 payment intents (GET /signing-keys) */
+  /**
+   * Public keys that sign KPR-1 payment intents.
+   * Endpoint: `GET /signing-keys` | Public (no auth required).
+   * Responses: 200: Signing public keys.
+   * Use for: Networks, live pricing, signing keys, and OpenAPI spec.
+   */
   getSigningKeys<T = unknown>(options?: RequestOptions): Promise<T>;
 }
 
+/** Store management, overview, setup, and regional pricing. */
 export interface StoresApi {
-  /** List merchant stores (GET /stores) */
+  /**
+   * List merchant stores.
+   * Endpoint: `GET /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Stores.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   getStores<T = unknown>(options?: RequestOptions): Promise<T>;
-  /** Get a store (GET /stores/{store}) */
+  /**
+   * Get a store.
+   * Endpoint: `GET /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Store details; 404: Not found.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   getStoresByStore<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Get store dashboard overview (GET /stores/{store}/overview) */
+  /**
+   * Get store dashboard overview.
+   * Endpoint: `GET /stores/{store}/overview` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Overview metrics.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   getStoresByStoreOverview<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Get regional pricing policy (GET /stores/{store}/regional-pricing) */
+  /**
+   * Get regional pricing policy.
+   * Endpoint: `GET /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Regional pricing.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   getStoresByStoreRegionalPricing<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Get store payout setup and config commitment (GET /stores/{store}/setup) */
+  /**
+   * Get store payout setup and config commitment.
+   * Endpoint: `GET /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Store setup.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   getStoresByStoreSetup<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Partially update a store (PATCH /stores/{store}) */
+  /**
+   * Partially update a store.
+   * Endpoint: `PATCH /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated store.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   patchStoresByStore<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a store (POST /stores) */
+  /**
+   * Create a store.
+   * Endpoint: `POST /stores` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Store created.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   postStores<T = unknown>(body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Copy setup sections from another store owned by the same merchant (POST /stores/{store}/setup/import) */
+  /**
+   * Copy setup sections from another store owned by the same merchant.
+   * Endpoint: `POST /stores/{store}/setup/import` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Imported setup.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   postStoresByStoreSetupImport<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Update a store (PUT /stores/{store}) */
+  /**
+   * Update a store.
+   * Endpoint: `PUT /stores/{store}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated store.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   putStoresByStore<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Update regional pricing policy (PUT /stores/{store}/regional-pricing) */
+  /**
+   * Update regional pricing policy.
+   * Endpoint: `PUT /stores/{store}/regional-pricing` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated regional pricing.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   putStoresByStoreRegionalPricing<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Update store payout, tax, split, redirect, and webhook setup (PUT /stores/{store}/setup) */
+  /**
+   * Update store payout, tax, split, redirect, and webhook setup.
+   * Endpoint: `PUT /stores/{store}/setup` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated setup.
+   * Use for: Store management, overview, setup, and regional pricing.
+   */
   putStoresByStoreSetup<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Plans, customers, subscriptions, and recurring invoices. */
 export interface SubscriptionsApi {
-  /** Archive a subscription plan (DELETE /stores/{store}/subscription-plans/{subscription_plan}) */
+  /**
+   * Archive a subscription plan.
+   * Endpoint: `DELETE /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Archived.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   deleteStoresByStoreSubscriptionPlansBySubscriptionPlan<T = unknown>(store: string, subscriptionPlan: string, options?: RequestOptions): Promise<T>;
-  /** List subscription customers (GET /stores/{store}/subscription-customers) */
+  /**
+   * List subscription customers.
+   * Endpoint: `GET /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated customers.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionCustomers<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a subscription customer (GET /stores/{store}/subscription-customers/{subscription_customer}) */
+  /**
+   * Get a subscription customer.
+   * Endpoint: `GET /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Customer.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionCustomersBySubscriptionCustomer<T = unknown>(store: string, subscriptionCustomer: string, options?: RequestOptions): Promise<T>;
-  /** List subscription plans (GET /stores/{store}/subscription-plans) */
+  /**
+   * List subscription plans.
+   * Endpoint: `GET /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated plans.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionPlans<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a subscription plan (GET /stores/{store}/subscription-plans/{subscription_plan}) */
+  /**
+   * Get a subscription plan.
+   * Endpoint: `GET /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Plan.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionPlansBySubscriptionPlan<T = unknown>(store: string, subscriptionPlan: string, options?: RequestOptions): Promise<T>;
-  /** List subscriptions (GET /stores/{store}/subscriptions) */
+  /**
+   * List subscriptions.
+   * Endpoint: `GET /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated subscriptions.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptions<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a subscription with customer and 20 latest periods (GET /stores/{store}/subscriptions/{subscription}) */
+  /**
+   * Get a subscription with customer and 20 latest periods.
+   * Endpoint: `GET /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Subscription details.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionsBySubscription<T = unknown>(store: string, subscription: string, options?: RequestOptions): Promise<T>;
-  /** List invoices for a subscription (GET /stores/{store}/subscriptions/{subscription}/invoices) */
+  /**
+   * List invoices for a subscription.
+   * Endpoint: `GET /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated invoices.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   getStoresByStoreSubscriptionsBySubscriptionInvoices<T = unknown>(store: string, subscription: string, options?: RequestOptions): Promise<T>;
-  /** Partially update a subscription customer (PATCH /stores/{store}/subscription-customers/{subscription_customer}) */
+  /**
+   * Partially update a subscription customer.
+   * Endpoint: `PATCH /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated customer.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   patchStoresByStoreSubscriptionCustomersBySubscriptionCustomer<T = unknown>(store: string, subscriptionCustomer: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Partially update a subscription plan (PATCH /stores/{store}/subscription-plans/{subscription_plan}) */
+  /**
+   * Partially update a subscription plan.
+   * Endpoint: `PATCH /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated plan.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   patchStoresByStoreSubscriptionPlansBySubscriptionPlan<T = unknown>(store: string, subscriptionPlan: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Pause, resume, or cancel a subscription (PATCH /stores/{store}/subscriptions/{subscription}) */
+  /**
+   * Pause, resume, or cancel a subscription.
+   * Endpoint: `PATCH /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated subscription.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   patchStoresByStoreSubscriptionsBySubscription<T = unknown>(store: string, subscription: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a subscription customer (POST /stores/{store}/subscription-customers) */
+  /**
+   * Create a subscription customer.
+   * Endpoint: `POST /stores/{store}/subscription-customers` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Customer created.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   postStoresByStoreSubscriptionCustomers<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a subscription plan (POST /stores/{store}/subscription-plans) */
+  /**
+   * Create a subscription plan.
+   * Endpoint: `POST /stores/{store}/subscription-plans` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Plan created.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   postStoresByStoreSubscriptionPlans<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Create a subscription (POST /stores/{store}/subscriptions) */
+  /**
+   * Create a subscription.
+   * Endpoint: `POST /stores/{store}/subscriptions` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Subscription created.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   postStoresByStoreSubscriptions<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Re-bill the latest expired period (POST /stores/{store}/subscriptions/{subscription}/invoices) */
+  /**
+   * Re-bill the latest expired period.
+   * Endpoint: `POST /stores/{store}/subscriptions/{subscription}/invoices` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Invoice created.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   postStoresByStoreSubscriptionsBySubscriptionInvoices<T = unknown>(store: string, subscription: string, options?: RequestOptions): Promise<T>;
-  /** Update a subscription customer (PUT /stores/{store}/subscription-customers/{subscription_customer}) */
+  /**
+   * Update a subscription customer.
+   * Endpoint: `PUT /stores/{store}/subscription-customers/{subscription_customer}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated customer.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   putStoresByStoreSubscriptionCustomersBySubscriptionCustomer<T = unknown>(store: string, subscriptionCustomer: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Update a subscription plan (PUT /stores/{store}/subscription-plans/{subscription_plan}) */
+  /**
+   * Update a subscription plan.
+   * Endpoint: `PUT /stores/{store}/subscription-plans/{subscription_plan}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated plan.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   putStoresByStoreSubscriptionPlansBySubscriptionPlan<T = unknown>(store: string, subscriptionPlan: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Pause, resume, or cancel a subscription (PUT /stores/{store}/subscriptions/{subscription}) */
+  /**
+   * Pause, resume, or cancel a subscription.
+   * Endpoint: `PUT /stores/{store}/subscriptions/{subscription}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated subscription.
+   * Use for: Plans, customers, subscriptions, and recurring invoices.
+   */
   putStoresByStoreSubscriptionsBySubscription<T = unknown>(store: string, subscription: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
+/** Webhook endpoints, events, deliveries, and replays. */
 export interface WebhooksApi {
-  /** Delete a webhook endpoint (DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}) */
+  /**
+   * Delete a webhook endpoint.
+   * Endpoint: `DELETE /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 204: Deleted.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   deleteStoresByStoreWebhookEndpointsByWebhookEndpoint<T = unknown>(store: string, webhookEndpoint: string, options?: RequestOptions): Promise<T>;
-  /** List webhook deliveries (GET /stores/{store}/webhook-deliveries) */
+  /**
+   * List webhook deliveries.
+   * Endpoint: `GET /stores/{store}/webhook-deliveries` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated webhook deliveries.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookDeliveries<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a webhook delivery (GET /stores/{store}/webhook-deliveries/{webhook_delivery}) */
+  /**
+   * Get a webhook delivery.
+   * Endpoint: `GET /stores/{store}/webhook-deliveries/{webhook_delivery}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Webhook delivery.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookDeliveriesByWebhookDelivery<T = unknown>(store: string, webhookDelivery: string, options?: RequestOptions): Promise<T>;
-  /** List webhook endpoints (GET /stores/{store}/webhook-endpoints) */
+  /**
+   * List webhook endpoints.
+   * Endpoint: `GET /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Webhook endpoints.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookEndpoints<T = unknown>(store: string, options?: RequestOptions): Promise<T>;
-  /** Get a webhook endpoint (GET /stores/{store}/webhook-endpoints/{webhook_endpoint}) */
+  /**
+   * Get a webhook endpoint.
+   * Endpoint: `GET /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Webhook endpoint.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookEndpointsByWebhookEndpoint<T = unknown>(store: string, webhookEndpoint: string, options?: RequestOptions): Promise<T>;
-  /** List webhook events (GET /stores/{store}/webhook-events) */
+  /**
+   * List webhook events.
+   * Endpoint: `GET /stores/{store}/webhook-events` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Paginated webhook events.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookEvents<T = unknown>(store: string, query?: QueryParams, options?: RequestOptions): Promise<T>;
-  /** Get a webhook event (GET /stores/{store}/webhook-events/{webhook_event}) */
+  /**
+   * Get a webhook event.
+   * Endpoint: `GET /stores/{store}/webhook-events/{webhook_event}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Webhook event.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   getStoresByStoreWebhookEventsByWebhookEvent<T = unknown>(store: string, webhookEvent: string, options?: RequestOptions): Promise<T>;
-  /** Partially update a webhook endpoint (PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}) */
+  /**
+   * Partially update a webhook endpoint.
+   * Endpoint: `PATCH /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated endpoint.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   patchStoresByStoreWebhookEndpointsByWebhookEndpoint<T = unknown>(store: string, webhookEndpoint: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Replay a webhook delivery (POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays) */
+  /**
+   * Replay a webhook delivery.
+   * Endpoint: `POST /stores/{store}/webhook-deliveries/{webhook_delivery}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Replay delivery created.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   postStoresByStoreWebhookDeliveriesByWebhookDeliveryReplays<T = unknown>(store: string, webhookDelivery: string, options?: RequestOptions): Promise<T>;
-  /** Create a webhook endpoint (signing secret shown once) (POST /stores/{store}/webhook-endpoints) */
+  /**
+   * Create a webhook endpoint (signing secret shown once).
+   * Endpoint: `POST /stores/{store}/webhook-endpoints` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Endpoint created with secret.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   postStoresByStoreWebhookEndpoints<T = unknown>(store: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Rotate webhook endpoint signing secret (POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret) */
+  /**
+   * Rotate webhook endpoint signing secret.
+   * Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/secret` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: New secret issued.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   postStoresByStoreWebhookEndpointsByWebhookEndpointSecret<T = unknown>(store: string, webhookEndpoint: string, options?: RequestOptions): Promise<T>;
-  /** Send a test event to a webhook endpoint (POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events) */
+  /**
+   * Send a test event to a webhook endpoint.
+   * Endpoint: `POST /stores/{store}/webhook-endpoints/{webhook_endpoint}/test-events` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Test event queued.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   postStoresByStoreWebhookEndpointsByWebhookEndpointTestEvents<T = unknown>(store: string, webhookEndpoint: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  /** Replay an event to all subscribed endpoints (POST /stores/{store}/webhook-events/{webhook_event}/replays) */
+  /**
+   * Replay an event to all subscribed endpoints.
+   * Endpoint: `POST /stores/{store}/webhook-events/{webhook_event}/replays` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 201: Replay deliveries created.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   postStoresByStoreWebhookEventsByWebhookEventReplays<T = unknown>(store: string, webhookEvent: string, options?: RequestOptions): Promise<T>;
-  /** Update a webhook endpoint (PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}) */
+  /**
+   * Update a webhook endpoint.
+   * Endpoint: `PUT /stores/{store}/webhook-endpoints/{webhook_endpoint}` | Requires bearer token (`Authorization: Bearer <token>`).
+   * Responses: 200: Updated endpoint.
+   * Use for: Webhook endpoints, events, deliveries, and replays.
+   */
   putStoresByStoreWebhookEndpointsByWebhookEndpoint<T = unknown>(store: string, webhookEndpoint: string, body?: unknown, options?: RequestOptions): Promise<T>;
 }
 
