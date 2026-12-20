@@ -419,5 +419,49 @@ void main() {
       expect(badV3Result.isValid, isFalse);
       expect(badV3Result.reason, 'invalid_protocol_metadata');
     });
+
+    test('accepts direct_split intents and validates exact direct outputs', () async {
+      final directDoc = Map<String, Object?>.from(validIntent)
+        ..remove('refund')
+        ..['template'] = {
+          'id': 'split_settlement',
+          'version': 'v1',
+          'kind': 'direct_split',
+          'status': 'ready',
+        }
+        ..['settlement'] = {'mode': 'direct'};
+      final (signed, pubKey) = await signDoc(directDoc);
+
+      expect(isDirectIntent(signed), isTrue);
+      expect(isPendingFinalizeIntent(signed), isFalse);
+
+      final ok = await verifyKpr1Intent(
+        signed,
+        publicKeyPemOrBase64: pubKey,
+        expectedHash: computeIntentHash(signed),
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedOutputs: _asOutputList(validIntent['outputs']),
+      );
+      expect(ok.isValid, isTrue);
+
+      final missingFee = await verifyKpr1Intent(
+        signed,
+        publicKeyPemOrBase64: pubKey,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedOutputs: [_asOutputList(validIntent['outputs']).first],
+      );
+      expect(missingFee.isValid, isFalse);
+      expect(missingFee.reason, 'missing_required_kasway_fee_output');
+
+      final unexpectedScriptHash = await verifyKpr1Intent(
+        signed,
+        publicKeyPemOrBase64: pubKey,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedScriptHash: 'a' * 64,
+        observedOutputs: _asOutputList(validIntent['outputs']),
+      );
+      expect(unexpectedScriptHash.isValid, isFalse);
+      expect(unexpectedScriptHash.reason, 'script_hash_mismatch');
+    });
   });
 }

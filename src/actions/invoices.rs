@@ -8,8 +8,8 @@ use crate::actions::{intents, webhooks};
 use crate::config::kasway::{self, Payments};
 use crate::models::{
     ConfirmationPolicy, CovenantState, CycleStatus, EngagementStatus, EvaluatorEngagement, FeeDelegation, IntentStatus,
-    Invoice, InvoiceItem, InvoiceStatus, ObservationStatus, PaymentIntent, Store, Subscription, SubscriptionCycle,
-    WebhookEventType,
+    Invoice, InvoiceItem, InvoiceStatus, ObservationStatus, PaymentIntent, SettlementMode, Store, Subscription,
+    SubscriptionCycle, WebhookEventType,
 };
 use crate::support::{self, fees};
 
@@ -17,6 +17,7 @@ pub struct NewInvoice {
     pub external_id: Option<String>,
     pub items: Vec<NewItem>,
     pub fee_delegation: FeeDelegation,
+    pub settlement_mode: SettlementMode,
     pub country_code: Option<String>,
     pub metadata: Option<Value>,
     pub expires_at: Option<Timestamp>,
@@ -78,6 +79,7 @@ pub async fn create(store: &Store, input: NewInvoice) -> laravel::Result<Invoice
             asset: kasway::ASSET,
             payment_reference: support::public_id("payref", 16),
             fee_delegation: input.fee_delegation,
+            settlement_mode: input.settlement_mode,
             subtotal_amount: subtotal,
             service_fee_amount: total - subtotal,
             total_amount: total,

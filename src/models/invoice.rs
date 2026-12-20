@@ -23,6 +23,15 @@ pub enum FeeDelegation {
     CustomerPays,
 }
 
+/// Whether funds pass through a refund-window escrow covenant or split directly on payment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum SettlementMode {
+    #[default]
+    Escrow,
+    Direct,
+}
+
 #[model(route_key = "public_id")]
 pub struct Invoice {
     #[serde(skip)]
@@ -44,6 +53,8 @@ pub struct Invoice {
     pub payment_address: Option<String>,
     pub payment_reference: String,
     pub fee_delegation: FeeDelegation,
+    #[default]
+    pub settlement_mode: SettlementMode,
     pub subtotal_amount: i64,
     pub service_fee_amount: i64,
     pub total_amount: i64,

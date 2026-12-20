@@ -63,6 +63,14 @@ enum FeeDelegation {
   final String value;
 }
 
+enum SettlementMode {
+  escrow("escrow"),
+  direct("direct");
+
+  const SettlementMode(this.value);
+  final String value;
+}
+
 enum StoreStatus {
   active("active"),
   disabled("disabled"),

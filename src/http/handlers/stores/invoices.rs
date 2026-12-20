@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::actions::invoices::{self, NewInvoice, NewItem, PaymentSummary};
-use crate::models::{FeeDelegation, Invoice, InvoiceItem, InvoiceStatus, PaymentIntent, Store};
+use crate::models::{FeeDelegation, Invoice, InvoiceItem, InvoiceStatus, PaymentIntent, SettlementMode, Store};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -45,6 +45,7 @@ pub struct StoreInvoice {
     #[validate(required, max_items(100))]
     items: Vec<NewItem>,
     fee_delegation: Option<FeeDelegation>,
+    settlement_mode: Option<SettlementMode>,
     #[transform(uppercase)]
     #[validate(min_length(2), max_length(2))]
     country_code: Option<String>,
@@ -102,6 +103,7 @@ pub async fn store(store: Store, Valid(input): Valid<StoreInvoice>) -> laravel::
             external_id: input.external_id,
             items: input.items,
             fee_delegation: input.fee_delegation.unwrap_or(FeeDelegation::MerchantSubsidized),
+            settlement_mode: input.settlement_mode.unwrap_or(SettlementMode::Escrow),
             country_code: input.country_code,
             metadata: input.metadata,
             expires_at: input.expires_at,

@@ -8,7 +8,7 @@ use crate::actions::invoices;
 use crate::config::kasway::{Covenant as CovenantConfig, Payments};
 use crate::models::{
     CovenantState, CovenantVersion, CycleStatus, EngagementStatus, IntentStatus, Invoice, InvoiceStatus, PaymentIntent,
-    Store, StoreSetup, SubscriptionCycle,
+    SettlementMode, Store, StoreSetup, SubscriptionCycle,
 };
 use crate::services::covenant::Covenant;
 use crate::services::intent_signer::IntentSigner;
@@ -33,11 +33,41 @@ pub async fn mint(store: &Store, invoice: &Invoice) -> laravel::Result<PaymentIn
     let rates = Rates::resolve(setup.as_ref(), payments)?;
     let outputs = rates.outputs(invoice.total_amount)?;
 
+    let is_direct = invoice.settlement_mode == SettlementMode::Direct;
     let public_id = support::public_id("kpr1", 16);
-    let capture_at = laravel::now().timestamp().as_second() + capture_window;
+    let capture_at = if is_direct {
+        invoice.expires_at.as_second()
+    } else {
+        laravel::now().timestamp().as_second() + capture_window
+    };
     let domain = Url::parse(&config.app.url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_owned));
+
+    let template = if is_direct {
+        json!({
+            "id": TEMPLATE,
+            "version": TEMPLATE_VERSION,
+            "kind": "direct_split",
+            "status": "ready",
+        })
+    } else {
+        json!({
+            "id": TEMPLATE,
+            "version": TEMPLATE_VERSION,
+            "kind": "refund_window_covenant",
+            "status": "pending_finalize",
+        })
+    };
+    let settlement = if is_direct {
+        json!({ "mode": "direct" })
+    } else {
+        json!({
+            "mode": "covenant",
+            "addressRequiredFromWallet": true,
+            "captureWindowSeconds": capture_window,
+        })
+    };
 
     let mut terms = json!({
         "version": PROTOCOL,
@@ -49,20 +79,10 @@ pub async fn mint(store: &Store, invoice: &Invoice) -> laravel::Result<PaymentIn
         "grossSompi": invoice.total_amount.to_string(),
         "expiresAt": iso(invoice.expires_at),
         "expiryTs": capture_at,
-        "template": {
-            "id": TEMPLATE,
-            "version": TEMPLATE_VERSION,
-            "kind": "refund_window_covenant",
-            "status": "pending_finalize",
-        },
+        "template": template,
         "outputs": outputs,
         "configCommitment": rates.commitment(),
-        "settlement": {
-            "mode": "covenant",
-            "addressRequiredFromWallet": true,
-            "captureWindowSeconds": capture_window,
-        },
-        "refund": { "addressRequiredFromWallet": true, "captureWindowSeconds": capture_window },
+        "settlement": settlement,
         "merchant": { "name": store.name, "domain": domain.unwrap_or_default() },
         "display": {
             "memo": format!("Invoice {}", invoice.public_id),
@@ -81,6 +101,10 @@ pub async fn mint(store: &Store, invoice: &Invoice) -> laravel::Result<PaymentIn
         },
         "paymentType": "one_time",
     });
+
+    if !is_direct {
+        terms["refund"] = json!({ "addressRequiredFromWallet": true, "captureWindowSeconds": capture_window });
+    }
 
     if invoice.subscription_id.is_some() {
         let cycle = invoice.metadata.clone().unwrap_or_default();
@@ -117,6 +141,12 @@ pub async fn mint(store: &Store, invoice: &Invoice) -> laravel::Result<PaymentIn
         public_id,
         network: &invoice.network,
         amount_sompi: invoice.total_amount,
+        settlement_mode: invoice.settlement_mode,
+        covenant_state: if is_direct {
+            CovenantState::AwaitingFunding
+        } else {
+            CovenantState::Pending
+        },
         canonical_hash,
         canonical_intent: signed.to_string(),
         payment_request_uri: format!("kaspa-payment:v1?{query}"),
@@ -161,6 +191,9 @@ pub async fn finalize(invoice: &Invoice, refund_address: &str) -> laravel::Resul
         }
 
         let mut intent = find(invoice.id).await?;
+        if intent.settlement_mode == SettlementMode::Direct {
+            laravel::abort!(409, "Direct settlement intents do not require finalization.");
+        }
         let engagement = intent.engagement.clone();
 
         if intent.covenant_state != CovenantState::Pending {
@@ -295,8 +328,9 @@ pub async fn submit(invoice: &Invoice, tx_id: &str, arrived_at: Timestamp) -> la
         invoice.store.ensure_takes_payments()?;
 
         let payable = matches!(intent.status, IntentStatus::Created | IntentStatus::Fetched) || reopens;
+        let has_destination = intent.settlement_mode == SettlementMode::Direct || intent.covenant_address.is_some();
 
-        if !payable || intent.covenant_address.is_none() {
+        if !payable || !has_destination {
             return Err(CheckoutError::IntentNotAcceptingPayments.into());
         }
 

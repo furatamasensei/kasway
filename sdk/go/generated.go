@@ -47,6 +47,13 @@ const (
 	FeeDelegationCustomerPays FeeDelegation = "customer_pays"
 )
 
+type SettlementMode string
+
+const (
+	SettlementModeEscrow SettlementMode = "escrow"
+	SettlementModeDirect SettlementMode = "direct"
+)
+
 type StoreStatus string
 
 const (

@@ -21,6 +21,8 @@ export type InvoiceStatus = "open" | "paid" | "cancelled" | "expired" | "refunde
 
 export type FeeDelegation = "merchant_subsidized" | "customer_pays";
 
+export type SettlementMode = "escrow" | "direct";
+
 export type StoreStatus = "active" | "disabled" | "archived";
 
 export type FallbackPolicy = "fail_closed" | "allow_default_price";

@@ -98,6 +98,7 @@
       },
       "InvoiceStatus": { "type": "string", "enum": ["open", "paid", "cancelled", "expired", "refunded"] },
       "FeeDelegation": { "type": "string", "enum": ["merchant_subsidized", "customer_pays"] },
+      "SettlementMode": { "type": "string", "enum": ["escrow", "direct"] },
       "StoreStatus": { "type": "string", "enum": ["active", "disabled", "archived"] },
       "FallbackPolicy": { "type": "string", "enum": ["fail_closed", "allow_default_price"] },
       "LinkStatus": { "type": "string", "enum": ["active", "disabled"] },
@@ -1339,6 +1340,7 @@
                   "external_id": { "type": ["string", "null"] },
                   "items": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/NewItem" } },
                   "fee_delegation": { "$ref": "#/components/schemas/FeeDelegation" },
+                  "settlement_mode": { "$ref": "#/components/schemas/SettlementMode" },
                   "country_code": { "type": ["string", "null"], "minLength": 2, "maxLength": 2 },
                   "metadata": { "type": ["object", "null"] },
                   "expires_at": { "type": ["string", "null"], "format": "date-time" }

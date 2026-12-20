@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::actions::{intents, invoices, webhooks};
 use crate::config::kasway::Payments;
 use crate::models::{
-    CycleStatus, FeeDelegation, Invoice, Store, StoreSetup, Subscription, SubscriptionCustomer, SubscriptionCycle,
-    SubscriptionPlan, SubscriptionStatus, WebhookEventType,
+    CycleStatus, FeeDelegation, Invoice, SettlementMode, Store, StoreSetup, Subscription, SubscriptionCustomer,
+    SubscriptionCycle, SubscriptionPlan, SubscriptionStatus, WebhookEventType,
 };
 use crate::support;
 use crate::support::fees::Rates;
@@ -139,6 +139,7 @@ pub async fn invoice_cycle(cycle_id: u64) -> laravel::Result<Invoice> {
                     image_url: None,
                 }],
                 fee_delegation: FeeDelegation::MerchantSubsidized,
+                settlement_mode: SettlementMode::Escrow,
                 country_code: None,
                 // The intent signs these values, so a wallet never learns them from an unsigned answer.
                 metadata: Some(json!({

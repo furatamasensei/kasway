@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::{EvaluatorEngagement, Invoice};
+use crate::models::{EvaluatorEngagement, Invoice, SettlementMode};
 use crate::support::Bytes32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -75,6 +75,8 @@ pub struct PaymentIntent {
     /// When the keeper may release to the merchant, in milliseconds like the chain's own clock.
     pub capture_time: i64,
     pub refund_address: Option<String>,
+    #[default]
+    pub settlement_mode: SettlementMode,
     #[default]
     pub covenant_version: CovenantVersion,
     #[default]
