@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { Head } from "@inertiajs/vue3";
+import { Head, router } from "@inertiajs/vue3";
 import { PlusIcon, Trash2Icon } from "lucide-vue-next";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { ApiClientError, useKaswayApi } from "@/composables/useKaswayApi";
@@ -11,7 +11,11 @@ interface SplitItem {
   percentage: number;
 }
 
-const { activeStoreId, apiFetch } = useKaswayApi();
+const { activeStoreId, stores, setActiveStoreId, loadContext, apiFetch } = useKaswayApi();
+
+const newStoreName = ref("");
+const newStoreDescription = ref("");
+const creatingStore = ref(false);
 
 const mainAddress = ref("");
 const taxEnabled = ref(false);
@@ -54,6 +58,32 @@ function addSplit() {
 
 function removeSplit(index: number) {
   splits.value.splice(index, 1);
+}
+
+async function createFirstStore() {
+  creatingStore.value = true;
+  error.value = "";
+  message.value = "";
+  try {
+    const created = await apiFetch<any>("/stores", {
+      method: "POST",
+      body: {
+        name: newStoreName.value.trim(),
+        description: newStoreDescription.value.trim() || undefined,
+      },
+    });
+    newStoreName.value = "";
+    newStoreDescription.value = "";
+    await loadContext(true);
+    if (created?.public_id || created?.id) {
+      setActiveStoreId(String(created.public_id || created.id));
+    }
+    notConfiguredYet.value = true;
+  } catch (err: any) {
+    error.value = err?.message || "Failed to create store.";
+  } finally {
+    creatingStore.value = false;
+  }
 }
 
 async function loadSetup() {
@@ -107,7 +137,8 @@ async function saveSetup() {
     });
     applySetup(updated);
     notConfiguredYet.value = false;
-    message.value = "Store setup saved.";
+    message.value = "Store setup saved. Redirecting to dashboard...";
+    setTimeout(() => router.visit("/dashboard"), 500);
   } catch (err: any) {
     error.value = err?.message || "Failed to save store setup.";
   } finally {
@@ -119,15 +150,61 @@ watch(activeStoreId, loadSetup, { immediate: true });
 </script>
 
 <template>
-  <Head><title>Store Setup | Kasway Dashboard</title></Head>
-  <DashboardLayout title="Store Setup">
-    <div v-if="loading" class="text-sm text-muted-foreground">Loading setup...</div>
-    <form v-else class="space-y-6 max-w-3xl" @submit.prevent="saveSetup">
-      <div
-        v-if="notConfiguredYet"
-        class="border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-primary"
+  <Head><title>Store Onboarding | Kasway Dashboard</title></Head>
+  <DashboardLayout title="Store Onboarding">
+    <!-- Step 1: User has no store yet -->
+    <form
+      v-if="stores.length === 0"
+      class="space-y-6 max-w-xl border border-border bg-card p-6"
+      @submit.prevent="createFirstStore"
+    >
+      <div>
+        <p class="text-[10px] uppercase tracking-widest text-primary">Step 1 of 2 — Onboarding</p>
+        <h2 class="mt-1 text-lg font-semibold">Create your first store</h2>
+        <p class="mt-1 text-xs text-muted-foreground">
+          Complete store onboarding before accessing the dashboard.
+        </p>
+      </div>
+      <div>
+        <label for="onboard-store-name" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+          Store name
+        </label>
+        <input
+          id="onboard-store-name"
+          v-model="newStoreName"
+          type="text"
+          required
+          placeholder="Acme Shop"
+          class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+        />
+      </div>
+      <div>
+        <label for="onboard-store-desc" class="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+          Description (optional)
+        </label>
+        <input
+          id="onboard-store-desc"
+          v-model="newStoreDescription"
+          type="text"
+          placeholder="Online storefront"
+          class="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+        />
+      </div>
+      <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+      <button
+        type="submit"
+        :disabled="creatingStore"
+        class="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
       >
-        This store hasn't been configured yet. Fill in your payout address below to finish setup.
+        {{ creatingStore ? "Creating..." : "Continue to Payout Setup" }}
+      </button>
+    </form>
+
+    <div v-else-if="loading" class="text-sm text-muted-foreground">Loading setup...</div>
+    <form v-else class="space-y-6 max-w-3xl" @submit.prevent="saveSetup">
+      <div class="border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-primary">
+        <span class="block text-[10px] uppercase tracking-widest mb-0.5">Step 2 of 2 — Mandatory Onboarding</span>
+        Configure your payout address for this store to continue to the dashboard.
       </div>
 
       <!-- Payout Address -->

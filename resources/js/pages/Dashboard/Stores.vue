@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, router } from "@inertiajs/vue3";
 import { PlusIcon } from "lucide-vue-next";
 import AppDialog from "@/components/AppDialog.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
@@ -28,7 +28,7 @@ async function createStore() {
     dialogOpen.value = false;
     await loadContext(true);
     if (created?.public_id || created?.id) setActiveStoreId(String(created.public_id || created.id));
-    message.value = "Store created.";
+    router.visit("/dashboard/stores/setup");
   } catch (err: any) {
     error.value = err?.message || "Failed to create store.";
   } finally {

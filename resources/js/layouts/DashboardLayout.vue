@@ -13,11 +13,10 @@ import {
   SettingsIcon,
   StoreIcon,
   WebhookIcon,
-  WrenchIcon,
   XIcon,
 } from "lucide-vue-next";
 import IconKasway from "@/components/IconKasway.vue";
-import { useKaswayApi } from "@/composables/useKaswayApi";
+import { ApiClientError, useKaswayApi } from "@/composables/useKaswayApi";
 
 const props = defineProps<{
   title?: string;
@@ -32,6 +31,7 @@ const {
   stores,
   currentUser,
   isAuthenticated,
+  apiFetch,
   setActiveStoreId,
   loadContext,
   logout,
@@ -40,7 +40,6 @@ const {
 const navItems = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboardIcon },
   { label: "Stores", href: "/dashboard/stores", icon: StoreIcon },
-  { label: "Store Setup", href: "/dashboard/stores/setup", icon: WrenchIcon },
   { label: "Invoices", href: "/dashboard/invoices", icon: FileTextIcon },
   { label: "Payment Links", href: "/dashboard/payment-links", icon: LinkIcon },
   { label: "Subscriptions", href: "/dashboard/subscriptions", icon: RepeatIcon },
@@ -50,9 +49,28 @@ const navItems = [
   { label: "Settings", href: "/dashboard/settings", icon: SettingsIcon },
 ];
 
-function onStoreChange(event: Event) {
+async function enforceOnboarding() {
+  if (currentPath.value === "/dashboard/stores/setup") return;
+  if (stores.value.length === 0 || !activeStoreId.value) {
+    router.visit("/dashboard/stores/setup");
+    return;
+  }
+  try {
+    const setup = await apiFetch<any>(`/stores/${activeStoreId.value}/setup`);
+    if (!setup?.main_address) {
+      router.visit("/dashboard/stores/setup");
+    }
+  } catch (err: any) {
+    if (err instanceof ApiClientError && err.status === 404) {
+      router.visit("/dashboard/stores/setup");
+    }
+  }
+}
+
+async function onStoreChange(event: Event) {
   const value = (event.target as HTMLSelectElement).value;
   setActiveStoreId(value);
+  await enforceOnboarding();
 }
 
 onMounted(async () => {
@@ -60,7 +78,10 @@ onMounted(async () => {
     router.visit("/sign-in");
     return;
   }
-  await loadContext();
+  const ok = await loadContext();
+  if (ok) {
+    await enforceOnboarding();
+  }
 });
 </script>
 
