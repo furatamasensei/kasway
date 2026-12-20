@@ -2,6 +2,33 @@ export default defineNuxtConfig({
   extends: ["docus"],
   modules: ["@nuxtjs/i18n"],
   css: ["~/assets/css/main.css"],
+  content: {
+    build: {
+      markdown: {
+        highlight: {
+          langs: [
+            "rust",
+            "go",
+            "dart",
+            "ts",
+            "typescript",
+            "js",
+            "javascript",
+            "json",
+            "bash",
+            "shell",
+            "yaml",
+            "toml",
+            "sql",
+            "html",
+            "css",
+            "vue",
+            "diff",
+          ],
+        },
+      },
+    },
+  },
   app: {
     head: {
       link: [
