@@ -18,7 +18,14 @@ interface DocPage {
 
 const props = defineProps<{ doc: DocPage }>();
 
-const html = computed(() => marked.parse(props.doc.markdown, { async: false }) as string);
+const html = computed(() => {
+  const rendered = marked.parse(props.doc.markdown, { async: false }) as string;
+  const locale = props.doc.locale;
+  return rendered.replace(
+    /href="\/(getting-started|payments|operations|reference)(\/[^"]*)?"/g,
+    (_, section: string, rest?: string) => `href="/${locale}/${section}${rest ?? ""}"`,
+  );
+});
 </script>
 
 <template>

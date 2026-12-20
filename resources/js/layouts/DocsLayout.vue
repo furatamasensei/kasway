@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
+import IconKasway from "@/components/IconKasway.vue";
 
 export interface DocNavItem {
   title: string;
@@ -28,8 +29,7 @@ defineProps<{
       <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div class="flex items-center gap-6">
           <Link href="/" class="flex items-center gap-2 font-semibold">
-            <img src="/kasway-logo-light.svg" alt="Kasway" class="h-6 w-auto hidden dark:block" />
-            <img src="/kasway-logo-dark.svg" alt="Kasway" class="h-6 w-auto dark:hidden" />
+            <IconKasway class="size-7" />
           </Link>
           <span class="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
             Docs
@@ -54,7 +54,7 @@ defineProps<{
     </header>
 
     <div class="mx-auto flex w-full max-w-7xl flex-1 gap-8 px-4 py-8 sm:px-6">
-      <aside class="hidden lg:block w-64 shrink-0">
+      <aside class="hidden md:block w-60 shrink-0">
         <nav class="sticky top-22 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4 space-y-6">
           <div v-for="section in nav" :key="section.key">
             <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

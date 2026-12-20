@@ -1,131 +1,317 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { Link, usePage } from "@inertiajs/vue3";
+import { MenuIcon, XIcon } from "lucide-vue-next";
+import IconKasway from "@/components/IconKasway.vue";
+import LandingSection from "@/components/LandingSection.vue";
 
-const navLinks = [
-  { label: "Products", href: "/products" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Developers", href: "/developer" },
-  { label: "Docs", href: "/en/getting-started/introduction" },
-  { label: "Blog", href: "/blog" },
+const year = new Date().getFullYear();
+const page = usePage();
+const currentPath = computed(() => (page.url || "/").split("?")[0]);
+
+const scrolled = ref(false);
+const mobileOpen = ref(false);
+
+const shapePath =
+  "M 0 0 L 1 0 L 0.957 0.86 Q 0.95 1 0.94 1 L 0.06 1 Q 0.05 1 0.043 0.86 L 0 0 Z";
+
+const barRef = ref<HTMLElement | null>(null);
+const barW = ref(1152);
+const barH = ref(72);
+let ro: ResizeObserver | null = null;
+
+const mx = ref(576);
+const my = ref(36);
+const tmx = ref(576);
+const tmy = ref(36);
+let raf = 0;
+
+const strokePath = computed(() => {
+  const w = barW.value;
+  const h = barH.value;
+  const x = (f: number) => (f * w).toFixed(2);
+  const y = (f: number) => (f * h).toFixed(2);
+  return `M ${x(1)} ${y(0)} L ${x(0.957)} ${y(0.86)} Q ${x(0.95)} ${y(1)} ${x(0.94)} ${y(1)} L ${x(0.06)} ${y(1)} Q ${x(0.05)} ${y(1)} ${x(0.043)} ${y(0.86)} L ${x(0)} ${y(0)}`;
+});
+
+const measure = () => {
+  if (!barRef.value) return;
+  barW.value = barRef.value.clientWidth;
+  barH.value = barRef.value.clientHeight;
+  restGlow();
+};
+
+const restGlow = () => {
+  const bar = barRef.value;
+  if (!bar) return;
+  const barRect = bar.getBoundingClientRect();
+  const active = bar.querySelector("[data-active='true']") as HTMLElement | null;
+  if (active) {
+    const r = active.getBoundingClientRect();
+    tmx.value = r.left + r.width / 2 - barRect.left;
+    tmy.value = r.top + r.height / 2 - barRect.top;
+  } else {
+    tmx.value = bar.clientWidth / 2;
+    tmy.value = bar.clientHeight / 2;
+  }
+};
+
+const animateGlow = () => {
+  mx.value += (tmx.value - mx.value) * 0.15;
+  my.value += (tmy.value - my.value) * 0.15;
+  raf = requestAnimationFrame(animateGlow);
+};
+
+const onMove = (e: MouseEvent) => {
+  if (!barRef.value) return;
+  const rect = barRef.value.getBoundingClientRect();
+  tmx.value = e.clientX - rect.left;
+  tmy.value = e.clientY - rect.top;
+};
+
+const onScroll = () => {
+  scrolled.value = window.scrollY > 10;
+};
+
+const leftLinks = [
+  { href: "/products", label: "Products" },
+  { href: "/developer", label: "Developers" },
+  { href: "/pricing", label: "Pricing" },
+];
+
+const rightLinks = [
+  { href: "/resources", label: "Resources" },
+  { href: "/#waitlist", label: "Join Waitlist" },
+  { href: "/community", label: "Community" },
 ];
 
 const footerColumns = [
   {
     title: "Products",
     links: [
-      { label: "Overview", href: "/products" },
       { label: "Checkout", href: "/products/checkout" },
+      { label: "Point of Sale", href: "/products/pos" },
       { label: "Payment Links", href: "/products/payment-links" },
-      { label: "POS", href: "/products/pos" },
       { label: "KPR-1 Wallet", href: "/products/kpr1-wallet" },
     ],
   },
   {
     title: "Developers",
     links: [
-      { label: "Developer Hub", href: "/developer" },
-      { label: "Documentation (EN)", href: "/en/getting-started/introduction" },
-      { label: "Dokumentasi (ID)", href: "/id/getting-started/introduction" },
-      { label: "API Reference", href: "/api-reference" },
+      { label: "Documentation", href: "/en/getting-started/introduction" },
+      { label: "API Reference", href: "/api-reference", external: true },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "Blog", href: "/blog" },
-      { label: "Community", href: "/community" },
+      { label: "Pricing", href: "/pricing" },
       { label: "Resources", href: "/resources" },
-      { label: "Support", href: "/support" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Terms of Service", href: "/terms" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Early Access", href: "/access" },
+      { label: "Blog", href: "/blog" },
     ],
   },
 ];
+
+onMounted(() => {
+  onScroll();
+  measure();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  ro = new ResizeObserver(measure);
+  if (barRef.value) ro.observe(barRef.value);
+  raf = requestAnimationFrame(animateGlow);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", onScroll);
+  ro?.disconnect();
+  cancelAnimationFrame(raf);
+});
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col bg-background text-foreground">
-    <header class="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" class="flex items-center gap-2.5 font-semibold tracking-tight">
-          <img src="/kasway-logo-light.svg" alt="Kasway" class="h-7 w-auto hidden dark:block" />
-          <img src="/kasway-logo-dark.svg" alt="Kasway" class="h-7 w-auto dark:hidden" />
-          <span class="sr-only">Kasway</span>
-        </Link>
-        <nav class="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-          <Link
-            v-for="item in navLinks"
-            :key="item.href"
-            :href="item.href"
-            class="transition-colors hover:text-foreground"
-          >
-            {{ item.label }}
+    <!-- Fixed inverted-trapezoid glass navbar from kasway-v2 -->
+    <div class="fixed top-0 inset-x-0 z-50">
+      <svg width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+          <clipPath id="nav-shape" clipPathUnits="objectBoundingBox">
+            <path :d="shapePath" />
+          </clipPath>
+        </defs>
+      </svg>
+
+      <div
+        ref="barRef"
+        class="relative max-w-6xl mx-auto hidden md:block"
+        @mousemove="onMove"
+        @mouseleave="restGlow"
+      >
+        <div
+          class="absolute inset-0 transition-all duration-300 [clip-path:url(#nav-shape)] bg-background/60 backdrop-blur-xl drop-shadow-lg"
+        />
+        <svg
+          class="absolute inset-0 w-full h-full pointer-events-none"
+          :viewBox="`0 0 ${barW} ${barH}`"
+          aria-hidden="true"
+        >
+          <path
+            :d="strokePath"
+            fill="none"
+            stroke="var(--border)"
+            stroke-width="1"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+        <svg
+          class="absolute inset-0 w-full h-full pointer-events-none"
+          :viewBox="`0 0 ${barW} ${barH}`"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="nav-glow" gradientUnits="userSpaceOnUse" :cx="mx" :cy="my" r="140">
+              <stop offset="0%" stop-color="var(--primary)" stop-opacity="1" />
+              <stop offset="45%" stop-color="var(--primary)" stop-opacity="0.6" />
+              <stop offset="100%" stop-color="var(--primary)" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <path
+            :d="strokePath"
+            fill="none"
+            stroke="url(#nav-glow)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+
+        <div class="relative grid grid-cols-12 gap-20 py-3 px-32">
+          <div class="col-span-5 flex h-full justify-between items-center text-sm">
+            <Link
+              v-for="link in leftLinks"
+              :key="link.href"
+              :href="link.href"
+              :data-active="currentPath === link.href"
+              class="nav-link capitalize text-center"
+              :class="currentPath === link.href ? 'text-primary opacity-100' : 'opacity-50'"
+            >
+              {{ link.label }}
+            </Link>
+          </div>
+          <div class="col-span-2 flex items-center justify-center">
+            <Link href="/" :data-active="currentPath === '/'" class="flex items-center justify-center">
+              <IconKasway class="size-12" />
+            </Link>
+          </div>
+          <div class="col-span-5 flex h-full justify-between items-center text-sm">
+            <Link
+              v-for="link in rightLinks"
+              :key="link.href"
+              :href="link.href"
+              :data-active="currentPath === link.href"
+              class="nav-link capitalize text-center"
+              :class="currentPath === link.href ? 'text-primary opacity-100' : 'opacity-50'"
+            >
+              {{ link.label }}
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile bar -->
+      <div class="md:hidden">
+        <div
+          class="flex items-center justify-between px-4 py-2 transition-all duration-300"
+          :class="scrolled ? 'bg-background/70 backdrop-blur-xl border-b border-border' : 'bg-transparent'"
+        >
+          <Link href="/" class="flex items-center" @click="mobileOpen = false">
+            <IconKasway class="size-9" />
           </Link>
-        </nav>
-        <div class="flex items-center gap-3">
-          <a
-            href="/api-reference"
-            class="text-sm text-muted-foreground transition-colors hover:text-foreground hidden sm:inline"
+          <button
+            type="button"
+            class="inline-flex size-10 items-center justify-center rounded-md hover:bg-accent"
+            aria-label="Toggle menu"
+            @click="mobileOpen = !mobileOpen"
           >
-            API Reference
-          </a>
+            <XIcon v-if="mobileOpen" class="size-6" />
+            <MenuIcon v-else class="size-6" />
+          </button>
+        </div>
+        <div
+          v-if="mobileOpen"
+          class="border-b border-border bg-background/95 backdrop-blur-xl px-4 py-4 flex flex-col gap-1"
+        >
           <Link
-            href="/access"
-            class="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            v-for="link in [...leftLinks, ...rightLinks]"
+            :key="link.href"
+            :href="link.href"
+            class="rounded-md px-3 py-2.5 text-base opacity-75 hover:bg-accent hover:opacity-100"
+            @click="mobileOpen = false"
           >
-            Get Access
+            {{ link.label }}
           </Link>
         </div>
       </div>
-    </header>
+    </div>
 
-    <main class="flex-1">
+    <main class="flex-1 pt-16 md:pt-0">
       <slot />
     </main>
 
-    <footer class="border-t border-border bg-card/40">
-      <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div class="grid gap-10 md:grid-cols-5">
-          <div class="md:col-span-1">
-            <Link href="/" class="inline-flex items-center gap-2 font-semibold">
-              <img src="/kasway-logo-light.svg" alt="Kasway" class="h-6 w-auto hidden dark:block" />
-              <img src="/kasway-logo-dark.svg" alt="Kasway" class="h-6 w-auto dark:hidden" />
-            </Link>
-            <p class="mt-3 text-xs leading-relaxed text-muted-foreground">
-              Non-custodial commerce payments on Kaspa powered by KPR-1 intents and covenants.
-            </p>
-          </div>
-          <div v-for="col in footerColumns" :key="col.title">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-foreground">
-              {{ col.title }}
-            </h3>
-            <ul class="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li v-for="link in col.links" :key="link.href">
-                <a
-                  v-if="link.href === '/api-reference'"
-                  :href="link.href"
-                  class="transition-colors hover:text-foreground"
-                >
-                  {{ link.label }}
-                </a>
-                <Link v-else :href="link.href" class="transition-colors hover:text-foreground">
-                  {{ link.label }}
-                </Link>
-              </li>
-            </ul>
-          </div>
+    <LandingSection as="footer" class="border-t w-full">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 p-6 md:p-12">
+        <div class="col-span-12 md:col-span-4 flex flex-col gap-4">
+          <Link href="/" class="flex items-center gap-2">
+            <IconKasway class="size-9" />
+          </Link>
+          <p class="text-sm opacity-30 max-w-xs leading-relaxed">
+            Payment infrastructure for the programmable money. Non-custodial, instant, and built on Kaspa.
+          </p>
         </div>
-        <div class="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Kasway. Built on Kaspa covenants — zero custody.</p>
-          <p>Sandbox API: <a href="https://api-sandbox.kasway.xyz/docs" class="underline hover:text-foreground">api-sandbox.kasway.xyz</a></p>
+        <div
+          v-for="col in footerColumns"
+          :key="col.title"
+          class="col-span-6 md:col-span-2 flex flex-col gap-3"
+        >
+          <div class="text-sm font-medium">{{ col.title }}</div>
+          <template v-for="link in col.links" :key="link.label">
+            <a
+              v-if="'external' in link && link.external"
+              :href="link.href"
+              class="text-sm opacity-50 hover:opacity-100 transition-opacity"
+            >
+              {{ link.label }}
+            </a>
+            <Link
+              v-else
+              :href="link.href"
+              class="text-sm opacity-50 hover:opacity-100 transition-opacity"
+            >
+              {{ link.label }}
+            </Link>
+          </template>
         </div>
       </div>
-    </footer>
+      <div class="border-t px-6 md:px-12 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-sm opacity-30">&copy; {{ year }} Kasway. All rights reserved.</div>
+        <div class="flex items-center gap-6 text-sm opacity-30">
+          <Link href="/terms" class="hover:opacity-100 transition-opacity">Terms</Link>
+          <Link href="/privacy" class="hover:opacity-100 transition-opacity">Privacy</Link>
+        </div>
+      </div>
+    </LandingSection>
   </div>
 </template>
+
+<style scoped>
+.nav-link {
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #fff;
+  opacity: 1;
+}
+</style>
