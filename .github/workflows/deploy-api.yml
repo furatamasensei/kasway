@@ -29,9 +29,9 @@ concurrency:
 jobs:
     deploy:
         name: Build & Deploy Kasway API
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@v4
 
             - uses: actions/setup-node@v4
               with:
@@ -45,13 +45,29 @@ jobs:
                     npm run build:ssr
                   fi
 
-            - name: Pack application source
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ github.ref == 'refs/heads/main' }}
+
+            - name: Install native build dependencies
               run: |
-                  tar --exclude='./target' \
-                      --exclude='./node_modules' \
-                      --exclude='./docs-site' \
-                      --exclude='./.git' \
-                      -czf /tmp/kasway-src.tar.gz .
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends pkg-config libssl-dev
+
+            - name: Build release binary on CI
+              run: cargo build --release --locked --bin kasway
+
+            - name: Pack runtime bundle
+              run: |
+                  tar -czf /tmp/kasway-bundle.tar.gz \
+                      target/release/kasway \
+                      public \
+                      bootstrap \
+                      resources \
+                      content \
+                      database
 
             - name: Configure SSH
               env:
@@ -63,18 +79,17 @@ jobs:
                   chmod 600 ~/.ssh/deploy_key
                   ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
 
-            - name: Upload, build, migrate, and restart
+            - name: Upload, migrate, and restart
               env:
                   VM_HOST: ${{ secrets.VM_HOST }}
                   VM_USER: ${{ secrets.VM_USER }}
               run: |
-                  scp -i ~/.ssh/deploy_key /tmp/kasway-src.tar.gz "$VM_USER@$VM_HOST:/tmp/kasway-src.tar.gz"
+                  scp -i ~/.ssh/deploy_key /tmp/kasway-bundle.tar.gz "$VM_USER@$VM_HOST:/tmp/kasway-bundle.tar.gz"
                   ssh -i ~/.ssh/deploy_key "$VM_USER@$VM_HOST" '
                     set -euo pipefail
                     mkdir -p /home/kasway/src/kasway
-                    tar -xzf /tmp/kasway-src.tar.gz -C /home/kasway/src/kasway
-                    rm -f /tmp/kasway-src.tar.gz
-                    bash -lc "cd /home/kasway/src/kasway && CARGO_INCREMENTAL=0 cargo build --release --locked -j 1"
+                    tar -xzf /tmp/kasway-bundle.tar.gz -C /home/kasway/src/kasway
+                    rm -f /tmp/kasway-bundle.tar.gz
                     sudo install -o root -g root -m 755 /home/kasway/src/kasway/target/release/kasway /opt/kasway/kasway
                     sudo bash -c "
                       set -euo pipefail
