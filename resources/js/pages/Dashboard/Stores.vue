@@ -122,42 +122,58 @@ onMounted(() => loadContext(true));
         </form>
       </AppDialog>
 
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div
-          v-for="store in stores"
-          :key="store.public_id || store.id"
-          class="rounded-xl border p-5"
-          :class="String(store.public_id || store.id) === activeStoreId ? 'border-primary bg-card' : 'border-border bg-card/60'"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="font-semibold">{{ store.name }}</h3>
-              <p class="mt-1 font-mono text-xs text-muted-foreground">{{ store.public_id || store.id }}</p>
-            </div>
-            <span
-              v-if="String(store.public_id || store.id) === activeStoreId"
-              class="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary"
-            >
-              Active
-            </span>
-          </div>
-          <p v-if="store.description" class="mt-3 text-sm text-muted-foreground">{{ store.description }}</p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent"
-              @click="makeDefault(String(store.public_id || store.id))"
-            >
-              Set Active / Default
-            </button>
-            <Link
-              href="/dashboard/stores/setup"
-              class="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent"
-              @click="setActiveStoreId(String(store.public_id || store.id))"
-            >
-              Configure Setup
-            </Link>
-          </div>
+      <div class="rounded-xl border border-border bg-card overflow-hidden">
+        <div class="border-b border-border px-6 py-4">
+          <h2 class="text-base font-semibold">Your Stores</h2>
+        </div>
+        <div v-if="stores.length === 0" class="p-6 text-sm text-muted-foreground">No stores yet.</div>
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-border text-xs uppercase text-muted-foreground">
+              <tr>
+                <th class="px-6 py-3">Name</th>
+                <th class="px-6 py-3">ID</th>
+                <th class="px-6 py-3">Description</th>
+                <th class="px-6 py-3">Status</th>
+                <th class="px-6 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr v-for="store in stores" :key="store.public_id || store.id">
+                <td class="px-6 py-3 font-medium">{{ store.name }}</td>
+                <td class="px-6 py-3 font-mono text-xs text-muted-foreground">{{ store.public_id || store.id }}</td>
+                <td class="px-6 py-3 text-xs text-muted-foreground">{{ store.description || "—" }}</td>
+                <td class="px-6 py-3">
+                  <span
+                    v-if="String(store.public_id || store.id) === activeStoreId"
+                    class="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary"
+                  >
+                    Active
+                  </span>
+                  <span v-else class="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+                    {{ store.status || "inactive" }}
+                  </span>
+                </td>
+                <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
+                  <button
+                    v-if="String(store.public_id || store.id) !== activeStoreId"
+                    type="button"
+                    class="rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-accent"
+                    @click="makeDefault(String(store.public_id || store.id))"
+                  >
+                    Set Active
+                  </button>
+                  <Link
+                    href="/dashboard/stores/setup"
+                    class="inline-block rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-accent"
+                    @click="setActiveStoreId(String(store.public_id || store.id))"
+                  >
+                    Setup
+                  </Link>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
