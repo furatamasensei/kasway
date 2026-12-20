@@ -3,10 +3,11 @@ use laravel::container::singleton;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::models::{AccessToken, User};
+use crate::models::{AccessToken, ApiKey, User};
 use crate::support::canonical;
 
-/// Signs merchants in with a bearer token. Only the token's hash is stored.
+/// Signs merchants in with a bearer token (`kwt_*`) or an API key (`ksw_*`).
+/// Only the credential's SHA-256 hash is stored.
 #[singleton]
 pub struct ApiTokens;
 
@@ -14,12 +15,55 @@ impl RequestGuard for ApiTokens {
     type User = User;
 
     async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
-        let Some(token) = request.bearer_token() else {
-            return Ok(None);
+        let header_key = request
+            .header("x-api-key")
+            .or_else(|| request.header("x-kasway-api-key"))
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
+
+        let bearer = request
+            .bearer_token()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
+
+        let (secret, is_api_key) = match (bearer, header_key) {
+            (Some(token), _) => {
+                let is_key = token.starts_with("ksw_");
+                (token, is_key)
+            }
+            (None, Some(key)) => (key, true),
+            (None, None) => return Ok(None),
         };
 
+        let recently = laravel::now().minus(1.minutes()).timestamp();
+
+        if is_api_key {
+            let api_key = ApiKey::query()
+                .filter(ApiKey::key_hash.eq(canonical::sha256(&secret)))
+                .with(ApiKey::user)
+                .first()
+                .await?;
+
+            let Some(mut api_key) =
+                api_key.filter(|key| key.revoked_at.is_none() && !key.expires_at.is_some_and(|at| at.is_past()))
+            else {
+                return Ok(None);
+            };
+
+            if api_key.last_used_at.is_none_or(|at| at < recently) {
+                update!(api_key {
+                    last_used_at: laravel::now()
+                })
+                .await?;
+            }
+
+            return Ok(Some(User::clone(&api_key.user)));
+        }
+
         let token = AccessToken::query()
-            .filter(AccessToken::token_hash.eq(canonical::sha256(token)))
+            .filter(AccessToken::token_hash.eq(canonical::sha256(&secret)))
             .with(AccessToken::user)
             .first()
             .await?;
@@ -27,8 +71,6 @@ impl RequestGuard for ApiTokens {
         let Some(mut token) = token.filter(|token| !token.expires_at.is_some_and(|at| at.is_past())) else {
             return Ok(None);
         };
-
-        let recently = laravel::now().minus(1.minutes()).timestamp();
 
         if token.last_used_at.is_none_or(|at| at < recently) {
             update!(token {
