@@ -558,9 +558,11 @@ function generateRust(data) {
     const tName = toPascal(name);
     const t = schemaType(raw);
     if (t.kind === "enum") {
-      lines.push("#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]");
+      lines.push("#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]");
       lines.push(`pub enum ${tName} {`);
-      for (const v of t.values) {
+      for (let i = 0; i < t.values.length; i++) {
+        const v = t.values[i];
+        if (i === 0) lines.push("    #[default]");
         lines.push(`    #[serde(rename = ${JSON.stringify(v)})]`);
         lines.push(`    ${toPascal(v)},`);
       }
