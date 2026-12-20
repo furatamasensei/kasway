@@ -11,6 +11,7 @@ import {
   generatePkcePair,
   verifyWebhookSignature,
 } from "../src/index.ts";
+import type { OauthTokenResponse } from "../src/index.ts";
 
 describe("KaswayClient", () => {
   it("normalizes trailing slashes, omits empty query params, and encodes path segments", async () => {
@@ -201,7 +202,7 @@ describe("OAuth PKCE helpers", () => {
       },
     });
 
-    const res = await client.oauth.postOauthToken({
+    const res = await client.oauth.postOauthToken<OauthTokenResponse>({
       grant_type: "authorization_code",
       code: "kwc_1",
       client_id: "kwo_1",
