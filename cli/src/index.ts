@@ -2,6 +2,7 @@
 import { handleLogin, handleLogout } from "./auth.js";
 import { apiRequest, CliError, requireStore } from "./client.js";
 import { configPath, loadConfig, saveConfig } from "./config.js";
+import { formatOutput } from "./format.js";
 
 interface ParsedArgs {
   positionals: string[];
@@ -110,12 +111,12 @@ Reference & Raw API:
   request <METHOD> <PATH> [--data JSON]
 
 Global options:
-  --json       Output compact JSON (default output is formatted JSON)
+  --json       Output raw JSON (default is formatted human-readable output)
   --store ID   Override active store public_id
   --help, -h   Show this help message`);
 }
 
-async function run(): Promise<any> {
+async function run(): Promise<{ cmd: string; sub?: string; result: any } | null> {
   const { positionals, flags } = parseArgs(process.argv.slice(2));
   if (flags.help || positionals.length === 0) {
     printHelp();
@@ -123,51 +124,54 @@ async function run(): Promise<any> {
   }
 
   const [cmd, sub, arg1, arg2] = positionals;
+  const wrap = (result: any) => ({ cmd, sub, result });
   const storeFlag = flagString(flags, "store");
 
   switch (cmd) {
     case "login":
-      return handleLogin(flags);
+      return wrap(await handleLogin(flags));
     case "logout":
-      return handleLogout();
+      return wrap(await handleLogout());
     case "whoami":
-      return apiRequest("/user");
+      return wrap(await apiRequest("/user"));
     case "config": {
       const cfg = loadConfig();
-      return {
+      return wrap({
         configFile: configPath(),
         baseUrl: cfg.baseUrl,
         activeStore: cfg.activeStore ?? null,
         authenticated: Boolean(cfg.token),
-      };
+      });
     }
 
     case "countries":
-      return apiRequest("/countries");
+      return wrap(await apiRequest("/countries"));
     case "currencies":
-      return apiRequest("/currencies");
+      return wrap(await apiRequest("/currencies"));
     case "networks":
-      return apiRequest("/networks", { skipAuth: true });
+      return wrap(await apiRequest("/networks", { skipAuth: true }));
     case "price":
-      return apiRequest("/price", { skipAuth: true });
+      return wrap(await apiRequest("/price", { skipAuth: true }));
 
     case "settings": {
-      if (sub === "get" || !sub) return apiRequest("/confirmation-policy");
+      if (sub === "get" || !sub) return wrap(await apiRequest("/confirmation-policy"));
       if (sub === "set") {
         const confirmations = Number(flagString(flags, "confirmations"));
         if (!Number.isFinite(confirmations)) {
           throw new CliError("Provide --confirmations <number> (10–100000).");
         }
-        return apiRequest("/confirmation-policy", {
-          method: "PUT",
-          body: { default_confirmations: confirmations, overrides: [] },
-        });
+        return wrap(
+          await apiRequest("/confirmation-policy", {
+            method: "PUT",
+            body: { default_confirmations: confirmations, overrides: [] },
+          }),
+        );
       }
       break;
     }
 
     case "stores": {
-      if (sub === "list" || !sub) return apiRequest("/stores");
+      if (sub === "list" || !sub) return wrap(await apiRequest("/stores"));
       if (sub === "create") {
         const name = flagString(flags, "name");
         if (!name) throw new CliError("Provide --name <store_name>.");
@@ -179,31 +183,33 @@ async function run(): Promise<any> {
           const cfg = loadConfig();
           saveConfig({ ...cfg, activeStore: created.public_id });
         }
-        return created;
+        return wrap(created);
       }
       if (sub === "get") {
-        return apiRequest(`/stores/${requireStore(arg1 || storeFlag)}`);
+        return wrap(await apiRequest(`/stores/${requireStore(arg1 || storeFlag)}`));
       }
       if (sub === "use") {
         if (!arg1) throw new CliError("Provide store public_id: `kasway stores use <STORE_ID>`.");
         await apiRequest(`/stores/${arg1}`);
         const cfg = loadConfig();
         saveConfig({ ...cfg, activeStore: arg1 });
-        return { ok: true, activeStore: arg1 };
+        return wrap({ ok: true, activeStore: arg1 });
       }
       if (sub === "setup") {
         const store = requireStore(storeFlag);
-        if (arg1 === "get" || !arg1) return apiRequest(`/stores/${store}/setup`);
+        if (arg1 === "get" || !arg1) return wrap(await apiRequest(`/stores/${store}/setup`));
         if (arg1 === "set") {
-          return apiRequest(`/stores/${store}/setup`, {
-            method: "PUT",
-            body: parseJsonFlag(flags.data, "data"),
-          });
+          return wrap(
+            await apiRequest(`/stores/${store}/setup`, {
+              method: "PUT",
+              body: parseJsonFlag(flags.data, "data"),
+            }),
+          );
         }
       }
       if (sub === "regional") {
         const store = requireStore(storeFlag);
-        if (arg1 === "get" || !arg1) return apiRequest(`/stores/${store}/regional-pricing`);
+        if (arg1 === "get" || !arg1) return wrap(await apiRequest(`/stores/${store}/regional-pricing`));
         if (arg1 === "set") {
           const policy = flagString(flags, "policy") || "fail_closed";
           const countriesRaw = flagString(flags, "countries") || "";
@@ -211,10 +217,12 @@ async function run(): Promise<any> {
             .split(",")
             .map((c) => c.trim().toUpperCase())
             .filter(Boolean);
-          return apiRequest(`/stores/${store}/regional-pricing`, {
-            method: "PUT",
-            body: { fallback_policy: policy, sellable_countries },
-          });
+          return wrap(
+            await apiRequest(`/stores/${store}/regional-pricing`, {
+              method: "PUT",
+              body: { fallback_policy: policy, sellable_countries },
+            }),
+          );
         }
       }
       break;
@@ -223,12 +231,14 @@ async function run(): Promise<any> {
     case "invoices": {
       const store = requireStore(storeFlag);
       if (sub === "list" || !sub) {
-        return apiRequest(`/stores/${store}/invoices`, {
-          query: {
-            status: flagString(flags, "status"),
-            per_page: flagString(flags, "per-page"),
-          },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/invoices`, {
+            query: {
+              status: flagString(flags, "status"),
+              per_page: flagString(flags, "per-page"),
+            },
+          }),
+        );
       }
       if (sub === "create") {
         const name = flagString(flags, "name");
@@ -237,65 +247,73 @@ async function run(): Promise<any> {
         if (!name || !Number.isFinite(amount)) {
           throw new CliError("Provide --name <item> --amount <sompi>.");
         }
-        return apiRequest(`/stores/${store}/invoices`, {
-          method: "POST",
-          body: {
-            external_id: flagString(flags, "external-id"),
-            items: [{ name, quantity: qty, unit_amount: amount }],
-          },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/invoices`, {
+            method: "POST",
+            body: {
+              external_id: flagString(flags, "external-id"),
+              items: [{ name, quantity: qty, unit_amount: amount }],
+            },
+          }),
+        );
       }
-      if (sub === "get" && arg1) return apiRequest(`/stores/${store}/invoices/${arg1}`);
+      if (sub === "get" && arg1) return wrap(await apiRequest(`/stores/${store}/invoices/${arg1}`));
       if (sub === "cancel" && arg1) {
-        return apiRequest(`/stores/${store}/invoices/${arg1}`, { method: "DELETE" });
+        return wrap(await apiRequest(`/stores/${store}/invoices/${arg1}`, { method: "DELETE" }));
       }
       break;
     }
 
     case "links": {
       const store = requireStore(storeFlag);
-      if (sub === "list" || !sub) return apiRequest(`/stores/${store}/payment-links`);
+      if (sub === "list" || !sub) return wrap(await apiRequest(`/stores/${store}/payment-links`));
       if (sub === "create") {
         const title = flagString(flags, "title");
         const amount = Number(flagString(flags, "amount"));
         if (!title || !Number.isFinite(amount)) {
           throw new CliError("Provide --title <title> --amount <sompi>.");
         }
-        return apiRequest(`/stores/${store}/payment-links`, {
-          method: "POST",
-          body: {
-            title,
-            amount,
-            country_code: flagString(flags, "country")?.toUpperCase(),
-          },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/payment-links`, {
+            method: "POST",
+            body: {
+              title,
+              amount,
+              country_code: flagString(flags, "country")?.toUpperCase(),
+            },
+          }),
+        );
       }
       if ((sub === "enable" || sub === "disable") && arg1) {
-        return apiRequest(`/stores/${store}/payment-links/${arg1}`, {
-          method: "PUT",
-          body: { status: sub === "enable" ? "active" : "disabled" },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/payment-links/${arg1}`, {
+            method: "PUT",
+            body: { status: sub === "enable" ? "active" : "disabled" },
+          }),
+        );
       }
       break;
     }
 
     case "subscriptions": {
       const store = requireStore(storeFlag);
-      if (sub === "plans") return apiRequest(`/stores/${store}/subscription-plans`);
-      if (sub === "customers") return apiRequest(`/stores/${store}/subscription-customers`);
-      if (sub === "list" || !sub) return apiRequest(`/stores/${store}/subscriptions`);
+      if (sub === "plans") return wrap(await apiRequest(`/stores/${store}/subscription-plans`));
+      if (sub === "customers") return wrap(await apiRequest(`/stores/${store}/subscription-customers`));
+      if (sub === "list" || !sub) return wrap(await apiRequest(`/stores/${store}/subscriptions`));
       if ((sub === "pause" || sub === "resume" || sub === "cancel") && arg1) {
         const status = sub === "resume" ? "active" : sub === "pause" ? "paused" : "cancelled";
-        return apiRequest(`/stores/${store}/subscriptions/${arg1}`, {
-          method: "PUT",
-          body: { status },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/subscriptions/${arg1}`, {
+            method: "PUT",
+            body: { status },
+          }),
+        );
       }
       break;
     }
 
     case "api-keys": {
-      if (sub === "list" || !sub) return apiRequest("/api-keys");
+      if (sub === "list" || !sub) return wrap(await apiRequest("/api-keys"));
       if (sub === "create") {
         const name = flagString(flags, "name");
         const scopesRaw = flagString(flags, "scopes") || "";
@@ -306,22 +324,22 @@ async function run(): Promise<any> {
         if (!name || scopes.length === 0) {
           throw new CliError("Provide --name <name> --scopes <scope1,scope2>.");
         }
-        return apiRequest("/api-keys", { method: "POST", body: { name, scopes } });
+        return wrap(await apiRequest("/api-keys", { method: "POST", body: { name, scopes } }));
       }
       if (sub === "rotate" && arg1) {
-        return apiRequest(`/api-keys/${arg1}/rotation`, { method: "POST" });
+        return wrap(await apiRequest(`/api-keys/${arg1}/rotation`, { method: "POST" }));
       }
       if (sub === "revoke" && arg1) {
-        return apiRequest(`/api-keys/${arg1}`, { method: "DELETE" });
+        return wrap(await apiRequest(`/api-keys/${arg1}`, { method: "DELETE" }));
       }
       break;
     }
 
     case "webhooks": {
       const store = requireStore(storeFlag);
-      if (sub === "list" || !sub) return apiRequest(`/stores/${store}/webhook-endpoints`);
-      if (sub === "events") return apiRequest(`/stores/${store}/webhook-events`);
-      if (sub === "deliveries") return apiRequest(`/stores/${store}/webhook-deliveries`);
+      if (sub === "list" || !sub) return wrap(await apiRequest(`/stores/${store}/webhook-endpoints`));
+      if (sub === "events") return wrap(await apiRequest(`/stores/${store}/webhook-events`));
+      if (sub === "deliveries") return wrap(await apiRequest(`/stores/${store}/webhook-deliveries`));
       if (sub === "create") {
         const url = flagString(flags, "url");
         const eventsRaw = flagString(flags, "events") || "";
@@ -332,19 +350,27 @@ async function run(): Promise<any> {
         if (!url || events.length === 0) {
           throw new CliError("Provide --url <https_url> --events <ev1,ev2>.");
         }
-        return apiRequest(`/stores/${store}/webhook-endpoints`, {
-          method: "POST",
-          body: { url, events },
-        });
+        return wrap(
+          await apiRequest(`/stores/${store}/webhook-endpoints`, {
+            method: "POST",
+            body: { url, events },
+          }),
+        );
       }
       if (sub === "rotate-secret" && arg1) {
-        return apiRequest(`/stores/${store}/webhook-endpoints/${arg1}/secret`, { method: "POST" });
+        return wrap(
+          await apiRequest(`/stores/${store}/webhook-endpoints/${arg1}/secret`, { method: "POST" }),
+        );
       }
       if (sub === "test" && arg1) {
-        return apiRequest(`/stores/${store}/webhook-endpoints/${arg1}/test-events`, { method: "POST" });
+        return wrap(
+          await apiRequest(`/stores/${store}/webhook-endpoints/${arg1}/test-events`, { method: "POST" }),
+        );
       }
       if (sub === "replay" && arg1) {
-        return apiRequest(`/stores/${store}/webhook-deliveries/${arg1}/replays`, { method: "POST" });
+        return wrap(
+          await apiRequest(`/stores/${store}/webhook-deliveries/${arg1}/replays`, { method: "POST" }),
+        );
       }
       break;
     }
@@ -354,26 +380,32 @@ async function run(): Promise<any> {
         throw new CliError("Usage: kasway request <METHOD> <PATH> [--data JSON]");
       }
       const body = flags.data !== undefined ? parseJsonFlag(flags.data, "data") : undefined;
-      return apiRequest(arg1, { method: sub.toUpperCase(), body });
+      return wrap(await apiRequest(arg1, { method: sub.toUpperCase(), body }));
     }
   }
 
   throw new CliError(`Unknown command: ${positionals.join(" ")}. Run \`kasway --help\`.`);
 }
 
+const wantsJson = process.argv.includes("--json");
+
 run()
-  .then((result) => {
-    if (result === null) return;
-    if (result === undefined) {
-      console.log(JSON.stringify({ ok: true }));
+  .then((payload) => {
+    if (payload === null) return;
+    if (wantsJson) {
+      console.log(JSON.stringify(payload.result ?? { ok: true }, null, 2));
       return;
     }
-    const compact = process.argv.includes("--json");
-    console.log(JSON.stringify(result, null, compact ? 0 : 2));
+    const formatted = formatOutput(payload.cmd, payload.sub, payload.result);
+    if (formatted) console.log(formatted);
   })
   .catch((err) => {
     const message = err instanceof Error ? err.message : String(err);
     const status = err instanceof CliError ? err.status : undefined;
-    console.error(JSON.stringify({ error: message, ...(status ? { status } : {}) }));
+    if (wantsJson) {
+      console.error(JSON.stringify({ error: message, ...(status ? { status } : {}) }));
+    } else {
+      console.error(`Error${status ? ` (${status})` : ""}: ${message}`);
+    }
     process.exit(1);
   });
