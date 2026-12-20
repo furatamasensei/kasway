@@ -6,6 +6,7 @@ const props = defineProps<{
 }>();
 
 const colorMode = useColorMode();
+const { locale } = useI18n();
 const svg = ref("");
 const error = ref<string | null>(null);
 const isOpen = ref(false);
@@ -23,6 +24,46 @@ let panStartTop = 0;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
+
+const LABELS: Record<
+  string,
+  {
+    expand: string;
+    expandTitle: string;
+    diagram: string;
+    zoomOut: string;
+    resetZoom: string;
+    zoomIn: string;
+    close: string;
+    error: string;
+    loading: string;
+  }
+> = {
+  en: {
+    expand: "Click to expand",
+    expandTitle: "Click to view larger diagram",
+    diagram: "Diagram",
+    zoomOut: "Zoom out",
+    resetZoom: "Reset zoom",
+    zoomIn: "Zoom in",
+    close: "Close",
+    error: "Unable to render diagram.",
+    loading: "Rendering diagram...",
+  },
+  id: {
+    expand: "Klik untuk perbesar",
+    expandTitle: "Klik untuk melihat diagram lebih besar",
+    diagram: "Diagram",
+    zoomOut: "Perkecil",
+    resetZoom: "Reset zoom",
+    zoomIn: "Perbesar",
+    close: "Tutup",
+    error: "Gagal merender diagram.",
+    loading: "Merender diagram...",
+  },
+};
+
+const t = computed(() => LABELS[locale.value] ?? LABELS.en);
 
 const isDark = computed(() => colorMode.value === "dark");
 
@@ -176,23 +217,23 @@ watch(
         v-if="svg"
         type="button"
         class="mermaid-diagram group relative block w-full cursor-zoom-in border-0 bg-transparent p-0 text-start focus:outline-none"
-        title="Click to view larger diagram"
-        aria-label="Click to view larger diagram"
+        :title="t.expandTitle"
+        :aria-label="t.expandTitle"
         @click="openLightbox"
       >
         <span
           aria-hidden="true"
           class="pointer-events-none absolute right-2 top-2 rounded-md border border-default bg-default/90 px-2 py-1 text-xs text-muted opacity-75 transition group-hover:opacity-100"
         >
-          Click to expand
+          {{ t.expand }}
         </span>
         <span class="flex justify-center" v-html="svg" />
       </button>
       <div v-else-if="error" class="space-y-2">
-        <p class="text-sm font-medium text-error">Unable to render diagram.</p>
+        <p class="text-sm font-medium text-error">{{ t.error }}</p>
         <pre class="overflow-x-auto rounded bg-muted p-3 text-xs"><code>{{ code }}</code></pre>
       </div>
-      <div v-else class="text-sm text-muted">Rendering diagram...</div>
+      <div v-else class="text-sm text-muted">{{ t.loading }}</div>
 
       <Teleport to="body">
         <div
@@ -200,18 +241,18 @@ watch(
           class="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Expanded diagram"
+          :aria-label="t.diagram"
           @click.self="closeLightbox"
         >
           <div class="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-default bg-default shadow-2xl">
             <div class="flex items-center justify-between border-b border-default px-4 py-3">
-              <span class="text-sm font-semibold">Diagram</span>
+              <span class="text-sm font-semibold">{{ t.diagram }}</span>
               <div class="flex items-center gap-1.5">
                 <button
                   type="button"
                   class="rounded border border-default px-2.5 py-1 text-xs hover:bg-elevated disabled:opacity-40"
                   :disabled="zoom <= ZOOM_MIN"
-                  aria-label="Zoom out"
+                  :aria-label="t.zoomOut"
                   @click="zoomOut"
                 >
                   −
@@ -219,7 +260,7 @@ watch(
                 <button
                   type="button"
                   class="min-w-[3.5rem] rounded border border-default px-2 py-1 text-xs tabular-nums hover:bg-elevated"
-                  aria-label="Reset zoom"
+                  :aria-label="t.resetZoom"
                   @click="resetZoom"
                 >
                   {{ Math.round(zoom * 100) }}%
@@ -228,7 +269,7 @@ watch(
                   type="button"
                   class="rounded border border-default px-2.5 py-1 text-xs hover:bg-elevated disabled:opacity-40"
                   :disabled="zoom >= ZOOM_MAX"
-                  aria-label="Zoom in"
+                  :aria-label="t.zoomIn"
                   @click="zoomIn"
                 >
                   +
@@ -236,10 +277,10 @@ watch(
                 <button
                   type="button"
                   class="ml-2 rounded border border-default px-2.5 py-1 text-xs hover:bg-elevated"
-                  aria-label="Close diagram"
+                  :aria-label="t.close"
                   @click="closeLightbox"
                 >
-                  Close
+                  {{ t.close }}
                 </button>
               </div>
             </div>

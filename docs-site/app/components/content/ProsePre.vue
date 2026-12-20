@@ -22,6 +22,16 @@ const props = withDefaults(
 );
 
 const copied = ref(false);
+const { locale } = useI18n();
+const copyLabel = computed(() =>
+  locale.value === "id"
+    ? copied.value
+      ? "Tersalin"
+      : "Salin"
+    : copied.value
+      ? "Copied"
+      : "Copy",
+);
 let resetTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function copy() {
@@ -78,20 +88,20 @@ const showHeader = computed(() => Boolean(props.filename || langLabel.value));
       <button
         type="button"
         class="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs text-muted transition hover:bg-default hover:text-highlighted"
-        :aria-label="copied ? 'Copied' : 'Copy code'"
+        :aria-label="copyLabel"
         @click="copy"
       >
-        {{ copied ? "Copied" : "Copy" }}
+        {{ copyLabel }}
       </button>
     </div>
     <button
       v-else
       type="button"
       class="absolute right-2 top-2 z-10 rounded border border-default bg-default/90 px-2 py-1 text-xs text-muted opacity-0 transition hover:text-highlighted group-hover:opacity-100"
-      :aria-label="copied ? 'Copied' : 'Copy code'"
+      :aria-label="copyLabel"
       @click="copy"
     >
-      {{ copied ? "Copied" : "Copy" }}
+      {{ copyLabel }}
     </button>
     <pre :class="props.class" class="!m-0 overflow-x-auto !bg-transparent p-4 text-sm leading-relaxed"><slot /></pre>
   </div>
