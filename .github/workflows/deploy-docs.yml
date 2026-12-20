@@ -1,0 +1,83 @@
+name: Deploy Docs
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "content/**"
+            - "docs-site/**"
+            - ".github/workflows/deploy-docs.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: deploy-docs
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        name: Build & Deploy Docus Docs
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 12
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: docs-site/pnpm-lock.yaml
+
+            - name: Install dependencies
+              working-directory: docs-site
+              run: pnpm install --frozen-lockfile
+
+            - name: Generate static Docus site
+              working-directory: docs-site
+              env:
+                  NODE_OPTIONS: --max-old-space-size=4096
+              run: pnpm generate
+
+            - name: Pack static output
+              run: tar -czf /tmp/docs-dist.tar.gz -C docs-site/.output/public .
+
+            - name: Configure SSH
+              env:
+                  VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+                  VM_HOST: ${{ secrets.VM_HOST }}
+              run: |
+                  mkdir -p ~/.ssh
+                  printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
+                  chmod 600 ~/.ssh/deploy_key
+                  ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+            - name: Upload & activate on VM
+              env:
+                  VM_HOST: ${{ secrets.VM_HOST }}
+                  VM_USER: ${{ secrets.VM_USER }}
+              run: |
+                  scp -i ~/.ssh/deploy_key /tmp/docs-dist.tar.gz "$VM_USER@$VM_HOST:/tmp/docs-dist.tar.gz"
+                  ssh -i ~/.ssh/deploy_key "$VM_USER@$VM_HOST" '
+                    set -euo pipefail
+                    sudo rm -rf /var/www/docs.kasway.xyz.new
+                    sudo mkdir -p /var/www/docs.kasway.xyz.new
+                    sudo tar -xzf /tmp/docs-dist.tar.gz -C /var/www/docs.kasway.xyz.new
+                    sudo rm -f /tmp/docs-dist.tar.gz
+                    sudo rm -rf /var/www/docs.kasway.xyz.old
+                    if [ -d /var/www/docs.kasway.xyz ]; then
+                      sudo mv /var/www/docs.kasway.xyz /var/www/docs.kasway.xyz.old
+                    fi
+                    sudo mv /var/www/docs.kasway.xyz.new /var/www/docs.kasway.xyz
+                    sudo rm -rf /var/www/docs.kasway.xyz.old
+                  '
+
+            - name: Smoke check
+              run: |
+                  curl -fsS -o /dev/null -L https://docs.kasway.xyz/
+                  curl -fsS -o /dev/null https://docs.kasway.xyz/en/getting-started/introduction
+                  curl -fsS -o /dev/null https://docs.kasway.xyz/id/getting-started/introduction

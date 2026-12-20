@@ -1,0 +1,20 @@
+{
+  "name": "kasway-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-content.mjs",
+    "dev": "node scripts/sync-content.mjs && nuxt dev --port 3001",
+    "build": "node scripts/sync-content.mjs && nuxt build",
+    "generate": "node scripts/sync-content.mjs && nuxt generate",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "@nuxtjs/i18n": "^10.4.0",
+    "better-sqlite3": "^12.11.1",
+    "country-flag-emoji-polyfill": "^0.1.10",
+    "docus": "^5.15.1",
+    "mermaid": "^13.0.0",
+    "nuxt": "^4.1.2"
+  }
+}
