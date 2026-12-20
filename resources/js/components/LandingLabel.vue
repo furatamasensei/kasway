@@ -5,7 +5,7 @@ withDefaults(defineProps<{ tone?: "muted" | "primary" }>(), { tone: "muted" });
 <template>
   <div
     class="text-sm uppercase tracking-widest"
-    :class="tone === 'primary' ? 'text-primary' : 'opacity-50'"
+    :class="tone === 'primary' ? 'text-primary' : 'text-muted-foreground'"
   >
     <slot />
   </div>

@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
               :href="link.href"
               :data-active="currentPath === link.href"
               class="nav-link capitalize text-center"
-              :class="currentPath === link.href ? 'text-primary opacity-100' : 'opacity-50'"
+              :class="currentPath === link.href ? 'text-primary opacity-100' : 'text-foreground/65 hover:text-foreground'"
             >
               {{ link.label }}
             </Link>
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
               :href="link.href"
               :data-active="currentPath === link.href"
               class="nav-link capitalize text-center"
-              :class="currentPath === link.href ? 'text-primary opacity-100' : 'opacity-50'"
+              :class="currentPath === link.href ? 'text-primary opacity-100' : 'text-foreground/65 hover:text-foreground'"
             >
               {{ link.label }}
             </Link>
@@ -266,7 +266,7 @@ onBeforeUnmount(() => {
           <Link href="/" class="flex items-center gap-2">
             <IconKasway class="size-9" />
           </Link>
-          <p class="text-sm opacity-30 max-w-xs leading-relaxed">
+          <p class="text-sm text-muted-foreground max-w-xs leading-relaxed">
             Payment infrastructure for the programmable money. Non-custodial, instant, and built on Kaspa.
           </p>
         </div>
@@ -280,14 +280,14 @@ onBeforeUnmount(() => {
             <a
               v-if="'external' in link && link.external"
               :href="link.href"
-              class="text-sm opacity-50 hover:opacity-100 transition-opacity"
+              class="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {{ link.label }}
             </a>
             <Link
               v-else
               :href="link.href"
-              class="text-sm opacity-50 hover:opacity-100 transition-opacity"
+              class="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {{ link.label }}
             </Link>
@@ -295,10 +295,10 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="border-t px-6 md:px-12 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="text-sm opacity-30">&copy; {{ year }} Kasway. All rights reserved.</div>
-        <div class="flex items-center gap-6 text-sm opacity-30">
-          <Link href="/terms" class="hover:opacity-100 transition-opacity">Terms</Link>
-          <Link href="/privacy" class="hover:opacity-100 transition-opacity">Privacy</Link>
+        <div class="text-sm text-muted-foreground">&copy; {{ year }} Kasway. All rights reserved.</div>
+        <div class="flex items-center gap-6 text-sm text-muted-foreground">
+          <Link href="/terms" class="hover:text-foreground transition-colors">Terms</Link>
+          <Link href="/privacy" class="hover:text-foreground transition-colors">Privacy</Link>
         </div>
       </div>
     </LandingSection>

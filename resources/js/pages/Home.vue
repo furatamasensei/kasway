@@ -143,7 +143,7 @@ function onMetalMove(e: MouseEvent) {
       <div class="pt-28 md:pt-40">
         <p class="text-2xl md:text-4xl leading-snug">
           Ready made solution for everyday use.<br />
-          <span class="opacity-30">
+          <span class="text-muted-foreground">
             Designed to scale with your business, providing the tools and support you need to succeed in the digital,
             provable economy.
           </span>
@@ -154,8 +154,8 @@ function onMetalMove(e: MouseEvent) {
         <div class="col-span-1 md:col-span-8 min-h-[300px] md:h-[420px] bg-input/30 border border-border/40 p-8 flex flex-col justify-between">
           <LandingLabel tone="primary">Checkout</LandingLabel>
           <div>
-            <h3 class="text-2xl md:text-3xl font-medium">Signed, single-use KPR-1 intents</h3>
-            <p class="mt-2 max-w-lg text-sm opacity-50">
+            <h3 class="text-2xl md:text-3xl font-medium text-foreground">Signed, single-use KPR-1 intents</h3>
+            <p class="mt-2 max-w-lg text-sm text-muted-foreground">
               Every invoice compiles to a canonical covenant script verified locally by the customer's wallet before funds move.
             </p>
           </div>
@@ -163,8 +163,8 @@ function onMetalMove(e: MouseEvent) {
         <div class="col-span-1 md:col-span-4 min-h-[300px] md:h-[420px] bg-input/30 border border-border/40 p-8 flex flex-col justify-between">
           <LandingLabel>Webhooks</LandingLabel>
           <div>
-            <h3 class="text-2xl font-medium">HMAC-SHA256 signed events</h3>
-            <p class="mt-2 text-sm opacity-50">Inspect deliveries and replay missed notifications safely.</p>
+            <h3 class="text-2xl font-medium text-foreground">HMAC-SHA256 signed events</h3>
+            <p class="mt-2 text-sm text-muted-foreground">Inspect deliveries and replay missed notifications safely.</p>
           </div>
         </div>
         <div
@@ -209,17 +209,17 @@ function onMetalMove(e: MouseEvent) {
           class="metal-lines border-y grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-4 py-12 md:py-20 mt-12 md:mt-20"
           @mousemove="onMetalMove"
         >
-          <div class="text-center px-4 md:px-16 opacity-50 hover:opacity-100 transition-opacity duration-300">
-            <div class="text-4xl md:text-5xl">2%</div>
-            <div class="text-base mt-3">Transparent flat fee per settled invoice, no hidden custodial markup</div>
+          <div class="text-center px-4 md:px-16 text-foreground/75 hover:text-foreground transition-colors duration-300">
+            <div class="text-4xl md:text-5xl text-foreground">2%</div>
+            <div class="text-base mt-3 text-muted-foreground">Transparent flat fee per settled invoice, no hidden custodial markup</div>
           </div>
-          <div class="text-center px-4 md:px-16 opacity-50 hover:opacity-100 transition-opacity duration-300">
-            <div class="text-4xl md:text-5xl">1s</div>
-            <div class="text-base mt-3">Lightning speed, instant finality</div>
+          <div class="text-center px-4 md:px-16 text-foreground/75 hover:text-foreground transition-colors duration-300">
+            <div class="text-4xl md:text-5xl text-foreground">1s</div>
+            <div class="text-base mt-3 text-muted-foreground">Lightning speed, instant finality</div>
           </div>
-          <div class="text-center px-4 md:px-16 opacity-50 hover:opacity-100 transition-opacity duration-300">
-            <div class="text-4xl md:text-5xl">0</div>
-            <div class="text-base mt-3">Custody, we never hold your money</div>
+          <div class="text-center px-4 md:px-16 text-foreground/75 hover:text-foreground transition-colors duration-300">
+            <div class="text-4xl md:text-5xl text-foreground">0</div>
+            <div class="text-base mt-3 text-muted-foreground">Custody, we never hold your money</div>
           </div>
         </div>
       </div>
@@ -231,7 +231,7 @@ function onMetalMove(e: MouseEvent) {
         <LandingLabel tone="primary" class="mb-6">The developer layer</LandingLabel>
         <p class="text-2xl md:text-4xl leading-snug">
           Everything on the rail is an API.<br />
-          <span class="opacity-30">
+          <span class="text-muted-foreground">
             Invoices, payment links, subscriptions, and signed webhooks — the same rail the dashboard
             runs on, exposed as a clean REST API with scoped keys and verified settlement.
           </span>
@@ -246,8 +246,8 @@ function onMetalMove(e: MouseEvent) {
             class="group p-5 md:p-8 flex flex-col gap-3 min-h-[240px] border-r border-b hover:bg-input/30 transition-colors"
           >
             <component :is="feature.icon" class="size-6 text-primary" />
-            <div class="text-xl">{{ feature.title }}</div>
-            <p class="opacity-50 text-sm leading-relaxed">{{ feature.description }}</p>
+            <div class="text-xl text-foreground">{{ feature.title }}</div>
+            <p class="text-muted-foreground text-sm leading-relaxed">{{ feature.description }}</p>
           </div>
         </div>
       </div>
