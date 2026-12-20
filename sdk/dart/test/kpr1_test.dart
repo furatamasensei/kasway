@@ -303,4 +303,121 @@ void main() {
       expect(result.reason, 'amount_mismatch');
     });
   });
+
+  group('Live pending_finalize intent & finalization receipt', () {
+    Future<(Map<String, Object?>, String)> signDoc(
+      Map<String, Object?> doc, {
+      String keyId = 'live-test-key',
+    }) async {
+      final algorithm = Ed25519();
+      final keyPair = await algorithm.newKeyPair();
+      final pubKey = await keyPair.extractPublicKey();
+      final signed = Map<String, Object?>.from(doc)..remove('signature');
+      final sig = await algorithm.sign(
+        utf8.encode(canonicalizeJson(signed)),
+        keyPair: keyPair,
+      );
+      signed['signature'] = {
+        'alg': 'ed25519',
+        'keyId': keyId,
+        'value': base64Encode(sig.bytes),
+      };
+      return (signed, base64Encode(pubKey.bytes));
+    }
+
+    test('accepts live pending_finalize intent without scriptHash', () async {
+      final liveDoc = Map<String, Object?>.from(validIntent)
+        ..['template'] = {
+          'id': 'split_settlement',
+          'version': 'v1',
+          'kind': 'refund_window_covenant',
+          'status': 'pending_finalize',
+        }
+        ..['expiryTs'] = 1780317000;
+      final (signed, pubKey) = await signDoc(liveDoc);
+
+      expect(isPendingFinalizeIntent(signed), isTrue);
+      expect(isPendingFinalizeIntent(validIntent), isFalse);
+
+      final result = await verifyKpr1Intent(
+        signed,
+        publicKeyPemOrBase64: pubKey,
+        expectedKeyId: 'live-test-key',
+        expectedHash: computeIntentHash(signed),
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+      );
+      expect(result.isValid, isTrue);
+
+      final withObserved = await verifyKpr1Intent(
+        signed,
+        publicKeyPemOrBase64: pubKey,
+        now: DateTime.parse('2026-06-01T11:00:00.000Z'),
+        observedScriptHash: 'a' * 64,
+        observedOutputs: _asOutputList(validIntent['outputs']),
+      );
+      expect(withObserved.isValid, isFalse);
+      expect(withObserved.reason, 'pending_finalize_requires_receipt');
+    });
+
+    test('verifies escrow_v2 and escrow_v3 finalization receipts and fails closed', () async {
+      const refundAddr = 'kaspatest:qcustomerrefund00000000000000000000000000000000';
+      final (v2Receipt, v2PubKey) = await signDoc({
+        'covenantAddress': 'kaspatest:pcovenant000000000000000000000000000000000000',
+        'amountSompi': '100000000',
+        'expiryTs': 1780317000,
+        'covenantState': 'awaiting_funding',
+        'refundAddress': refundAddr,
+        'protocol': {
+          'version': 'escrow_v2',
+          'redeemScript': 'deadbeef',
+        },
+      });
+
+      final okV2 = await verifyFinalizationReceipt(
+        v2Receipt,
+        publicKeyPemOrBase64: v2PubKey,
+        expectedKeyId: 'live-test-key',
+        expectedRefundAddress: refundAddr,
+        expectedAmountSompi: '100000000',
+        expectedExpiryTs: 1780317000,
+      );
+      expect(okV2.isValid, isTrue);
+
+      final wrongRefund = await verifyFinalizationReceipt(
+        v2Receipt,
+        publicKeyPemOrBase64: v2PubKey,
+        expectedRefundAddress: 'kaspatest:qotherwallet0000000000000000000000000000000000',
+      );
+      expect(wrongRefund.isValid, isFalse);
+      expect(wrongRefund.reason, 'refund_address_mismatch');
+
+      final wrongAmount = await verifyFinalizationReceipt(
+        v2Receipt,
+        publicKeyPemOrBase64: v2PubKey,
+        expectedRefundAddress: refundAddr,
+        expectedAmountSompi: '99999999',
+      );
+      expect(wrongAmount.isValid, isFalse);
+      expect(wrongAmount.reason, 'amount_mismatch');
+
+      final (badV3, v3PubKey) = await signDoc({
+        'covenantAddress': 'kaspatest:pcovenant000000000000000000000000000000000000',
+        'amountSompi': '100000000',
+        'expiryTs': 1780317000,
+        'covenantState': 'awaiting_funding',
+        'refundAddress': refundAddr,
+        'protocol': {
+          'version': 'escrow_v3',
+          'redeemScript': 'deadbeef',
+        },
+      });
+      final badV3Result = await verifyFinalizationReceipt(
+        badV3,
+        publicKeyPemOrBase64: v3PubKey,
+        expectedRefundAddress: refundAddr,
+      );
+      expect(badV3Result.isValid, isFalse);
+      expect(badV3Result.reason, 'invalid_protocol_metadata');
+    });
+  });
 }
