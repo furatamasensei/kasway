@@ -231,6 +231,29 @@ export function formatOutput(cmd: string, sub: string | undefined, result: any):
     return lines.join("\n");
   }
 
+  if (cmd === "oauth-clients") {
+    if (sub === "list" || !sub) {
+      const items = listFrom(result) ?? [];
+      return formatTable(
+        ["Client ID", "Name", "Redirect URIs", "Status"],
+        items.map((c) => [
+          c.client_id,
+          c.name,
+          c.redirect_uris,
+          c.revoked_at ? "revoked" : "active",
+        ]),
+      );
+    }
+    if (sub === "revoke") return "OAuth client revoked.";
+    return formatKeyValue([
+      ["Client ID", result.client_id],
+      ["Name", result.name],
+      ["Redirect URIs", result.redirect_uris],
+      ["Status", result.revoked_at ? "revoked" : "active"],
+      ["Created", shortDate(result.created_at)],
+    ]);
+  }
+
   if (cmd === "webhooks") {
     if (sub === "list" || !sub) {
       const items = listFrom(result) ?? [];

@@ -313,7 +313,7 @@ async fn store_scoped_token_is_isolated_and_blocked_from_management_routes(app: 
         .await
         .assert_ok()
         .assert_json_count(1)
-        .assert_json_path("[0].public_id", &store_a.public_id);
+        .assert_json_path("0.public_id", &store_a.public_id);
 
     // Blocked from user-wide management routes.
     app.get("/api/api-keys").token(&scoped).await.assert_status(403);
