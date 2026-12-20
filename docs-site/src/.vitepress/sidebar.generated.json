@@ -1,0 +1,334 @@
+{
+  "/en/": [
+    {
+      "text": "Getting Started",
+      "items": [
+        {
+          "text": "Introduction",
+          "link": "/en/getting-started/introduction"
+        },
+        {
+          "text": "Tutorial",
+          "link": "/en/getting-started/tutorial"
+        },
+        {
+          "text": "Legal and Compliance Disclosure",
+          "link": "/en/getting-started/legal-disclosure"
+        },
+        {
+          "text": "Source Model",
+          "link": "/en/getting-started/source-model"
+        },
+        {
+          "text": "Platform Fee",
+          "link": "/en/getting-started/fee-explanation"
+        }
+      ]
+    },
+    {
+      "text": "Payments",
+      "items": [
+        {
+          "text": "KPR-1",
+          "link": "/en/payments/what-is-kpr1"
+        },
+        {
+          "text": "KPR-1 Payment Flow",
+          "link": "/en/payments/kpr1-payment-flow"
+        },
+        {
+          "text": "Fee Delegation",
+          "link": "/en/payments/fee-delegation"
+        },
+        {
+          "text": "Tax and Split Outputs",
+          "link": "/en/payments/tax-splits"
+        },
+        {
+          "text": "POS Integration",
+          "link": "/en/payments/pos-integration"
+        },
+        {
+          "text": "Wallet Conformance",
+          "link": "/en/payments/wallet-conformance"
+        },
+        {
+          "text": "KPR-1 Explorer APIs",
+          "link": "/en/payments/kpr1-explorer"
+        },
+        {
+          "text": "Recurring Subscriptions",
+          "link": "/en/payments/recurring-subscriptions"
+        },
+        {
+          "text": "Multi-Store Subscriptions",
+          "link": "/en/payments/multi-store-subscriptions"
+        },
+        {
+          "text": "Regional Pricing",
+          "link": "/en/payments/regional-pricing"
+        },
+        {
+          "text": "Idempotency & Retries",
+          "link": "/en/payments/idempotency-rate-limits-retries"
+        },
+        {
+          "text": "Dispute Resolution",
+          "link": "/en/payments/dispute-resolution"
+        },
+        {
+          "text": "TN10 Testing",
+          "link": "/en/payments/sandbox-testing"
+        }
+      ]
+    },
+    {
+      "text": "Operations",
+      "items": [
+        {
+          "text": "Webhooks and Settlement",
+          "link": "/en/operations/webhooks-and-settlement"
+        },
+        {
+          "text": "Errors and Statuses",
+          "link": "/en/operations/errors-and-statuses"
+        },
+        {
+          "text": "Security Model",
+          "link": "/en/operations/security-model"
+        },
+        {
+          "text": "Troubleshooting",
+          "link": "/en/operations/troubleshooting-payments-webhooks"
+        }
+      ]
+    },
+    {
+      "text": "API Reference",
+      "items": [
+        {
+          "text": "Authentication",
+          "link": "/en/reference/authentication"
+        },
+        {
+          "text": "Market Data",
+          "link": "/en/reference/market-data"
+        },
+        {
+          "text": "Payments",
+          "link": "/en/reference/payments"
+        },
+        {
+          "text": "Regional Pricing",
+          "link": "/en/reference/regional-pricing"
+        },
+        {
+          "text": "Invoices",
+          "link": "/en/reference/invoices"
+        },
+        {
+          "text": "KPR-1 Explorer",
+          "link": "/en/reference/kpr-1-explorer"
+        },
+        {
+          "text": "Checkout",
+          "link": "/en/reference/checkout"
+        },
+        {
+          "text": "Commerce",
+          "link": "/en/reference/commerce"
+        },
+        {
+          "text": "Subscriptions",
+          "link": "/en/reference/subscriptions"
+        },
+        {
+          "text": "Stores",
+          "link": "/en/reference/stores"
+        },
+        {
+          "text": "API Keys",
+          "link": "/en/reference/api-keys"
+        },
+        {
+          "text": "Media",
+          "link": "/en/reference/media"
+        },
+        {
+          "text": "Setup",
+          "link": "/en/reference/setup"
+        },
+        {
+          "text": "Webhooks",
+          "link": "/en/reference/webhooks"
+        }
+      ]
+    }
+  ],
+  "/id/": [
+    {
+      "text": "Memulai",
+      "items": [
+        {
+          "text": "Pengantar",
+          "link": "/id/getting-started/introduction"
+        },
+        {
+          "text": "Tutorial",
+          "link": "/id/getting-started/tutorial"
+        },
+        {
+          "text": "Pengungkapan Hukum dan Kepatuhan",
+          "link": "/id/getting-started/legal-disclosure"
+        },
+        {
+          "text": "Model Sumber Kode",
+          "link": "/id/getting-started/source-model"
+        },
+        {
+          "text": "Platform Fee",
+          "link": "/id/getting-started/fee-explanation"
+        }
+      ]
+    },
+    {
+      "text": "Pembayaran",
+      "items": [
+        {
+          "text": "KPR-1",
+          "link": "/id/payments/what-is-kpr1"
+        },
+        {
+          "text": "Alur Pembayaran KPR-1",
+          "link": "/id/payments/kpr1-payment-flow"
+        },
+        {
+          "text": "Fee Delegation",
+          "link": "/id/payments/fee-delegation"
+        },
+        {
+          "text": "Output Pajak dan Split",
+          "link": "/id/payments/tax-splits"
+        },
+        {
+          "text": "Integrasi POS",
+          "link": "/id/payments/pos-integration"
+        },
+        {
+          "text": "Konformitas Wallet",
+          "link": "/id/payments/wallet-conformance"
+        },
+        {
+          "text": "KPR-1 Explorer API",
+          "link": "/id/payments/kpr1-explorer"
+        },
+        {
+          "text": "Langganan Berulang",
+          "link": "/id/payments/recurring-subscriptions"
+        },
+        {
+          "text": "Langganan Multi-Store",
+          "link": "/id/payments/multi-store-subscriptions"
+        },
+        {
+          "text": "Harga Regional",
+          "link": "/id/payments/regional-pricing"
+        },
+        {
+          "text": "Idempotency & Retry",
+          "link": "/id/payments/idempotency-rate-limits-retries"
+        },
+        {
+          "text": "Penyelesaian Sengketa",
+          "link": "/id/payments/dispute-resolution"
+        },
+        {
+          "text": "Pengujian TN10",
+          "link": "/id/payments/sandbox-testing"
+        }
+      ]
+    },
+    {
+      "text": "Operasi",
+      "items": [
+        {
+          "text": "Webhook dan Settlement",
+          "link": "/id/operations/webhooks-and-settlement"
+        },
+        {
+          "text": "Error dan Status",
+          "link": "/id/operations/errors-and-statuses"
+        },
+        {
+          "text": "Model Keamanan",
+          "link": "/id/operations/security-model"
+        },
+        {
+          "text": "Troubleshooting",
+          "link": "/id/operations/troubleshooting-payments-webhooks"
+        }
+      ]
+    },
+    {
+      "text": "Referensi API",
+      "items": [
+        {
+          "text": "Authentication",
+          "link": "/id/reference/authentication"
+        },
+        {
+          "text": "Market Data",
+          "link": "/id/reference/market-data"
+        },
+        {
+          "text": "Payments",
+          "link": "/id/reference/payments"
+        },
+        {
+          "text": "Regional Pricing",
+          "link": "/id/reference/regional-pricing"
+        },
+        {
+          "text": "Invoices",
+          "link": "/id/reference/invoices"
+        },
+        {
+          "text": "KPR-1 Explorer",
+          "link": "/id/reference/kpr-1-explorer"
+        },
+        {
+          "text": "Checkout",
+          "link": "/id/reference/checkout"
+        },
+        {
+          "text": "Commerce",
+          "link": "/id/reference/commerce"
+        },
+        {
+          "text": "Subscriptions",
+          "link": "/id/reference/subscriptions"
+        },
+        {
+          "text": "Stores",
+          "link": "/id/reference/stores"
+        },
+        {
+          "text": "API Keys",
+          "link": "/id/reference/api-keys"
+        },
+        {
+          "text": "Media",
+          "link": "/id/reference/media"
+        },
+        {
+          "text": "Setup",
+          "link": "/id/reference/setup"
+        },
+        {
+          "text": "Webhooks",
+          "link": "/id/reference/webhooks"
+        }
+      ]
+    }
+  ]
+}

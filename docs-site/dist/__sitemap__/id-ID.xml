@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd http://www.google.com/schemas/sitemap-image/1.1 http://www.google.com/schemas/sitemap-image/1.1/sitemap-image.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+        <loc>https://docs.kasway.xyz/id</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/operations</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/operations" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started/fee-explanation</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/fee-explanation" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/fee-explanation" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started/fee-explanation" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started/introduction</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/introduction" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/introduction" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started/introduction" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started/legal-disclosure</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/legal-disclosure" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/legal-disclosure" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started/legal-disclosure" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started/source-model</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/source-model" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/source-model" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started/source-model" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/getting-started/tutorial</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/tutorial" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/getting-started/tutorial" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/getting-started/tutorial" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/operations/errors-and-statuses</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/errors-and-statuses" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/errors-and-statuses" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/operations/errors-and-statuses" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/operations/security-model</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/security-model" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/security-model" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/operations/security-model" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/operations/troubleshooting-payments-webhooks</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/troubleshooting-payments-webhooks" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/troubleshooting-payments-webhooks" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/operations/troubleshooting-payments-webhooks" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/operations/webhooks-and-settlement</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/webhooks-and-settlement" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/operations/webhooks-and-settlement" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/operations/webhooks-and-settlement" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/dispute-resolution</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/dispute-resolution" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/dispute-resolution" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/dispute-resolution" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/fee-delegation</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/fee-delegation" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/fee-delegation" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/fee-delegation" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/idempotency-rate-limits-retries</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/idempotency-rate-limits-retries" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/idempotency-rate-limits-retries" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/idempotency-rate-limits-retries" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/kpr1-explorer</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/kpr1-explorer" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/kpr1-explorer" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/kpr1-explorer" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/kpr1-payment-flow</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/kpr1-payment-flow" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/kpr1-payment-flow" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/kpr1-payment-flow" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/multi-store-subscriptions</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/multi-store-subscriptions" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/multi-store-subscriptions" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/multi-store-subscriptions" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/pos-integration</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/pos-integration" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/pos-integration" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/pos-integration" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/recurring-subscriptions</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/recurring-subscriptions" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/recurring-subscriptions" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/recurring-subscriptions" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/regional-pricing</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/regional-pricing" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/regional-pricing" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/regional-pricing" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/sandbox-testing</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/sandbox-testing" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/sandbox-testing" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/sandbox-testing" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/tax-splits</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/tax-splits" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/tax-splits" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/tax-splits" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/wallet-conformance</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/wallet-conformance" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/wallet-conformance" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/wallet-conformance" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/payments/what-is-kpr1</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/what-is-kpr1" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/payments/what-is-kpr1" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/payments/what-is-kpr1" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/api-keys</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/api-keys" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/api-keys" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/api-keys" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/authentication</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/authentication" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/authentication" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/authentication" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/checkout</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/checkout" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/checkout" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/checkout" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/commerce</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/commerce" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/commerce" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/commerce" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/invoices</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/invoices" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/invoices" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/invoices" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/kpr-1-explorer</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/kpr-1-explorer" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/kpr-1-explorer" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/kpr-1-explorer" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/market-data</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/market-data" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/market-data" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/market-data" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/media</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/media" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/media" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/media" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/payments</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/payments" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/payments" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/payments" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/regional-pricing</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/regional-pricing" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/regional-pricing" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/regional-pricing" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/setup</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/setup" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/setup" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/setup" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/stores</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/stores" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/stores" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/stores" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/subscriptions</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/subscriptions" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/subscriptions" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/subscriptions" hreflang="id-ID" />
+    </url>
+    <url>
+        <loc>https://docs.kasway.xyz/id/reference/webhooks</loc>
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/webhooks" hreflang="x-default" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/en/reference/webhooks" hreflang="en-US" />
+        <xhtml:link rel="alternate" href="https://docs.kasway.xyz/id/reference/webhooks" hreflang="id-ID" />
+    </url>
+</urlset>
+<!-- XML Sitemap generated by @nuxtjs/sitemap v9.4.1 at 2026-12-20T08:23:20.527Z -->
