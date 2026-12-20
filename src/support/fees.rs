@@ -16,6 +16,10 @@ const STORAGE_MASS_PARAM: i64 = 1_000_000_000_000;
 /// Consensus caps a transaction at 500,000. The margin covers the keeper's change output.
 const MAX_STORAGE_MASS: i64 = 450_000;
 
+/// Smallest `kasway_fee` output allowed (0.025 KAS, storage mass 400,000 < 450,000).
+/// Smaller computed fees are waived so low-value invoices (down to 0.2 KAS) can still settle on-chain.
+const MIN_FEE_OUTPUT_SOMPI: i64 = 2_500_000;
+
 /// The rates a store charges, checked and ready to divide any payment.
 pub struct Rates {
     merchant_address: String,
@@ -103,7 +107,12 @@ impl Rates {
             );
         }
 
-        let platform_fee = self.platform.of(amount) + self.platform_flat;
+        let raw_platform_fee = self.platform.of(amount) + self.platform_flat;
+        let platform_fee = if raw_platform_fee < MIN_FEE_OUTPUT_SOMPI {
+            0
+        } else {
+            raw_platform_fee
+        };
         let tax = self.tax.as_ref().map(|tax| (tax, tax.of(amount)));
         let splits: Vec<_> = self.splits.iter().map(|split| (split, split.of(amount))).collect();
         let shares = tax.iter().chain(&splits).map(|(_, amount)| *amount);
@@ -145,7 +154,9 @@ impl Rates {
             outputs.push(value);
         }
 
-        outputs.push(output("kasway_fee", &self.platform.address, platform_fee));
+        if platform_fee > 0 {
+            outputs.push(output("kasway_fee", &self.platform.address, platform_fee));
+        }
 
         Ok(outputs)
     }
@@ -168,7 +179,12 @@ pub fn total_with_fee(subtotal: i64, payments: &Payments) -> laravel::Result<i64
         total -= 1;
     }
 
-    i64::try_from(total).map_err(|_| laravel::abort(422))
+    let total = i64::try_from(total).map_err(|_| laravel::abort(422))?;
+    if total - subtotal < MIN_FEE_OUTPUT_SOMPI {
+        return Ok(subtotal);
+    }
+
+    Ok(total)
 }
 
 /// A percentage with at most two decimals, in hundredths of a percent.
@@ -300,6 +316,38 @@ mod tests {
 
         assert_eq!(commitment, rates(&[("b", 500), ("a", 250)], 0).commitment());
         assert_ne!(commitment, rates(&[("a", 251), ("b", 500)], 0).commitment());
+    }
+
+    #[test]
+    fn waives_tiny_platform_fee_so_point_two_kas_settles_on_chain() {
+        let mut low = rates(&[], 0);
+        low.minimum = 20_000_000;
+
+        let outputs = low.outputs(20_000_000).unwrap();
+        assert_eq!(outputs.len(), 1);
+        assert_eq!(outputs[0]["role"], "merchant_net");
+        assert_eq!(outputs[0]["amountSompi"], "20000000");
+        assert!(low.outputs(19_999_999).is_err());
+
+        let with_fee = low.outputs(125_000_000).unwrap();
+        assert_eq!(with_fee.len(), 2);
+        assert_eq!(with_fee[1]["role"], "kasway_fee");
+        assert_eq!(with_fee[1]["amountSompi"], "2500000");
+    }
+
+    #[test]
+    fn customer_pays_waives_fee_below_minimum_output() {
+        let payments = Payments {
+            network: "tn10".to_owned(),
+            platform_fee_bps: 200,
+            platform_fee_flat_sompi: 0,
+            platform_fee_address: "kaspatest:platform0001".to_owned(),
+            minimum_sompi: 20_000_000,
+            signing_seed: None,
+            signing_key_id: "k1".to_owned(),
+        };
+        assert_eq!(total_with_fee(20_000_000, &payments).unwrap(), 20_000_000);
+        assert!(total_with_fee(200_000_000, &payments).unwrap() > 200_000_000);
     }
 
     #[test]
