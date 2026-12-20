@@ -3,6 +3,7 @@ mod arbitration;
 mod currency;
 mod invoice;
 mod media;
+mod oauth;
 mod payment_intent;
 mod payment_link;
 mod store;
@@ -18,6 +19,7 @@ pub use arbitration::{
 pub use currency::{Currency, CurrencyKind};
 pub use invoice::{FeeDelegation, Invoice, InvoiceItem, InvoiceStatus};
 pub use media::{Media, MediaKind, MediaPolicy};
+pub use oauth::{OAuthAuthorizationCode, OAuthClient, OAuthClientPolicy};
 pub use payment_intent::{
     CovenantState, CovenantVersion, IndexerCheckpoint, IntentStatus, ObservationStatus, PaymentAnomaly, PaymentIntent,
     PaymentObservation,

@@ -6,9 +6,10 @@ use laravel::routing::resource;
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
     admin, api_keys, arbitration, checkout, confirmation_policy, countries, currencies, default_store, docs, explorer,
-    indexer_checkpoints, media, networks, price, register, settlements, signing_keys, stores, tokens, user,
+    indexer_checkpoints, media, networks, oauth, oauth_clients, price, register, settlements, signing_keys, stores,
+    tokens, user,
 };
-use crate::http::middleware::{ensure_admin, ensure_internal, ensure_owns_store};
+use crate::http::middleware::{ensure_admin, ensure_internal, ensure_owns_store, ensure_user_token};
 
 pub fn routes(route: &mut Router) {
     route
@@ -19,6 +20,7 @@ pub fn routes(route: &mut Router) {
     route
         .prefix("/admin")
         .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_user_token)
         .middleware(ensure_admin)
         .group(admin);
 
@@ -32,6 +34,7 @@ fn public(route: &mut Router) {
     route.get("/openapi.json", docs::spec);
     route.post("/register", register::store);
     route.post("/login", tokens::store);
+    route.post("/oauth/token", oauth::token);
 
     route.get("/networks", networks::index);
     route.get("/networks/{network}", networks::show);
@@ -107,9 +110,6 @@ fn merchant(route: &mut Router) {
     route.post("/logout", tokens::destroy);
     route.get("/user", user::show);
     route.get("/confirmation-policy", confirmation_policy::show);
-    route.put("/confirmation-policy", confirmation_policy::update);
-    route.put("/default-store", default_store::update);
-
     route.get("/currencies", currencies::index);
     route.get("/countries", countries::index);
 
@@ -118,10 +118,20 @@ fn merchant(route: &mut Router) {
         .middleware(LimitUploads::megabytes(110));
     route.delete("/media/{media}", media::destroy);
 
-    resource!(api_keys);
-    route.post("/api-keys/{api_key}/rotation", api_keys::rotation::store);
+    route.middleware(ensure_user_token).group(|route| {
+        route.put("/confirmation-policy", confirmation_policy::update);
+        route.put("/default-store", default_store::update);
 
-    resource!(stores::{index, store});
+        resource!(api_keys);
+        route.post("/api-keys/{api_key}/rotation", api_keys::rotation::store);
+
+        resource!(oauth_clients);
+        route.post("/oauth/authorize", oauth::authorize);
+
+        resource!(stores::{store});
+    });
+
+    resource!(stores::{index});
 
     route.scope_bindings().middleware(ensure_owns_store).group(|route| {
         resource!(stores::{show, update});

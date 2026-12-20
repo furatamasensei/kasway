@@ -11,6 +11,9 @@ use crate::models::User;
 pub struct AccessToken {
     pub id: u64,
     pub user_id: u64,
+    pub store_id: Option<u64>,
+    pub oauth_client_id: Option<u64>,
+    pub scopes: Option<Json<Vec<ApiScope>>>,
     #[serde(skip)]
     pub token_hash: String,
     pub last_used_at: Option<Timestamp>,

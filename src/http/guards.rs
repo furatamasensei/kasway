@@ -3,8 +3,15 @@ use laravel::container::singleton;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::models::{AccessToken, ApiKey, User};
+use crate::models::{AccessToken, ApiKey, ApiScope, OAuthClient, Store, User};
 use crate::support::canonical;
+
+/// Scope attached to the request by [`ApiTokens`] when authenticating with a `kwt_*` token.
+#[derive(Clone, Debug)]
+pub struct TokenScope {
+    pub store_id: Option<u64>,
+    pub scopes: Option<Vec<ApiScope>>,
+}
 
 /// Signs merchants in with a bearer token (`kwt_*`) or an API key (`ksw_*`).
 /// Only the credential's SHA-256 hash is stored.
@@ -79,6 +86,11 @@ impl RequestGuard for ApiTokens {
             .await?;
         }
 
+        request.extensions_mut().insert(TokenScope {
+            store_id: token.store_id,
+            scopes: token.scopes.as_ref().map(|scopes| scopes.0.clone()),
+        });
+
         Ok(Some(User::clone(&token.user)))
     }
 }
@@ -90,6 +102,27 @@ pub async fn issue_token(user: &User) -> laravel::Result<String> {
     create!(AccessToken {
         user,
         token_hash: canonical::sha256(&token)
+    })
+    .await?;
+
+    Ok(token)
+}
+
+/// Create a store-scoped OAuth token for a user. Shown once and hashed at rest.
+pub async fn issue_store_token(
+    user: &User,
+    store: &Store,
+    client: &OAuthClient,
+    scopes: Vec<ApiScope>,
+) -> laravel::Result<String> {
+    let token = format!("kwt_{}", laravel::str::random(48));
+
+    create!(AccessToken {
+        user,
+        store_id: Some(store.id),
+        oauth_client_id: Some(client.id),
+        scopes: Some(laravel::db::Json(scopes)),
+        token_hash: canonical::sha256(&token),
     })
     .await?;
 

@@ -15,6 +15,7 @@ pub fn routes(route: &mut Router) {
     route.get("/maintenance", site::maintenance);
     route.get("/sign-in", site::sign_in);
     route.get("/register", site::register);
+    route.get("/oauth/authorize", site::oauth_authorize);
 
     route.prefix("/dashboard").group(|route| {
         route.get("/", site::dashboard_index);

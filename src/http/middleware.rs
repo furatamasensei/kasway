@@ -4,6 +4,7 @@ use laravel::http::{Next, Request, Response, middleware};
 use laravel::inertia::{self, Props, props};
 
 use crate::config::kasway::Access;
+use crate::http::guards::TokenScope;
 use crate::models::{Store, StorePolicy, User};
 use crate::support::canonical;
 
@@ -17,11 +18,29 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 }
 
-/// Guards everything under `/stores/{store}`, so no handler there can forget to check the owner.
+/// Guards everything under `/stores/{store}`, so no handler there can forget to check the owner
+/// or allow a store-scoped OAuth token to cross into another store.
 #[middleware]
 pub async fn ensure_owns_store(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let store: Store = request.model("store").await?;
     auth.authorize(StorePolicy::manage, &store).await?;
+
+    if let Some(scope) = request.extension::<TokenScope>()
+        && let Some(bound_store_id) = scope.store_id
+    {
+        laravel::abort_if(bound_store_id != store.id, 404)?;
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Blocks store-scoped OAuth tokens from user-wide management routes.
+#[middleware]
+pub async fn ensure_user_token(request: Request, next: Next) -> laravel::Result<Response> {
+    let is_store_scoped = request
+        .extension::<TokenScope>()
+        .is_some_and(|scope| scope.store_id.is_some());
+    laravel::abort_if(is_store_scoped, 403)?;
 
     Ok(next.run(request).await)
 }

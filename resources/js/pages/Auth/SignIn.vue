@@ -77,6 +77,11 @@ async function submit() {
     if (cliCallback.value) {
       return;
     }
+    const redirect = new URLSearchParams(window.location.search).get("redirect");
+    if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+      window.location.href = redirect;
+      return;
+    }
     router.visit("/dashboard");
   } catch (err: any) {
     error.value = err?.message || "Sign in failed.";
