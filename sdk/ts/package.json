@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/furatamasensei/kasway.git",
+    "url": "git+https://github.com/furatamasensei/kasway.git",
     "directory": "sdk/ts"
   },
   "homepage": "https://github.com/furatamasensei/kasway/tree/main/sdk/ts",
