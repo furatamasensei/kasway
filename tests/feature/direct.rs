@@ -94,7 +94,8 @@ async fn direct_split_invoice_fails_closed_when_fee_output_missing(app: Applicat
     let url = format!("/api/checkout/invoices/{invoice_id}");
 
     let intent = app.get(format!("{url}/intent")).await;
-    let first = &intent.json()["outputs"].as_array().unwrap()[0];
+    let body = intent.json();
+    let first = &body["outputs"].as_array().unwrap()[0];
     let tx_id = "d2".repeat(32);
     node.pay(
         first["address"].as_str().unwrap(),
