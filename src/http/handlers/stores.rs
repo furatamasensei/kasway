@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, Sometimes};
 use serde_json::{Value, json};
 
+use crate::http::guards::TokenScope;
 use crate::models::{Store, StoreStatus, User};
 use crate::support;
 
@@ -60,8 +61,16 @@ impl EditStore {
     }
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<Store>>> {
-    Ok(Json(user.stores().order_by(Store::id).get().await?))
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<Vec<Store>>> {
+    let mut query = user.stores().order_by(Store::id);
+    if let Some(bound_store_id) = request.extension::<TokenScope>().and_then(|scope| scope.store_id) {
+        query = query.filter(Store::id.eq(bound_store_id));
+    }
+
+    Ok(Json(query.get().await?))
 }
 
 /// Add a store. It can't take payments until Kasway activates a plan for it.

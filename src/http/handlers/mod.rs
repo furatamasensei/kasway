@@ -11,6 +11,8 @@ pub mod explorer;
 pub mod indexer_checkpoints;
 pub mod media;
 pub mod networks;
+pub mod oauth;
+pub mod oauth_clients;
 pub mod price;
 pub mod register;
 pub mod settlements;

@@ -1,6 +1,9 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use serde_json::json;
 
+use crate::http::handlers::oauth;
+use crate::models::OAuthClient;
 use crate::services::content;
 
 pub async fn home() -> Page {
@@ -49,6 +52,82 @@ pub async fn sign_in() -> Page {
 
 pub async fn register() -> Page {
     inertia::render("Auth/Register", ())
+}
+
+#[laravel::query]
+pub struct OAuthAuthorizeQuery {
+    pub client_id: Option<String>,
+    pub redirect_uri: Option<String>,
+    pub code_challenge: Option<String>,
+    pub code_challenge_method: Option<String>,
+    pub scope: Option<String>,
+    pub state: Option<String>,
+    pub webhook_url: Option<String>,
+}
+
+pub async fn oauth_authorize(Query(query): Query<OAuthAuthorizeQuery>) -> laravel::Result<Page> {
+    let client_id = query.client_id.unwrap_or_default();
+    let redirect_uri = query.redirect_uri.unwrap_or_default();
+    let code_challenge = query.code_challenge.unwrap_or_default();
+    let code_challenge_method = query.code_challenge_method.unwrap_or_default();
+    let scope = query.scope.unwrap_or_default();
+    let state = query.state.unwrap_or_default();
+    let webhook_url = query.webhook_url.unwrap_or_default();
+
+    let (client_prop, error) = if client_id.is_empty() || redirect_uri.is_empty() {
+        (None, Some("Missing client_id or redirect_uri.".to_owned()))
+    } else if code_challenge_method != "S256" || code_challenge.len() < 43 {
+        (None, Some("PKCE S256 code_challenge is required.".to_owned()))
+    } else {
+        match OAuthClient::query()
+            .filter(OAuthClient::client_id.eq(&client_id))
+            .first()
+            .await?
+            .filter(OAuthClient::is_active)
+        {
+            None => (None, Some("Unknown or revoked OAuth client.".to_owned())),
+            Some(client) if !client.allows_redirect_uri(&redirect_uri) => (
+                None,
+                Some("Redirect URI does not match any registered URI for this client.".to_owned()),
+            ),
+            Some(client) => match oauth::parse_scopes(Some(&scope)) {
+                Err(err) => (None, Some(err)),
+                Ok(_) => (
+                    Some(json!({
+                        "client_id": client.client_id,
+                        "name": client.name,
+                        "redirect_uri": redirect_uri,
+                    })),
+                    None,
+                ),
+            },
+        }
+    };
+
+    let scopes = oauth::parse_scopes(Some(&scope)).unwrap_or_default();
+    let scope_list: Vec<String> = scopes
+        .iter()
+        .filter_map(|s| serde_json::to_value(s).ok())
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+
+    Ok(inertia::render(
+        "Auth/OAuthAuthorize",
+        props! {
+            client => client_prop,
+            error => error,
+            scopes => scope_list,
+            params => json!({
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "code_challenge": code_challenge,
+                "code_challenge_method": code_challenge_method,
+                "scope": scope,
+                "state": state,
+                "webhook_url": webhook_url,
+            }),
+        },
+    ))
 }
 
 pub async fn dashboard_index() -> Page {
