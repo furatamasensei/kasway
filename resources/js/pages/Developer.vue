@@ -1,65 +1,71 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
+import { BookOpenIcon, KeyRoundIcon, ShieldCheckIcon, WebhookIcon } from "lucide-vue-next";
+import LandingFeatureCard from "@/components/LandingFeatureCard.vue";
+import LandingLinkButton from "@/components/LandingLinkButton.vue";
+import LandingPageHeader from "@/components/LandingPageHeader.vue";
+import LandingSection from "@/components/LandingSection.vue";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 
-const resources = [
+const features = [
   {
-    title: "Documentation (EN)",
-    description: "Getting started, KPR-1 payment flows, webhooks, security model, and API reference guides.",
-    href: "/en/getting-started/introduction",
+    icon: BookOpenIcon,
+    title: "REST API",
+    description: "Invoices, payment links, stores, webhooks, and market data over a plain HTTP API.",
   },
   {
-    title: "Dokumentasi (ID)",
-    description: "Panduan lengkap Kasway dalam Bahasa Indonesia mulai dari pengenalan hingga integrasi.",
-    href: "/id/getting-started/introduction",
+    icon: WebhookIcon,
+    title: "Webhooks",
+    description: "Signed delivery for settlement, reconciliation, and payment lifecycle events.",
   },
   {
-    title: "Scalar API Reference",
-    description: "Interactive OpenAPI 3.1 explorer covering all 100 paths and 131 operations.",
-    href: "/api-reference",
-    external: true,
+    icon: ShieldCheckIcon,
+    title: "KPR-1 verification",
+    description: "Every request is a signed intent, verified for hash, network, expiry, and script.",
   },
   {
-    title: "Sandbox Environment",
-    description: "Live tn10 testnet API at https://api-sandbox.kasway.xyz/api with public /api/openapi.json.",
-    href: "https://api-sandbox.kasway.xyz/docs",
-    external: true,
+    icon: KeyRoundIcon,
+    title: "Scoped API keys",
+    description: "Issue and rotate store-scoped keys from the dashboard developer tools.",
   },
 ];
 </script>
 
 <template>
   <Head>
-    <title>Developers</title>
-    <meta name="description" content="Developer hub, OpenAPI 3.1 specification, SDKs, and sandbox endpoints for Kasway." />
+    <title>Developers | Kasway</title>
+    <meta
+      name="description"
+      content="Signed payment intents, REST API, official SDKs, and webhooks for non-custodial Kaspa payments."
+    />
   </Head>
   <LandingLayout>
-    <section class="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-      <p class="text-xs font-semibold uppercase tracking-wider text-primary">Developers</p>
-      <h1 class="mt-2 text-4xl font-bold tracking-tight">Build with KPR-1 & Kasway API</h1>
-      <p class="mt-4 max-w-2xl text-muted-foreground">
-        Everything is generated from a single OpenAPI 3.1 source of truth. Verify intents locally, listen to signed webhooks, and never touch custody.
-      </p>
-      <div class="mt-10 grid gap-6 sm:grid-cols-2">
-        <template v-for="item in resources" :key="item.title">
-          <a
-            v-if="item.external"
-            :href="item.href"
-            class="rounded-xl border border-border bg-card p-6 transition hover:border-primary/40"
-          >
-            <h2 class="text-lg font-semibold">{{ item.title }}</h2>
-            <p class="mt-2 text-sm text-muted-foreground">{{ item.description }}</p>
-          </a>
-          <Link
-            v-else
-            :href="item.href"
-            class="rounded-xl border border-border bg-card p-6 transition hover:border-primary/40"
-          >
-            <h2 class="text-lg font-semibold">{{ item.title }}</h2>
-            <p class="mt-2 text-sm text-muted-foreground">{{ item.description }}</p>
-          </Link>
-        </template>
+    <LandingPageHeader
+      title="Payments that are programmable end to end"
+      subtitle="Signed payment intents, a REST API, and webhooks. Integrate the non-custodial Kaspa rail with a few HTTP calls."
+    >
+      <template #actions>
+        <LandingLinkButton href="/access">Get API keys</LandingLinkButton>
+        <LandingLinkButton href="/en/getting-started/introduction" variant="outline">
+          Read the docs
+        </LandingLinkButton>
+        <LandingLinkButton href="/api-reference" variant="outline" external>
+          API Reference
+        </LandingLinkButton>
+      </template>
+    </LandingPageHeader>
+
+    <LandingSection class="border-t">
+      <div class="grid grid-cols-1 md:grid-cols-2">
+        <LandingFeatureCard
+          v-for="(feature, i) in features"
+          :key="feature.title"
+          :icon="feature.icon"
+          :title="feature.title"
+          :description="feature.description"
+          :class="[i % 2 === 0 ? 'md:border-r' : '', i < features.length - 2 ? 'border-b' : '']"
+        />
       </div>
-    </section>
+    </LandingSection>
   </LandingLayout>
 </template>

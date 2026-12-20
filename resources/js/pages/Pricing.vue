@@ -1,82 +1,96 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
+import { CheckIcon } from "lucide-vue-next";
+import LandingLabel from "@/components/LandingLabel.vue";
+import LandingLinkButton from "@/components/LandingLinkButton.vue";
+import LandingPageHeader from "@/components/LandingPageHeader.vue";
+import LandingSection from "@/components/LandingSection.vue";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 
-const plans = [
+const included = [
+  "Hosted checkout & payment links",
+  "Point of Sale terminals",
+  "Non-custodial settlement",
+  "Real-time dashboard & analytics",
+  "Webhooks & reconciliation exports",
+  "Unlimited team members",
+  "Testnet 10 & Mainnet access",
+  "No setup fees or monthly minimums",
+];
+
+const faqs = [
   {
-    name: "Developer Sandbox",
-    price: "$0",
-    period: "tn10 testnet",
-    description: "Build and test full KPR-1 checkout, webhooks, and covenant settlement flows.",
-    features: [
-      "Unlimited testnet invoices",
-      "Full REST API & OpenAPI 3.1 spec",
-      "Signed webhooks & replay inspector",
-      "Official TS, Rust, Go & Dart SDKs",
-    ],
-    cta: "Start Building",
-    href: "/en/getting-started/introduction",
+    q: "How is the fee calculated?",
+    a: "A flat 2% of the settled invoice amount — charged only on successful payments, with zero monthly fee.",
   },
   {
-    name: "Mainnet Commerce",
-    price: "2%",
-    period: "platform fee per settled invoice",
-    description: "Transparent covenant-enforced settlement fee with zero monthly subscription.",
-    features: [
-      "Non-custodial covenant escrow",
-      "Payment links & recurring subscriptions",
-      "Regional pricing & tax splits",
-      "Decentralized arbitration panel support",
-    ],
-    cta: "Request Access",
-    href: "/access",
-    featured: true,
+    q: "Do you ever hold my funds?",
+    a: "No. Kasway is non-custodial — payments settle directly to your covenant terms on-chain. We never take custody.",
+  },
+  {
+    q: "Are there any hidden fees?",
+    a: "No. There are no setup fees, monthly minimums, or chargeback fees. You only pay 2% per settled invoice.",
+  },
+  {
+    q: "Which networks are supported?",
+    a: "Kaspa Testnet 10 for development and Mainnet for production. Both share the same API and pricing.",
   },
 ];
 </script>
 
 <template>
   <Head>
-    <title>Pricing</title>
-    <meta name="description" content="Simple, transparent pricing for Kasway commerce payments on Kaspa." />
+    <title>Pricing | Kasway</title>
+    <meta
+      name="description"
+      content="One simple, transparent 2% fee per settled invoice. No tiers, no setup fees, no monthly minimums."
+    />
   </Head>
   <LandingLayout>
-    <section class="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-      <div class="text-center">
-        <p class="text-xs font-semibold uppercase tracking-wider text-primary">Pricing</p>
-        <h1 class="mt-2 text-4xl font-bold tracking-tight">Simple, covenant-enforced pricing</h1>
-        <p class="mx-auto mt-4 max-w-xl text-muted-foreground">
-          No custody, no monthly lock-in. Pay a flat percentage only when an invoice settles on-chain.
+    <LandingPageHeader
+      title="One simple, transparent fee"
+      subtitle="No tiers, no setup fees, no monthly minimums. You only pay when you get paid."
+    />
+
+    <LandingSection class="border-t grid grid-cols-1 md:grid-cols-2">
+      <div class="p-8 md:p-12 flex flex-col justify-center gap-6 md:border-r border-b md:border-b-0">
+        <LandingLabel>Per settled invoice</LandingLabel>
+        <div class="flex items-end gap-3 flex-wrap">
+          <div class="text-5xl md:text-7xl leading-none text-foreground">2%</div>
+          <div class="text-xl md:text-3xl text-muted-foreground pb-1">flat</div>
+        </div>
+        <p class="text-muted-foreground leading-relaxed max-w-md">
+          Charged only on successful payments. Enforced directly in the covenant with zero hidden custodial markup.
         </p>
-      </div>
-      <div class="mt-14 grid gap-6 md:grid-cols-2">
-        <div
-          v-for="plan in plans"
-          :key="plan.name"
-          class="rounded-2xl border p-8"
-          :class="plan.featured ? 'border-primary bg-card' : 'border-border bg-card/50'"
-        >
-          <h2 class="text-xl font-semibold">{{ plan.name }}</h2>
-          <div class="mt-4 flex items-baseline gap-2">
-            <span class="text-4xl font-bold">{{ plan.price }}</span>
-            <span class="text-sm text-muted-foreground">{{ plan.period }}</span>
-          </div>
-          <p class="mt-3 text-sm text-muted-foreground">{{ plan.description }}</p>
-          <ul class="mt-6 space-y-2.5 text-sm">
-            <li v-for="f in plan.features" :key="f" class="flex items-center gap-2">
-              <span class="text-primary">✓</span>
-              <span>{{ f }}</span>
-            </li>
-          </ul>
-          <Link
-            :href="plan.href"
-            class="mt-8 inline-flex h-10 w-full items-center justify-center rounded-lg text-sm font-medium transition"
-            :class="plan.featured ? 'bg-primary text-primary-foreground hover:opacity-90' : 'border border-border hover:bg-accent'"
-          >
-            {{ plan.cta }}
-          </Link>
+        <div class="flex flex-wrap items-center gap-3 mt-2">
+          <LandingLinkButton href="/access">Get started</LandingLinkButton>
+          <LandingLinkButton href="/developer" variant="outline">View the API</LandingLinkButton>
         </div>
       </div>
-    </section>
+
+      <div class="p-8 md:p-12 flex flex-col gap-5">
+        <LandingLabel>Everything included</LandingLabel>
+        <div class="grid grid-cols-1 gap-3">
+          <div v-for="item in included" :key="item" class="flex items-start gap-3">
+            <CheckIcon class="size-4 text-primary shrink-0 mt-1" />
+            <span class="text-foreground/80">{{ item }}</span>
+          </div>
+        </div>
+      </div>
+    </LandingSection>
+
+    <LandingSection class="border-y">
+      <div class="px-4 md:px-8 py-12">
+        <div class="text-2xl md:text-3xl leading-snug mb-10 text-foreground">
+          Frequently asked questions
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+          <div v-for="faq in faqs" :key="faq.q" class="flex flex-col gap-2">
+            <div class="text-lg text-foreground">{{ faq.q }}</div>
+            <p class="text-muted-foreground leading-relaxed">{{ faq.a }}</p>
+          </div>
+        </div>
+      </div>
+    </LandingSection>
   </LandingLayout>
 </template>
