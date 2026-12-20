@@ -12,6 +12,7 @@ import {
 } from "lucide-vue-next";
 import LandingLabel from "@/components/LandingLabel.vue";
 import LandingSection from "@/components/LandingSection.vue";
+import LineWaves from "@/components/LineWaves.vue";
 import LandingLayout from "@/layouts/LandingLayout.vue";
 
 const features = [
@@ -221,6 +222,23 @@ function onMetalMove(e: MouseEvent) {
             <div class="text-4xl md:text-5xl text-foreground">0</div>
             <div class="text-base mt-3 text-muted-foreground">Custody, we never hold your money</div>
           </div>
+        </div>
+        <div style="width: 100%; height: 500px; position: relative">
+          <LineWaves
+            :speed="0.3"
+            :inner-line-count="32"
+            :outer-line-count="36"
+            :warp-intensity="1"
+            :rotation="-45"
+            :edge-fade-width="0"
+            :color-cycle-speed="1"
+            :brightness="0.2"
+            color1="#62aa8b"
+            color2="#9cd8bd"
+            color3="#4a8970"
+            :enable-mouse-interaction="true"
+            :mouse-influence="2"
+          />
         </div>
       </div>
     </LandingSection>
