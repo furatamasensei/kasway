@@ -1,0 +1,60 @@
+name: Release TypeScript SDK
+
+on:
+  push:
+    tags:
+      - "sdk-ts/v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/ts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/sdk-ts/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#sdk-ts/v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag version ($TAG_VERSION) does not match package.json ($PKG_VERSION)"
+            exit 1
+          fi
+
+      - name: Typecheck
+        working-directory: .
+        run: |
+          npm ci
+          npx tsc -p sdk/ts/tsconfig.json --noEmit
+
+      - name: Test
+        run: node --test test/sdk.test.ts
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/sdk-ts/v') && env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/sdk-ts/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --generate-notes --title "kasway-sdk (TS) ${GITHUB_REF_NAME#sdk-ts/}"

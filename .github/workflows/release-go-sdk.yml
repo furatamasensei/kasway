@@ -1,0 +1,43 @@
+name: Release Go SDK
+
+on:
+  push:
+    tags:
+      - "sdk/go/v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/go
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: sdk/go/go.mod
+
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Warm Go module proxy
+        if: startsWith(github.ref, 'refs/tags/sdk/go/v')
+        run: |
+          VERSION="${GITHUB_REF_NAME#sdk/go/}"
+          curl -fsS "https://proxy.golang.org/github.com/furatamasensei/kasway/sdk/go/@v/${VERSION}.info" || true
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/sdk/go/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --generate-notes --title "kasway Go SDK ${GITHUB_REF_NAME#sdk/go/}"
