@@ -24,7 +24,10 @@ const props = defineProps<{
 
 const page = usePage();
 const currentPath = computed(() => (page.url || "/dashboard").split("?")[0]);
+const isSetupRoute = computed(() => currentPath.value === "/dashboard/stores/setup");
 const mobileOpen = ref(false);
+const gateReady = ref(false);
+const onboardingLocked = ref(false);
 
 const {
   activeStoreId,
@@ -50,19 +53,37 @@ const navItems = [
 ];
 
 async function enforceOnboarding() {
-  if (currentPath.value === "/dashboard/stores/setup") return;
   if (stores.value.length === 0 || !activeStoreId.value) {
-    router.visit("/dashboard/stores/setup");
+    onboardingLocked.value = true;
+    if (!isSetupRoute.value) {
+      gateReady.value = false;
+      router.visit("/dashboard/stores/setup");
+      return;
+    }
+    gateReady.value = true;
     return;
   }
   try {
     const setup = await apiFetch<any>(`/stores/${activeStoreId.value}/setup`);
-    if (!setup?.main_address) {
+    const complete = Boolean(setup?.main_address);
+    onboardingLocked.value = !complete;
+    if (!complete && !isSetupRoute.value) {
+      gateReady.value = false;
       router.visit("/dashboard/stores/setup");
+      return;
     }
+    gateReady.value = true;
   } catch (err: any) {
     if (err instanceof ApiClientError && err.status === 404) {
-      router.visit("/dashboard/stores/setup");
+      onboardingLocked.value = true;
+      if (!isSetupRoute.value) {
+        gateReady.value = false;
+        router.visit("/dashboard/stores/setup");
+        return;
+      }
+      gateReady.value = true;
+    } else {
+      gateReady.value = true;
     }
   }
 }
@@ -86,7 +107,32 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-background text-foreground">
+  <!-- Focused Onboarding Shell (no sidebar access while onboarding is incomplete) -->
+  <div v-if="isSetupRoute && onboardingLocked" class="min-h-screen flex flex-col bg-background text-foreground">
+    <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-6 backdrop-blur-xl">
+      <Link href="/" class="flex items-center gap-2.5">
+        <IconKasway class="size-8" />
+        <span class="text-sm uppercase tracking-widest text-foreground/90">Kasway</span>
+      </Link>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-full border border-border px-4 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition hover:bg-accent hover:text-foreground"
+        @click="logout"
+      >
+        <LogOutIcon class="size-3.5" />
+        <span>Sign out</span>
+      </button>
+    </header>
+    <main class="flex-1 p-6 sm:p-10 max-w-4xl w-full mx-auto">
+      <div v-if="!gateReady" class="py-12 text-center text-sm text-muted-foreground">
+        Checking onboarding status...
+      </div>
+      <slot v-else />
+    </main>
+  </div>
+
+  <!-- Full Merchant Dashboard Shell -->
+  <div v-else class="min-h-screen flex bg-background text-foreground">
     <!-- Desktop Sidebar matching kasway-v2 hairline grid aesthetic -->
     <aside class="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-background/80 backdrop-blur-xl">
       <div class="flex h-16 items-center gap-3 border-b border-border px-5">
@@ -216,7 +262,10 @@ onMounted(async () => {
       </div>
 
       <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
-        <slot />
+        <div v-if="!gateReady" class="py-16 text-center text-sm text-muted-foreground">
+          Checking onboarding status...
+        </div>
+        <slot v-else />
       </main>
     </div>
   </div>
