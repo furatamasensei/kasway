@@ -48,6 +48,7 @@ export class KaswayClient implements KaswayEndpoints {
   declare explorer: KaswayEndpoints["explorer"];
   declare internal: KaswayEndpoints["internal"];
   declare invoices: KaswayEndpoints["invoices"];
+  declare oauth: KaswayEndpoints["oauth"];
   declare paymentLinks: KaswayEndpoints["paymentLinks"];
   declare public: KaswayEndpoints["public"];
   declare stores: KaswayEndpoints["stores"];

@@ -57,6 +57,27 @@ jobs:
             - name: Test
               run: cargo test --workspace
 
+    ts-sdk:
+        name: TypeScript SDK
+        if: github.event_name != 'workflow_dispatch'
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install dev dependencies
+              run: npm ci
+
+            - name: Typecheck TypeScript SDK
+              run: npx tsc -p sdk/ts/tsconfig.json --noEmit
+
+            - name: Test TypeScript SDK
+              run: node --test sdk/ts/test/sdk.test.ts
+
     deploy:
         name: Deploy API
         needs: rust
